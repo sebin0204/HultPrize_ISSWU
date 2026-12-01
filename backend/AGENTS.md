@@ -48,12 +48,12 @@
 
 ## 시연 안정성
 - 같은 `product_url`은 `analysis_cache`에 저장한 분석 결과를 재사용함 (시연 상품은 미리 캐싱)
-- 지원 쇼핑몰 목록은 설정 파일(`application.yml`)로 관리함
+- 지원 쇼핑몰 도메인은 설정 파일(`application.yml`)로 관리함 (목록 조회 API는 없음)
 - 지원하지 않는 도메인 → `UNSUPPORTED_SHOP`, 수집 실패 → `CRAWL_FAILED`
 
 ## 개발 순서
 1. 프로젝트·DB 세팅, 게스트 식별, 프로필 API
-2. **mock 검사 API**: AI 호출 없이 `docs/api.md` 1-5 예시 JSON을 그대로 돌려줌 → FE가 바로 붙일 수 있게 함
+2. **mock 검사 API**: AI 호출 없이 `docs/api.md` 1-4 예시 JSON을 그대로 돌려줌 → FE가 바로 붙일 수 있게 함
 3. AI 분석 서비스도 처음엔 mock(고정 JSON)으로 두고 판정 로직(F-08, F-10) 구현
 4. 지원 쇼핑몰 1곳 링크 수집 구현
 5. 실제 AI 서비스 연동, 기록·후기 기능

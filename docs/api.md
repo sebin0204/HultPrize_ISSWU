@@ -45,25 +45,18 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 - 응답: `200` + 저장된 프로필
 - 건너뛰기 = `{ "triggers": [] }`로 저장
 
-### 1-2. 지원 쇼핑몰 목록
-
-**`GET /api/supported-shops`**
-```json
-{ "shops": [ { "name": "OO몰", "domain": "example.com" } ] }
-```
-- FE는 링크 입력 화면에 "지원 쇼핑몰"로 표시함
-
-### 1-3. 링크로 검사 (F-06)
+### 1-2. 링크로 검사 (F-06)
 
 **`POST /api/inspections`**
 ```json
 { "url": "https://example.com/product/123" }
 ```
-- 응답: `201` + **검사 결과 객체**(1-5 참고)
+- 응답: `201` + **검사 결과 객체**(1-4 참고)
 - 실패 시 `UNSUPPORTED_SHOP` 또는 `CRAWL_FAILED` → FE는 캡처 업로드로 안내함
+- 지원 쇼핑몰 목록 API는 두지 않음. 지원 쇼핑몰은 FE 화면 문구로 안내함
 - 분석에 몇 초 걸릴 수 있음 → FE는 로딩 화면을 보여 줌 (MVP는 동기 처리)
 
-### 1-4. 캡처로 검사 (F-05)
+### 1-3. 캡처로 검사 (F-05)
 
 **`POST /api/inspections/capture`** — `multipart/form-data`
 | 필드 | 타입 | 필수 | 설명 |
@@ -73,7 +66,7 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 
 - 응답: `201` + **검사 결과 객체**
 
-### 1-5. 검사 결과 객체 (F-08~F-10, F-13, F-14)
+### 1-4. 검사 결과 객체 (F-08~F-10, F-13, F-14)
 
 **`GET /api/inspections/{id}`** 도 같은 형식
 ```json
@@ -121,7 +114,7 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 - `highlightAxes`: 프로필에 체크한 항목과 관련된 축 (F-14 겹쳐 보기용). `DEFAULT`이면 빈 배열
 - `safeCount + cautionCount` = `items` 개수
 
-### 1-6. 검사 기록 (F-15)
+### 1-5. 검사 기록 (F-15)
 
 **`GET /api/inspections`**
 ```json
@@ -142,13 +135,13 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 ```
 - 최신순 정렬
 
-### 1-7. 구매 표시 (F-16)
+### 1-6. 구매 표시 (F-16)
 
 **`POST /api/inspections/{id}/purchase`** — 본문 없음
 - 응답: `204`
 - BE가 며칠 뒤 착용 후기 알림 대상으로 등록함 (MVP는 앱 내 알림 목록으로 대체 가능)
 
-### 1-8. 착용 후기 (F-17~F-19)
+### 1-7. 착용 후기 (F-17~F-19)
 
 **`POST /api/inspections/{id}/wear-review`**
 ```json
