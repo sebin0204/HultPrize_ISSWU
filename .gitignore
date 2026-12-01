@@ -1,0 +1,10 @@
+.env
+*.env
+.idea/
+.vscode/
+__pycache__/
+.venv/
+node_modules/
+dist/
+build/
+.gradle/
