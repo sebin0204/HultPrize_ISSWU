@@ -1,0 +1,9 @@
+# 테스트는 Docker 없이 돌 수 있도록 메모리 DB를 사용함
+spring:
+  datasource:
+    url: jdbc:h2:mem:isswu;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
