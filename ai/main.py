@@ -1,13 +1,16 @@
 """AI 분석 서비스. 실행: uvicorn main:app --port 8000
 
-현재는 mock 단계(개발 순서 1번): /analyze가 docs/api.md 2-2 예시를 그대로 돌려줌.
+- LLM_API_KEY 또는 LLM_MODEL 없음: /analyze가 docs/api.md 2-2 예시(mock)를 그대로 돌려줌
+- 둘 다 있음(OpenAI): 리뷰 분석(F-07) 결과로 detected의 REVIEW 항목을 채움.
+  상품 정보(F-05)·축 점수는 아직 mock 값을 씀
 """
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from codes import ErrorCode
+import review_analyzer
+from codes import ErrorCode, EvidenceSource
 from schemas import AnalyzeRequest, AnalyzeResponse, ErrorResponse, HealthResponse
 
 app = FastAPI(title="ISSWU AI 분석 서비스", version="0.1.0-mock")
@@ -39,10 +42,21 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 @app.post(
     "/analyze",
     response_model=AnalyzeResponse,
-    responses={400: {"model": ErrorResponse}},
+    responses={400: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
 )
-async def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
-    return MOCK_RESPONSE
+async def analyze(req: AnalyzeRequest):
+    if not review_analyzer.llm_enabled():
+        return MOCK_RESPONSE
+
+    try:
+        review_detected = await review_analyzer.analyze_reviews(req.reviews, req.productText)
+    except review_analyzer.ReviewAnalysisError:
+        body = ErrorResponse(code=ErrorCode.ANALYSIS_FAILED, message="분석에 실패했어요. 잠시 후 다시 시도해 주세요.")
+        return JSONResponse(status_code=502, content=body.model_dump(mode="json"))
+
+    # F-05 전까지 상품 정보 근거는 mock 값 유지
+    product_detected = [d for d in MOCK_RESPONSE.detected if d.source == EvidenceSource.PRODUCT]
+    return MOCK_RESPONSE.model_copy(update={"detected": product_detected + review_detected})
 
 
 @app.get("/health", response_model=HealthResponse)
