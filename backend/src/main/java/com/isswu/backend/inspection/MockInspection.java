@@ -35,9 +35,11 @@ final class MockInspection {
                     item(TriggerCode.WOOL, Verdict.CAUTION,
                             new Evidence(EvidenceSource.PRODUCT, "울 30%"),
                             new Evidence(EvidenceSource.REVIEW, "입으면 목이 까슬해요")),
-                    item(TriggerCode.WAIST_BAND, Verdict.SAFE)),
+                    item(TriggerCode.WAIST_BAND, Verdict.SAFE),
+                    item(TriggerCode.CUFF_TIGHT, Verdict.SAFE),
+                    item(TriggerCode.BACK_PRINT, Verdict.SAFE)),
             axisScores(4, 1, 2, 1, 3, 2),
-            List.of(AxisCode.ROUGHNESS, AxisCode.TAG, AxisCode.HEAT),
+            List.of(AxisCode.ROUGHNESS, AxisCode.PRESSURE, AxisCode.TAG, AxisCode.HEAT),
             false);
 
     private MockInspection() {

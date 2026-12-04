@@ -27,7 +27,7 @@ codes.md의 enum(TriggerCode와 관련 축 매핑, AxisCode, Verdict, JudgeBasis
 `POST /api/inspections`, `POST /api/inspections/capture`, `GET /api/inspections/{id}`가 api.md 1-4 예시 JSON을 그대로 반환. 머지되면 FE에 알림
 
 ## 5. [F-08] 안심/주의 판정 로직
-AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detected`를 `code`별로 묶기, `PROFILE`/`DEFAULT` 분기, `items` 정렬(`CAUTION` 먼저 → weight 큰 순 → codes.md 순서), `highlightAxes`·`summary`, `inspections`·`inspection_items`·`inspection_detections` 저장, `GET /api/inspections/{id}`, 판정 로직 단위 테스트
+AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detected`를 `code`별로 묶기, `PROFILE`/`DEFAULT` 분기, `items` 정렬(`CAUTION` 먼저 → weight 큰 순 → codes.md 순서), `highlightAxes`(순서는 codes.md의 축 순서)·`summary`, `inspections`·`inspection_items`·`inspection_detections` 저장, `GET /api/inspections/{id}`, 판정 로직 단위 테스트
 
 ## 6. [F-06] 상품 링크 수집
 지원 도메인 yml 관리, Jsoup 수집과 리뷰 API 호출, `UNSUPPORTED_SHOP` / `CRAWL_FAILED`, `analysis_cache`로 `product_url` 재사용, 시연 상품 미리 캐싱. 지원 쇼핑몰은 시작 전에 사용자가 알려 줌
