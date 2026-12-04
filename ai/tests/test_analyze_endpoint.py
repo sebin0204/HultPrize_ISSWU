@@ -142,5 +142,26 @@ class AnalyzeEndpointTests(unittest.TestCase):
         self.assertEqual(body["productName"], "울 혼방 라운드 니트")
 
 
+    def test_empty_request_is_400_with_or_without_llm_env(self):
+        empty_bodies = [
+            {},
+            {"productText": "", "images": [], "reviews": []},
+            {"productText": "  \n", "images": ["", "  "], "reviews": [" ", ""]},
+        ]
+        for env in ({}, {"LLM_API_KEY": "k", "LLM_MODEL": "m"}):
+            for body in empty_bodies:
+                with self.subTest(llm=bool(env), body=body):
+                    with _env(**env):
+                        res = client.post("/analyze", json=body)
+                    self.assertEqual(res.status_code, 400)
+                    self.assertEqual(res.json()["code"], "INVALID_INPUT")
+
+    def test_request_with_only_one_field_is_not_empty(self):
+        for body in ({"productText": "울 40%"}, {"reviews": ["까슬해요"]}, {"images": ["abc"]}):
+            with self.subTest(body=body):
+                with _env():
+                    self.assertEqual(client.post("/analyze", json=body).status_code, 200)
+
+
 if __name__ == "__main__":
     unittest.main()

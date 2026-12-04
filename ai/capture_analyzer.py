@@ -18,13 +18,13 @@ from typing import List, Optional, Tuple
 
 from pydantic import BaseModel, ValidationError
 
-from review_analyzer import LLM_API_KEY_ENV, LLM_MODEL_ENV, llm_enabled
+from review_analyzer import LLM_API_KEY_ENV, LLM_MAX_RETRIES, LLM_MODEL_ENV, LLM_TIMEOUT_SECONDS, llm_enabled
 
 PROMPT_PATH = Path(__file__).parent / "prompts" / "capture_analysis.md"
 _PROMPT_RE = re.compile(r"<!-- PROMPT START -->\s*(.*?)\s*<!-- PROMPT END -->", re.S)
 _DATA_URL_RE = re.compile(r"^data:image/[A-Za-z0-9.+-]+;base64,", re.I)
 
-MAX_IMAGES = 6
+MAX_IMAGES = 5
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_PRODUCT_TEXT_CHARS = 20000
 MAX_REVIEWS = 50
@@ -127,7 +127,9 @@ async def _call_vision(system_prompt: str, images: List[Tuple[str, str]]) -> str
     for mime, encoded in images:
         content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{encoded}"}})
 
-    client = openai.AsyncOpenAI(api_key=_env(LLM_API_KEY_ENV))
+    client = openai.AsyncOpenAI(
+        api_key=_env(LLM_API_KEY_ENV), timeout=LLM_TIMEOUT_SECONDS, max_retries=LLM_MAX_RETRIES
+    )
     try:
         response = await client.chat.completions.create(
             model=_env(LLM_MODEL_ENV),

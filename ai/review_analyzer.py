@@ -21,6 +21,10 @@ from schemas import Detected
 LLM_API_KEY_ENV = "LLM_API_KEY"
 LLM_MODEL_ENV = "LLM_MODEL"
 
+# 호출 한 번의 제한 시간(초)과 재시도 횟수. 시간이 지나면 ANALYSIS_FAILED(502)로 끝냄
+LLM_TIMEOUT_SECONDS = 30
+LLM_MAX_RETRIES = 1
+
 PROMPT_PATH = Path(__file__).parent / "prompts" / "review_analysis.md"
 _PROMPT_RE = re.compile(r"<!-- PROMPT START -->\s*(.*?)\s*<!-- PROMPT END -->", re.S)
 
@@ -97,7 +101,9 @@ def parse_llm_output(raw_text: str, reviews: List[str]) -> List[Detected]:
 async def _call_llm(system_prompt: str, user_content: str) -> str:
     import openai  # 키가 있을 때만 필요
 
-    client = openai.AsyncOpenAI(api_key=_env(LLM_API_KEY_ENV))
+    client = openai.AsyncOpenAI(
+        api_key=_env(LLM_API_KEY_ENV), timeout=LLM_TIMEOUT_SECONDS, max_retries=LLM_MAX_RETRIES
+    )
     try:
         response = await client.chat.completions.create(
             model=_env(LLM_MODEL_ENV),

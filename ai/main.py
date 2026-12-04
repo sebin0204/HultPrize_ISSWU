@@ -1,5 +1,6 @@
 """AI 분석 서비스. 실행: uvicorn main:app --port 8000
 
+- productText, images, reviews가 모두 비어 있으면 400 INVALID_INPUT (키 유무와 관계없이)
 - LLM_API_KEY 또는 LLM_MODEL 없음: /analyze가 docs/api.md 2-2 예시(mock)를 그대로 돌려줌
 - 둘 다 있음(OpenAI): 이미지가 있으면 먼저 글자로 옮김(F-05, capture_analyzer).
   리뷰 분석(F-07)으로 detected의 REVIEW 항목을, 규칙 기반 상품 분석(product_analyzer)으로
@@ -47,6 +48,15 @@ def _error_response(status_code: int, code: ErrorCode, message: str) -> JSONResp
     return JSONResponse(status_code=status_code, content=body.model_dump(mode="json"))
 
 
+def _is_empty_request(req: AnalyzeRequest) -> bool:
+    """productText, images, reviews가 모두 비었거나 공백뿐이면 분석할 것이 없음."""
+    return not (
+        req.productText.strip()
+        or any(image.strip() for image in req.images)
+        or any(review.strip() for review in req.reviews)
+    )
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     body = ErrorResponse(code=ErrorCode.INVALID_INPUT, message="요청 형식이 잘못되었어요.")
@@ -59,6 +69,9 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     responses={400: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
 )
 async def analyze(req: AnalyzeRequest):
+    if _is_empty_request(req):
+        return _error_response(400, ErrorCode.INVALID_INPUT, "분석할 내용이 없어요.")
+
     if not review_analyzer.llm_enabled():
         return MOCK_RESPONSE
 
