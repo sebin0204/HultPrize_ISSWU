@@ -3,8 +3,8 @@
 | PR | 브랜치 | 상태 |
 |---|---|---|
 | 1 | `chore/be-setup` | ✅ 완료 |
-| 2 | `feat/F-24-common-codes` | 진행 중 |
-| 3 | `feat/F-03-profile` | 대기 |
+| 2 | `feat/F-24-common-codes` | ✅ 완료 |
+| 3 | `feat/F-03-profile` | 진행 중 |
 | 4 | `feat/F-07-inspection-mock` | 대기 |
 | 5 | `feat/F-08-judge` | 대기 |
 | 6 | `feat/F-06-link-crawl` | 대기 |
@@ -17,7 +17,7 @@
 ## 1. [chore] 백엔드 프로젝트 세팅 — 완료
 Spring Boot 3 / Java 17 / Gradle, Docker MySQL, application.yml, .env 처리, springdoc(`/swagger-ui`)
 
-## 2. [F-24] 공통 코드·에러 처리·게스트 식별
+## 2. [F-24] 공통 코드·에러 처리·게스트 식별 — 완료
 codes.md의 enum(TriggerCode와 관련 축 매핑, AxisCode, Verdict, JudgeBasis 등), ErrorCode와 `{code, message}` 응답을 처리하는 `@RestControllerAdvice`, 처음 보는 `X-Guest-Id`면 users 자동 생성
 
 ## 3. [F-03] 프로필 저장·조회 API
