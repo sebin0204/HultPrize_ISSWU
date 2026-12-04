@@ -6,7 +6,9 @@ import com.isswu.backend.user.UserRepository;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,13 @@ public class ProfileService {
                 .map(ProfileTrigger::getTriggerCode)
                 .sorted()
                 .toList();
+    }
+
+    /** 프로필 항목별 내부 weight. 판정(F-08)과 정렬(F-11)에 씀. */
+    @Transactional(readOnly = true)
+    public Map<TriggerCode, Double> getWeights(User user) {
+        return profileTriggerRepository.findByUserId(user.getId()).stream()
+                .collect(Collectors.toMap(ProfileTrigger::getTriggerCode, ProfileTrigger::getWeight));
     }
 
     /** 전체 교체. 계속 남는 항목은 weight를 유지하고, 빠진 항목은 삭제함. */

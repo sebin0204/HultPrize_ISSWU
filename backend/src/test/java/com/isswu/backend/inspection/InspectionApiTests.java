@@ -1,0 +1,187 @@
+package com.isswu.backend.inspection;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.isswu.backend.DocumentExamples;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class InspectionApiTests {
+
+    private static final String HEADER = "X-Guest-Id";
+    private static final String URL_BODY = "{\"url\":\"https://example.com/product/123\"}";
+    private static final MockMultipartFile IMAGE =
+            new MockMultipartFile("images", "label.png", MediaType.IMAGE_PNG_VALUE, new byte[] {1, 2, 3});
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Test
+    void judgesByProfileAsInDocumentExample() throws Exception {
+        UUID guest = UUID.randomUUID();
+        saveProfile(guest, "[\"WOOL\",\"NECK_TAG\",\"WAIST_BAND\",\"CUFF_TIGHT\",\"BACK_PRINT\"]");
+        // 예시는 목 뒤 태그가 울보다 위에 있으므로 weight를 올려 둠
+        jdbcTemplate.update(
+                "update profile_triggers set weight = 1.5 where trigger_code = 'NECK_TAG' and user_id = "
+                        + "(select id from users where guest_id = ?)",
+                guest.toString());
+
+        JsonNode created = body(send(guest, postUrl()).andExpect(status().isCreated()));
+
+        ObjectNode expected = (ObjectNode) DocumentExamples.apiExample("1-4");
+        expected.set("inspectionId", created.get("inspectionId"));
+        expected.set("createdAt", created.get("createdAt"));
+        ((ObjectNode) expected.get("product")).putNull("imageUrl"); // 이미지 주소는 링크 수집(F-06)에서 채움
+        assertThat(created).isEqualTo(expected);
+    }
+
+    @Test
+    void returnsSavedResultEvenAfterProfileChanges() throws Exception {
+        UUID guest = UUID.randomUUID();
+        saveProfile(guest, "[\"WOOL\"]");
+        JsonNode created = body(send(guest, postUrl()));
+        saveProfile(guest, "[\"LINEN\"]");
+
+        JsonNode found = body(send(guest, get("/api/inspections/" + created.get("inspectionId").asLong()))
+                .andExpect(status().isOk()));
+
+        assertThat(found).isEqualTo(created);
+    }
+
+    @Test
+    void judgesByAxesWhenProfileIsEmpty() throws Exception {
+        UUID guest = UUID.randomUUID();
+        JsonNode created = body(send(guest, postUrl()));
+
+        send(guest, get("/api/inspections/" + created.get("inspectionId").asLong()))
+                .andExpect(jsonPath("$.summary.basis").value("DEFAULT"))
+                .andExpect(jsonPath("$.summary.cautionCount").value(2))
+                .andExpect(jsonPath("$.summary.safeCount").value(4))
+                .andExpect(jsonPath("$.items[0].code").value("ROUGHNESS"))
+                .andExpect(jsonPath("$.items[0].label").value("까슬거림"))
+                .andExpect(jsonPath("$.items[1].code").value("TAG"))
+                .andExpect(jsonPath("$.highlightAxes").isEmpty());
+    }
+
+    @Test
+    void savesCaptureWithoutUrlAndImage() throws Exception {
+        String guest = UUID.randomUUID().toString();
+
+        mockMvc.perform(multipart("/api/inspections/capture")
+                        .file(IMAGE)
+                        .param("productName", "내 니트")
+                        .header(HEADER, guest))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.source").value("CAPTURE"))
+                .andExpect(jsonPath("$.product.name").value("내 니트"))
+                .andExpect(jsonPath("$.product.url").isEmpty())
+                .andExpect(jsonPath("$.product.imageUrl").isEmpty());
+        mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).header(HEADER, guest))
+                .andExpect(jsonPath("$.product.name").value("울 혼방 라운드 니트"));
+    }
+
+    @Test
+    void savesEveryDetectionRegardlessOfProfile() throws Exception {
+        UUID guest = UUID.randomUUID();
+        saveProfile(guest, "[\"LINEN\"]");
+
+        long id = body(send(guest, postUrl())).get("inspectionId").asLong();
+
+        assertThat(jdbcTemplate.queryForList(
+                        "select code from inspection_detections where inspection_id = ? order by id", String.class, id))
+                .containsExactly("WOOL", "WOOL", "NECK_TAG");
+    }
+
+    @Test
+    void hidesInspectionOfOtherUser() throws Exception {
+        long id = body(send(UUID.randomUUID(), postUrl())).get("inspectionId").asLong();
+
+        expectError(send(UUID.randomUUID(), get("/api/inspections/" + id)), 404, "NOT_FOUND");
+        expectError(send(UUID.randomUUID(), get("/api/inspections/999999")), 404, "NOT_FOUND");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"url\":\"\"}", "not json"})
+    void rejectsInvalidUrlRequest(String body) throws Exception {
+        expectError(
+                send(UUID.randomUUID(), post("/api/inspections").contentType(MediaType.APPLICATION_JSON).content(body)),
+                400,
+                "INVALID_INPUT");
+    }
+
+    @Test
+    void rejectsCaptureWithoutImage() throws Exception {
+        String guest = UUID.randomUUID().toString();
+
+        expectError(
+                mockMvc.perform(multipart("/api/inspections/capture").param("productName", "니트").header(HEADER, guest)),
+                400,
+                "INVALID_INPUT");
+        expectError(
+                mockMvc.perform(multipart("/api/inspections/capture")
+                        .file(new MockMultipartFile("images", new byte[0]))
+                        .header(HEADER, guest)),
+                400,
+                "INVALID_INPUT");
+    }
+
+    @Test
+    void rejectsNonNumericIdAndMissingGuestId() throws Exception {
+        expectError(send(UUID.randomUUID(), get("/api/inspections/abc")), 400, "INVALID_INPUT");
+        expectError(mockMvc.perform(get("/api/inspections/1")), 400, "INVALID_INPUT");
+    }
+
+    private void saveProfile(UUID guest, String triggers) throws Exception {
+        send(guest, put("/api/profile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"triggers\":" + triggers + "}"))
+                .andExpect(status().isOk());
+    }
+
+    private MockHttpServletRequestBuilder postUrl() {
+        return post("/api/inspections").contentType(MediaType.APPLICATION_JSON).content(URL_BODY);
+    }
+
+    private ResultActions send(UUID guest, MockHttpServletRequestBuilder request) throws Exception {
+        return mockMvc.perform(request.header(HEADER, guest.toString()));
+    }
+
+    private JsonNode body(ResultActions result) throws Exception {
+        return objectMapper.readTree(result.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    private void expectError(ResultActions result, int expectedStatus, String code) throws Exception {
+        result.andExpect(status().is(expectedStatus)).andExpect(jsonPath("$.code").value(code));
+    }
+}

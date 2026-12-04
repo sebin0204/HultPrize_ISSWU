@@ -5,8 +5,8 @@
 | 1 | `chore/be-setup` | ✅ 완료 |
 | 2 | `feat/F-24-common-codes` | ✅ 완료 |
 | 3 | `feat/F-03-profile` | ✅ 완료 |
-| 4 | `feat/F-07-inspection-mock` | 진행 중 |
-| 5 | `feat/F-08-judge` | 대기 |
+| 4 | `feat/F-07-inspection-mock` | ✅ 완료 |
+| 5 | `feat/F-08-judge` | 진행 중 |
 | 6 | `feat/F-06-link-crawl` | 대기 |
 | 7 | `feat/F-05-capture` | 대기 |
 | 8 | `feat/F-07-ai-client` | 대기 |
@@ -23,7 +23,7 @@ codes.md의 enum(TriggerCode와 관련 축 매핑, AxisCode, Verdict, JudgeBasis
 ## 3. [F-03] 프로필 저장·조회 API — 완료
 `GET/PUT /api/profile`, `profile_triggers` 테이블, 빈 배열 저장(건너뛰기). weight 유지 규칙은 결정 사항대로
 
-## 4. [F-07] 검사 API mock
+## 4. [F-07] 검사 API mock — 완료
 `POST /api/inspections`, `POST /api/inspections/capture`, `GET /api/inspections/{id}`가 api.md 1-4 예시 JSON을 그대로 반환. 머지되면 FE에 알림
 
 ## 5. [F-08] 안심/주의 판정 로직
