@@ -1,9 +1,10 @@
 """AI 분석 서비스. 실행: uvicorn main:app --port 8000
 
 - LLM_API_KEY 또는 LLM_MODEL 없음: /analyze가 docs/api.md 2-2 예시(mock)를 그대로 돌려줌
-- 둘 다 있음(OpenAI): 리뷰 분석(F-07) 결과로 detected의 REVIEW 항목을 채움.
-  productText가 있으면 상품명·소재·PRODUCT 근거는 규칙 기반 분석(product_analyzer)으로 채움.
-  productText가 없으면(캡처 검사 등) 상품 정보(F-05)는 아직 mock 값을 씀.
+- 둘 다 있음(OpenAI): 이미지가 있으면 먼저 글자로 옮김(F-05, capture_analyzer).
+  리뷰 분석(F-07)으로 detected의 REVIEW 항목을, 규칙 기반 상품 분석(product_analyzer)으로
+  상품명·소재·PRODUCT 근거를 채움. 요청의 productText·reviews에 이미지에서 옮긴 글을 합쳐서 씀.
+  상품 글자가 하나도 없으면 상품명은 빈 문자열, materials·PRODUCT 근거는 빈 목록.
   축 점수는 위에서 만든 materials·detected로 계산함(axis_scorer, 기준: prompts/axis_scoring.md)
 """
 
@@ -12,9 +13,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 import axis_scorer
+import capture_analyzer
 import product_analyzer
 import review_analyzer
-from codes import ErrorCode, EvidenceSource
+from codes import ErrorCode
 from schemas import AnalyzeRequest, AnalyzeResponse, ErrorResponse, HealthResponse
 
 app = FastAPI(title="ISSWU AI 분석 서비스", version="0.1.0-mock")
@@ -37,6 +39,14 @@ MOCK_RESPONSE = AnalyzeResponse.model_validate(
 )
 
 
+ANALYSIS_FAILED_MESSAGE = "분석에 실패했어요. 잠시 후 다시 시도해 주세요."
+
+
+def _error_response(status_code: int, code: ErrorCode, message: str) -> JSONResponse:
+    body = ErrorResponse(code=code, message=message)
+    return JSONResponse(status_code=status_code, content=body.model_dump(mode="json"))
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     body = ErrorResponse(code=ErrorCode.INVALID_INPUT, message="요청 형식이 잘못되었어요.")
@@ -53,18 +63,26 @@ async def analyze(req: AnalyzeRequest):
         return MOCK_RESPONSE
 
     try:
-        review_detected = await review_analyzer.analyze_reviews(req.reviews, req.productText)
-    except review_analyzer.ReviewAnalysisError:
-        body = ErrorResponse(code=ErrorCode.ANALYSIS_FAILED, message="분석에 실패했어요. 잠시 후 다시 시도해 주세요.")
-        return JSONResponse(status_code=502, content=body.model_dump(mode="json"))
+        capture = await capture_analyzer.transcribe_images(req.images)
+    except capture_analyzer.InvalidImageError:
+        return _error_response(400, ErrorCode.INVALID_INPUT, "이미지 형식이 잘못되었어요.")
+    except capture_analyzer.CaptureAnalysisError:
+        return _error_response(502, ErrorCode.ANALYSIS_FAILED, ANALYSIS_FAILED_MESSAGE)
 
-    if req.productText.strip():
-        product = product_analyzer.analyze_product_text(req.productText)
+    # 요청의 글과 이미지에서 옮긴 글을 합쳐서 분석함
+    product_text = "\n".join(text for text in (req.productText.strip(), capture.product_text) if text)
+    reviews = req.reviews + capture.reviews
+
+    try:
+        review_detected = await review_analyzer.analyze_reviews(reviews, product_text)
+    except review_analyzer.ReviewAnalysisError:
+        return _error_response(502, ErrorCode.ANALYSIS_FAILED, ANALYSIS_FAILED_MESSAGE)
+
+    if product_text:
+        product = product_analyzer.analyze_product_text(product_text)
         product_name, materials, product_detected = product.product_name, product.materials, product.detected
     else:
-        # 상품 설명이 없으면(캡처 검사 등) F-05 전까지 상품 정보 근거는 mock 값 유지
-        product_name, materials = MOCK_RESPONSE.productName, MOCK_RESPONSE.materials
-        product_detected = [d for d in MOCK_RESPONSE.detected if d.source == EvidenceSource.PRODUCT]
+        product_name, materials, product_detected = "", [], []
 
     detected = product_detected + review_detected
     return AnalyzeResponse(
