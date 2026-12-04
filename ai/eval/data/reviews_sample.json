@@ -1,0 +1,13 @@
+{
+  "description": "형식 예시용 가상 데이터. synthetic: true 항목은 정확도 집계에서 제외됨. 실제 리뷰를 라벨링하면 synthetic: false로 추가할 것.",
+  "items": [
+    { "id": "syn-001", "synthetic": true, "productText": "울 30% 아크릴 70% 라운드 니트", "review": "입으면 목이 까슬해요", "labels": ["WOOL"] },
+    { "id": "syn-002", "synthetic": true, "productText": "면 100% 반팔 티셔츠", "review": "목 뒤 태그가 따가워서 잘랐어요", "labels": ["NECK_TAG"] },
+    { "id": "syn-003", "synthetic": true, "productText": "면 100% 밴딩 팬츠", "review": "허리가 조여서 자국이 남아요", "labels": ["WAIST_BAND"] },
+    { "id": "syn-004", "synthetic": true, "productText": "면 100% 맨투맨", "review": "배송 빠르고 색깔이 예뻐요", "labels": [] },
+    { "id": "syn-005", "synthetic": true, "productText": "울 50% 나일론 50% 가디건", "review": "따가울까 걱정했는데 하나도 안 따가워요", "labels": [] },
+    { "id": "syn-006", "synthetic": true, "productText": "폴리에스터 100% 바람막이", "review": "여름에 입으니 땀이 차고 답답해요", "labels": ["POLYESTER"] },
+    { "id": "syn-007", "synthetic": true, "productText": "면 100% 프린팅 티셔츠", "review": "프린트 안쪽이 뻣뻣해서 배가 거슬려요. 태그도 까슬하고요", "labels": ["BACK_PRINT", "NECK_TAG"] },
+    { "id": "syn-008", "synthetic": true, "productText": "헤비 코튼 후드", "review": "생각보다 너무 무거워요", "labels": ["HEAVY_FABRIC"] }
+  ]
+}
