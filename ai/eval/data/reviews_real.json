@@ -1,0 +1,14 @@
+{
+  "description": "실제 후기 라벨링 데이터. synthetic: false 항목은 정확도 집계에 포함됨.",
+  "items": [
+    { "id": "real-001", "synthetic": false, "productText": "소재: 폴리에스터/나일론", "review": "원단은 겉은 매끈한데 안쪽이 부들부들해서 목이나 허리에 자국이 남지 않고", "labels": [] },
+    { "id": "real-002", "synthetic": false, "productText": "소재: 폴리에스터/나일론", "review": "밤에 이불 덮고 자다가도 땀이 덜 차서 좋았어요.", "labels": [] },
+    { "id": "real-003", "synthetic": false, "productText": "소재: 면 100%", "review": "피부에 닿는 촉감도 까슬거림 없이 부드러운 편이라", "labels": [] },
+    { "id": "real-004", "synthetic": false, "productText": "소재: 면 100%", "review": "너무 타이트하게 붙는 스타일이 아니라 활동하기에도 괜찮고", "labels": [] },
+    { "id": "real-005", "synthetic": false, "productText": "소재: 면 97%, 폴리우레탄 3%", "review": "확실히 너무 작아요", "labels": [] },
+    { "id": "real-006", "synthetic": false, "productText": "소재: 면 97%, 폴리우레탄 3%", "review": "속에 입으면 꽤 따뜻할듯요", "labels": [] },
+    { "id": "real-adult-002", "synthetic": false, "productText": "소재: Acrylic / Nylon / Alpaca / wool", "review": "색은 예쁜데 엄청 까슬거려요", "labels": ["WOOL", "ACRYLIC"] },
+    { "id": "real-adult-003", "synthetic": false, "productText": "소재: Acrylic / Nylon / Alpaca / wool", "review": "근데 옷에서 냄새가 너무 심하고 입으면 까칠까칠해요", "labels": ["WOOL", "ACRYLIC"] },
+    { "id": "real-adult-001", "synthetic": false, "productText": "소재: Acrylic / Nylon / Alpaca / wool", "review": "한번 세탁하고 나니까 털빠짐, 날림이 너무 심해요", "labels": [] }
+  ]
+}
