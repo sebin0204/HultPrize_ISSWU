@@ -1,0 +1,48 @@
+# 백엔드 PR 계획
+
+| PR | 브랜치 | 상태 |
+|---|---|---|
+| 1 | `chore/be-setup` | ✅ 완료 |
+| 2 | `feat/F-24-common-codes` | 진행 중 |
+| 3 | `feat/F-03-profile` | 대기 |
+| 4 | `feat/F-07-inspection-mock` | 대기 |
+| 5 | `feat/F-08-judge` | 대기 |
+| 6 | `feat/F-06-link-crawl` | 대기 |
+| 7 | `feat/F-05-capture` | 대기 |
+| 8 | `feat/F-07-ai-client` | 대기 |
+| 9 | `feat/F-15-history-purchase` | 대기 |
+| 10 | `feat/F-17-wear-review` | 대기 |
+| 11 | `chore/be-demo-hardening` | 대기 |
+
+## 1. [chore] 백엔드 프로젝트 세팅 — 완료
+Spring Boot 3 / Java 17 / Gradle, Docker MySQL, application.yml, .env 처리, springdoc(`/swagger-ui`)
+
+## 2. [F-24] 공통 코드·에러 처리·게스트 식별
+codes.md의 enum(TriggerCode와 관련 축 매핑, AxisCode, Verdict, JudgeBasis 등), ErrorCode와 `{code, message}` 응답을 처리하는 `@RestControllerAdvice`, 처음 보는 `X-Guest-Id`면 users 자동 생성
+
+## 3. [F-03] 프로필 저장·조회 API
+`GET/PUT /api/profile`, `profile_triggers` 테이블, 빈 배열 저장(건너뛰기). weight 유지 규칙은 결정 사항대로
+
+## 4. [F-07] 검사 API mock
+`POST /api/inspections`, `POST /api/inspections/capture`, `GET /api/inspections/{id}`가 api.md 1-4 예시 JSON을 그대로 반환. 머지되면 FE에 알림
+
+## 5. [F-08] 안심/주의 판정 로직
+AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detected`를 `code`별로 묶기, `PROFILE`/`DEFAULT` 분기, `items` 정렬(`CAUTION` 먼저 → weight 큰 순 → codes.md 순서), `highlightAxes`·`summary`, `inspections`·`inspection_items`·`inspection_detections` 저장, `GET /api/inspections/{id}`, 판정 로직 단위 테스트
+
+## 6. [F-06] 상품 링크 수집
+지원 도메인 yml 관리, Jsoup 수집과 리뷰 API 호출, `UNSUPPORTED_SHOP` / `CRAWL_FAILED`, `analysis_cache`로 `product_url` 재사용, 시연 상품 미리 캐싱. 지원 쇼핑몰은 시작 전에 사용자가 알려 줌
+
+## 7. [F-05] 캡처 검사
+multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출, 이미지는 저장하지 않음
+
+## 8. [F-07] 실제 AI 서비스 연동
+`RestClient`로 `AI_BASE_URL`의 `/analyze`, `/health` 호출, timeout 설정, 실패 시 `ANALYSIS_FAILED`, 모르는 코드는 버림. mock을 실제 클라이언트로 교체
+
+## 9. [F-15] 검사 기록·구매 표시
+`GET /api/inspections`(최신순, `wearReviewed` 포함), `POST /api/inspections/{id}/purchase`(204)
+
+## 10. [F-17] 착용 후기·weight 상향·프로필 제안
+`POST /api/inspections/{id}/wear-review`, 불편 후기면 그 검사에서 `CAUTION`이었던 항목 weight +0.5, 프로필 추천은 결정 사항대로(3의 배수일 때만)
+
+## 11. [chore] 시연 안정화
+시연 상품 캐시 seed, 에러 메시지·CORS 정리, Swagger와 api.md 일치 점검, 전체 흐름 통합 테스트
