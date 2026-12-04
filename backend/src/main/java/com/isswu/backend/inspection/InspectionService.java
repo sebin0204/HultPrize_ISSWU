@@ -50,7 +50,7 @@ public class InspectionService {
     public InspectionResponse inspectCapture(User user, String productName) {
         AnalysisResult analysis = aiClient.analyze(AnalysisRequest.empty());
         String name = StringUtils.hasText(productName) ? productName : analysis.productName();
-        return save(user, InspectionSource.CAPTURE, name, null, null, analysis);
+        return save(user, InspectionSource.CAPTURE, StringUtils.hasText(name) ? name : null, null, null, analysis);
     }
 
     @Transactional(readOnly = true)

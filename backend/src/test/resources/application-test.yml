@@ -1,5 +1,7 @@
 # 테스트는 Docker 없이 돌 수 있도록 메모리 DB를 사용함
 app:
+  ai:
+    health-check-on-start: false
   crawl:
     # 테스트는 쇼핑몰에 요청하지 않음
     precache-on-start: false
