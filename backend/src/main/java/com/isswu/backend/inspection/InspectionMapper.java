@@ -34,6 +34,7 @@ class InspectionMapper {
             InspectionSource source,
             String productName,
             String productUrl,
+            String imageUrl,
             AnalysisResult analysis,
             Judge.Result judged) {
         Map<AxisCode, Integer> axisScores = new EnumMap<>(AxisCode.class);
@@ -45,6 +46,7 @@ class InspectionMapper {
                 source,
                 productName,
                 productUrl,
+                imageUrl,
                 write(analysis.materials()),
                 write(axisScores),
                 judged.basis());

@@ -33,4 +33,9 @@ public class MockAiClient implements AiClient {
     public AnalysisResult analyze(AnalysisRequest request) {
         return RESULT;
     }
+
+    @Override
+    public String version() {
+        return "mock";
+    }
 }

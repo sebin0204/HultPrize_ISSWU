@@ -1,6 +1,12 @@
 package com.isswu.backend.inspection;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,8 +18,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.isswu.backend.DocumentExamples;
+import com.isswu.backend.common.error.ApiException;
+import com.isswu.backend.common.error.ErrorCode;
+import com.isswu.backend.crawl.Cm29Fixtures;
+import com.isswu.backend.crawl.PageFetcher;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -24,6 +36,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -34,7 +47,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class InspectionApiTests {
 
     private static final String HEADER = "X-Guest-Id";
-    private static final String URL_BODY = "{\"url\":\"https://example.com/product/123\"}";
+    private static final String URL = "https://www.29cm.co.kr/products/123";
     private static final MockMultipartFile IMAGE =
             new MockMultipartFile("images", "label.png", MediaType.IMAGE_PNG_VALUE, new byte[] {1, 2, 3});
 
@@ -46,6 +59,20 @@ class InspectionApiTests {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @MockitoBean
+    private PageFetcher fetcher;
+
+    @BeforeEach
+    void serveFakeShop() {
+        jdbcTemplate.update("delete from analysis_cache");
+        when(fetcher.fetch(any())).thenAnswer(invocation -> {
+            URI uri = invocation.getArgument(0);
+            return uri.getHost().startsWith("review-api")
+                    ? Cm29Fixtures.reviews("까슬해요")
+                    : Cm29Fixtures.page("울 혼방 라운드 니트");
+        });
+    }
 
     @Test
     void judgesByProfileAsInDocumentExample() throws Exception {
@@ -62,7 +89,7 @@ class InspectionApiTests {
         ObjectNode expected = (ObjectNode) DocumentExamples.apiExample("1-4");
         expected.set("inspectionId", created.get("inspectionId"));
         expected.set("createdAt", created.get("createdAt"));
-        ((ObjectNode) expected.get("product")).putNull("imageUrl"); // 이미지 주소는 링크 수집(F-06)에서 채움
+        ((ObjectNode) expected.get("product")).put("url", URL);
         assertThat(created).isEqualTo(expected);
     }
 
@@ -131,6 +158,50 @@ class InspectionApiTests {
         expectError(send(UUID.randomUUID(), get("/api/inspections/999999")), 404, "NOT_FOUND");
     }
 
+    @Test
+    void requestsShopOnceForSameProduct() throws Exception {
+        send(UUID.randomUUID(), postUrl(URL)).andExpect(status().isCreated());
+
+        send(UUID.randomUUID(), postUrl(URL + "?utm_source=share"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.product.url").value(URL + "?utm_source=share"))
+                .andExpect(jsonPath("$.product.imageUrl").value("https://example.com/img.jpg"));
+
+        verify(fetcher, times(2)).fetch(any()); // 상품 페이지와 리뷰 API 한 번씩
+    }
+
+    @Test
+    void reanalyzesWithoutCrawlingWhenAnalyzerChanges() throws Exception {
+        send(UUID.randomUUID(), postUrl()).andExpect(status().isCreated());
+        jdbcTemplate.update("update analysis_cache set analysis_json = "
+                + "replace(analysis_json, '\"analyzer\":\"mock\"', '\"analyzer\":\"old\"')");
+
+        send(UUID.randomUUID(), postUrl()).andExpect(status().isCreated());
+
+        verify(fetcher, times(2)).fetch(any());
+        assertThat(jdbcTemplate.queryForObject("select analysis_json from analysis_cache", String.class))
+                .contains("\"analyzer\":\"mock\"", "까슬해요")
+                .doesNotContain("abc*****", "1234567", "46kg");
+    }
+
+    @Test
+    void doesNotCacheOrSaveWhenBlocked() throws Exception {
+        doThrow(new ApiException(ErrorCode.CRAWL_FAILED)).when(fetcher).fetch(any());
+        long before = count("inspections");
+
+        expectError(send(UUID.randomUUID(), postUrl()), 502, "CRAWL_FAILED");
+
+        assertThat(count("analysis_cache")).isZero();
+        assertThat(count("inspections")).isEqualTo(before);
+    }
+
+    @Test
+    void rejectsUnsupportedShopWithoutRequest() throws Exception {
+        expectError(send(UUID.randomUUID(), postUrl("https://example.com/product/123")), 400, "UNSUPPORTED_SHOP");
+
+        verify(fetcher, never()).fetch(any());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"{}", "{\"url\":\"\"}", "not json"})
     void rejectsInvalidUrlRequest(String body) throws Exception {
@@ -170,7 +241,17 @@ class InspectionApiTests {
     }
 
     private MockHttpServletRequestBuilder postUrl() {
-        return post("/api/inspections").contentType(MediaType.APPLICATION_JSON).content(URL_BODY);
+        return postUrl(URL);
+    }
+
+    private MockHttpServletRequestBuilder postUrl(String url) {
+        return post("/api/inspections")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"url\":\"" + url + "\"}");
+    }
+
+    private long count(String table) {
+        return jdbcTemplate.queryForObject("select count(*) from " + table, Long.class);
     }
 
     private ResultActions send(UUID guest, MockHttpServletRequestBuilder request) throws Exception {

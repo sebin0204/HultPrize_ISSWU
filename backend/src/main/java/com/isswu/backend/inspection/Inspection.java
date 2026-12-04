@@ -80,6 +80,7 @@ public class Inspection {
             InspectionSource source,
             String productName,
             String productUrl,
+            String imageUrl,
             String materialsJson,
             String axisScoresJson,
             JudgeBasis basis) {
@@ -87,6 +88,7 @@ public class Inspection {
         this.source = source;
         this.productName = productName;
         this.productUrl = productUrl;
+        this.imageUrl = imageUrl;
         this.materialsJson = materialsJson;
         this.axisScoresJson = axisScoresJson;
         this.basis = basis;
