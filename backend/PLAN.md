@@ -1,15 +1,17 @@
 # 백엔드 PR 계획
 
+아래 순서대로 진행함. PR 번호는 그대로 두고, PR 8(실제 AI 연동)을 PR 7(캡처 검사)보다 먼저 함.
+
 | PR | 브랜치 | 상태 |
 |---|---|---|
 | 1 | `chore/be-setup` | ✅ 완료 |
 | 2 | `feat/F-24-common-codes` | ✅ 완료 |
 | 3 | `feat/F-03-profile` | ✅ 완료 |
 | 4 | `feat/F-07-inspection-mock` | ✅ 완료 |
-| 5 | `feat/F-08-judge` | 진행 중 |
-| 6 | `feat/F-06-link-crawl` | 대기 |
-| 7 | `feat/F-05-capture` | 대기 |
+| 5 | `feat/F-08-judge` | ✅ 완료 |
+| 6 | `feat/F-06-link-crawl` | 진행 중 |
 | 8 | `feat/F-07-ai-client` | 대기 |
+| 7 | `feat/F-05-capture` | 대기 |
 | 9 | `feat/F-15-history-purchase` | 대기 |
 | 10 | `feat/F-17-wear-review` | 대기 |
 | 11 | `chore/be-demo-hardening` | 대기 |
@@ -26,17 +28,21 @@ codes.md의 enum(TriggerCode와 관련 축 매핑, AxisCode, Verdict, JudgeBasis
 ## 4. [F-07] 검사 API mock — 완료
 `POST /api/inspections`, `POST /api/inspections/capture`, `GET /api/inspections/{id}`가 api.md 1-4 예시 JSON을 그대로 반환. 머지되면 FE에 알림
 
-## 5. [F-08] 안심/주의 판정 로직
+## 5. [F-08] 안심/주의 판정 로직 — 완료
 AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detected`를 `code`별로 묶기, `PROFILE`/`DEFAULT` 분기, `items` 정렬(`CAUTION` 먼저 → weight 큰 순 → codes.md 순서), `highlightAxes`(순서는 codes.md의 축 순서)·`summary`, `inspections`·`inspection_items`·`inspection_detections` 저장, `GET /api/inspections/{id}`, 판정 로직 단위 테스트
 
 ## 6. [F-06] 상품 링크 수집
-지원 도메인 yml 관리, Jsoup 수집과 리뷰 API 호출, `UNSUPPORTED_SHOP` / `CRAWL_FAILED`, `analysis_cache`로 `product_url` 재사용, 시연 상품 미리 캐싱. 지원 쇼핑몰은 시작 전에 사용자가 알려 줌
+지원 도메인 yml 관리, Jsoup 수집과 리뷰 API 호출, `UNSUPPORTED_SHOP` / `CRAWL_FAILED`, `analysis_cache`로 `product_url` 재사용, 시연 상품 미리 캐싱. 지원 쇼핑몰은 29CM
 
-## 7. [F-05] 캡처 검사
-multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출, 이미지는 저장하지 않음
+- 리뷰는 상품당 최대 100개, 본문만 사용. 차단되면 우회하지 않고 `CRAWL_FAILED`
+- 시연 상품: 주의 2245061, 안심 3355094, 허리 밴딩 3445861, 예비 2803591 / 캡처 검사용 2752452(소재 텍스트 없음)
+- 위험: Cloudflare 차단 가능성, 리뷰 API는 내부 API라 약관 검토 필요 (자세한 내용은 `AGENTS.md` 결정 사항)
 
 ## 8. [F-07] 실제 AI 서비스 연동
 `RestClient`로 `AI_BASE_URL`의 `/analyze`, `/health` 호출, timeout 설정, 실패 시 `ANALYSIS_FAILED`, 모르는 코드는 버림. mock을 실제 클라이언트로 교체
+
+## 7. [F-05] 캡처 검사
+multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출, 이미지는 저장하지 않음
 
 ## 9. [F-15] 검사 기록·구매 표시
 `GET /api/inspections`(최신순, `wearReviewed` 포함), `POST /api/inspections/{id}/purchase`(204)

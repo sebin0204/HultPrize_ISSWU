@@ -25,8 +25,8 @@ class BackendApplicationTests {
     private CrawlProperties crawlProperties;
 
     @Test
-    void startsWithEmptySupportedDomains() {
-        assertThat(crawlProperties.supportedDomains()).isEmpty();
+    void loadsSupportedShopDomains() {
+        assertThat(crawlProperties.supportedDomains()).contains("www.29cm.co.kr");
     }
 
     @Test
