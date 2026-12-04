@@ -102,10 +102,12 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
         { "source": "REVIEW", "text": "입으면 목이 까슬해요" }
       ]
     },
-    { "code": "WAIST_BAND", "label": "허리 고무줄", "verdict": "SAFE", "evidences": [] }
+    { "code": "WAIST_BAND", "label": "허리 고무줄", "verdict": "SAFE", "evidences": [] },
+    { "code": "CUFF_TIGHT", "label": "소매 조임", "verdict": "SAFE", "evidences": [] },
+    { "code": "BACK_PRINT", "label": "프린트 뒷면", "verdict": "SAFE", "evidences": [] }
   ],
   "axisScores": { "ROUGHNESS": 4, "PRESSURE": 1, "WEIGHT": 2, "SEAM": 1, "TAG": 3, "HEAT": 2 },
-  "highlightAxes": ["ROUGHNESS", "TAG", "HEAT"],
+  "highlightAxes": ["ROUGHNESS", "PRESSURE", "TAG", "HEAT"],
   "purchased": false
 }
 ```
