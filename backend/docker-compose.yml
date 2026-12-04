@@ -1,0 +1,26 @@
+name: isswu
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-isswu}
+      MYSQL_USER: ${DB_USERNAME:-isswu}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?backend/.env에 DB_PASSWORD를 설정해야 함}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?backend/.env에 DB_ROOT_PASSWORD를 설정해야 함}
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql-data:

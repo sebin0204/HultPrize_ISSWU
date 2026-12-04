@@ -57,3 +57,41 @@
 3. AI 분석 서비스도 처음엔 mock(고정 JSON)으로 두고 판정 로직(F-08, F-10) 구현
 4. 지원 쇼핑몰 1곳 링크 수집 구현
 5. 실제 AI 서비스 연동, 기록·후기 기능
+
+## 결정 사항
+위의 내용을 보충하는 결정임.
+
+### 링크 수집 (F-06)
+- 지원 쇼핑몰은 아직 미정. 링크 수집 작업 시작 전에 수집이 되는 쇼핑몰을 사용자가 찾아 정해서 알려줌
+- 그 전까지 `application.yml`의 지원 도메인 목록은 비워 둠 (빈 목록이어도 서버가 정상 동작해야 함)
+
+### 캡처 검사 (F-05)
+- 캡처 이미지는 저장하지 않음. AI 분석 서비스에 넘기면 끝
+- 캡처 검사의 `inspections.image_url`은 `null`
+
+### 프로필 (F-03)
+- `PUT /api/profile`로 전체 교체할 때 기존 항목의 weight는 유지함
+- 새로 추가된 항목은 1.0, 빠진 항목은 삭제함
+
+### 판정 (F-08)
+- `basis = DEFAULT`의 근거는 `codes.md`의 "관련 축" 표를 역으로 써서, 축별로 관련 항목의 `detected` 근거를 모음
+
+### 검사 기록 (F-15, F-16)
+- 다른 사용자의 검사를 조회하면 `NOT_FOUND`
+- 구매 표시는 `purchased` 플래그만 저장함. 착용 후기 알림은 FE가 기록 화면에서 처리함
+
+### 착용 후기와 프로필 제안 (F-17, F-19)
+- `wear_reviews.feedbacks`, `wear_reviews.body_parts`는 JSON 문자열 컬럼으로 저장함
+- "3번 이상 탐지"는 불편 후기가 남은 검사 중 해당 항목이 `detected`에 있었던 검사 수로 셈
+- 이 횟수가 3의 배수(3, 6, 9...)가 되는 순간에만 `profileSuggestions`에 넣음
+- 거절 기록용 API나 컬럼은 만들지 않음
+
+### 탐지 결과 저장
+- `inspection_items`는 판정 결과만 담으므로, AI가 탐지한 항목 전체를 검사마다 아래 테이블에 따로 저장함
+- 프로필 항목 여부나 `basis`와 상관없이 `detected`의 모든 근거를 한 행씩 저장함
+
+| 테이블 | 주요 컬럼 |
+|---|---|
+| `inspection_detections` | id, inspection_id, code(TriggerCode), source(EvidenceSource), evidence(원문, TEXT) |
+
+- 횟수를 셀 때는 같은 검사에 같은 `code`가 여러 행이어도 1번으로 셈 (`inspection_id` 기준 중복 제거)

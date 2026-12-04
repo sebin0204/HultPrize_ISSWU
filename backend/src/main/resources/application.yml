@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: isswu-backend
+  config:
+    # backend/.env 가 있으면 읽음 (OS 환경변수가 우선함)
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:mysql://localhost:${DB_PORT:3306}/${DB_NAME:isswu}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USERNAME:isswu}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui
+
+app:
+  ai:
+    base-url: ${AI_BASE_URL:http://localhost:8000}
+  crawl:
+    # 지원 쇼핑몰 도메인 목록 (F-06). 쇼핑몰이 정해지기 전까지 비워 둠
+    supported-domains: []
