@@ -7,10 +7,10 @@
 **프롬프트를 바꾸면 이 문서의 변경 기록을 갱신함.**
 
 ## 입력 / 출력
-- 입력(user 메시지): 안내 문장 + 이미지 1~6장 (PNG, JPEG, WEBP)
+- 입력(user 메시지): 안내 문장 + 이미지 1~5장 (PNG, JPEG, WEBP)
 - 출력: JSON `{ "productText": "...", "reviews": ["...", "..."] }`
 - 코드 쪽 검증 (`capture_analyzer.py`)
-  1. 이미지: base64, PNG/JPEG/WEBP, 장당 8MB 이하, 최대 6장. 어긋나면 `INVALID_INPUT`
+  1. 이미지: base64, PNG/JPEG/WEBP, 장당 8MB 이하, 최대 5장. 어긋나면 `INVALID_INPUT`
   2. JSON 파싱·스키마 검증 실패 시 `ANALYSIS_FAILED`
   3. 후기는 앞뒤 공백 제거, 빈 문자열·중복 제거, 최대 50건. 상품 글은 최대 20,000자
 
@@ -22,6 +22,7 @@
 | 날짜 | 내용 |
 |---|---|
 | 2026-12-04 | 최초 작성 |
+| 2026-12-04 | 이미지 한도를 docs/api.md와 BE에 맞춰 5장으로 줄임 |
 
 ---
 

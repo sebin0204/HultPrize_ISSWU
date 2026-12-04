@@ -1,0 +1,103 @@
+"""리뷰 분석(review_analyzer)의 LLM 출력 검증과 호출 설정을 확인함. 실제 LLM은 부르지 않음.
+
+실행 (ai 폴더에서): python -m unittest discover -s tests -t . -v
+"""
+
+import os
+import sys
+import unittest
+from unittest import mock
+
+import review_analyzer
+from codes import EvidenceSource, TriggerCode
+from review_analyzer import ReviewAnalysisError
+from tests.fakes import chat_response, fake_openai
+
+REVIEWS = ["입으면 목이 까슬해요", "배송이 빨라요"]
+
+
+def _env(**values):
+    base = {k: v for k, v in os.environ.items() if k not in (review_analyzer.LLM_API_KEY_ENV, review_analyzer.LLM_MODEL_ENV)}
+    base.update(values)
+    return mock.patch.dict(os.environ, base, clear=True)
+
+
+class ParseLlmOutputTests(unittest.TestCase):
+    def test_valid_item_becomes_review_detection(self):
+        result = review_analyzer.parse_llm_output(
+            '{"detected": [{"code": "WOOL", "evidence": "목이 까슬해요"}]}', REVIEWS
+        )
+        self.assertEqual(len(result), 1)
+        self.assertEqual(
+            (result[0].code, result[0].source, result[0].evidence),
+            (TriggerCode.WOOL, EvidenceSource.REVIEW, "목이 까슬해요"),
+        )
+
+    def test_unknown_code_is_dropped(self):
+        raw = '{"detected": [{"code": "COTTON", "evidence": "목이 까슬해요"}]}'
+        self.assertEqual(review_analyzer.parse_llm_output(raw, REVIEWS), [])
+
+    def test_evidence_not_in_reviews_is_dropped(self):
+        raw = '{"detected": [{"code": "WOOL", "evidence": "목이 따가워요"}, {"code": "WOOL", "evidence": ""}]}'
+        self.assertEqual(review_analyzer.parse_llm_output(raw, REVIEWS), [])
+
+    def test_duplicates_are_removed(self):
+        item = '{"code": "WOOL", "evidence": "목이 까슬해요"}'
+        result = review_analyzer.parse_llm_output('{"detected": [%s, %s]}' % (item, item), REVIEWS)
+        self.assertEqual(len(result), 1)
+
+    def test_same_sentence_with_two_codes_keeps_both(self):
+        raw = '{"detected": [{"code": "WOOL", "evidence": "까슬해요"}, {"code": "ACRYLIC", "evidence": "까슬해요"}]}'
+        codes = [d.code for d in review_analyzer.parse_llm_output(raw, REVIEWS)]
+        self.assertEqual(codes, [TriggerCode.WOOL, TriggerCode.ACRYLIC])
+
+    def test_code_fence_is_removed(self):
+        raw = '```json\n{"detected": []}\n```'
+        self.assertEqual(review_analyzer.parse_llm_output(raw, REVIEWS), [])
+
+    def test_broken_output_raises(self):
+        for raw in ("그냥 글", "[]", '{"detected": "x"}', '{"detected": [{"code": "WOOL"}]}'):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ReviewAnalysisError):
+                    review_analyzer.parse_llm_output(raw, REVIEWS)
+
+
+class AnalyzeReviewsTests(unittest.IsolatedAsyncioTestCase):
+    async def test_no_reviews_does_not_call_llm(self):
+        module, create = fake_openai(chat_response())
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
+            self.assertEqual(await review_analyzer.analyze_reviews(["", "  "]), [])
+        create.assert_not_called()
+
+    async def test_without_llm_env_raises(self):
+        with _env():
+            with self.assertRaises(ReviewAnalysisError):
+                await review_analyzer.analyze_reviews(REVIEWS)
+
+    async def test_client_has_timeout_and_request_has_json_mode(self):
+        module, create = fake_openai(chat_response('{"detected": [{"code": "WOOL", "evidence": "목이 까슬해요"}]}'))
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
+            result = await review_analyzer.analyze_reviews(REVIEWS, "울 40%")
+        self.assertEqual(len(result), 1)
+        client_kwargs = module.AsyncOpenAI.call_args.kwargs
+        self.assertEqual(client_kwargs["timeout"], review_analyzer.LLM_TIMEOUT_SECONDS)
+        self.assertEqual(client_kwargs["max_retries"], review_analyzer.LLM_MAX_RETRIES)
+        self.assertEqual(create.call_args.kwargs["response_format"], {"type": "json_object"})
+        self.assertEqual(create.call_args.kwargs["model"], "m")
+
+    async def test_failures_become_review_analysis_error(self):
+        cases = {
+            "api_error": dict(error=lambda api_error: api_error("boom")),
+            "refusal": dict(response=chat_response(refusal="거절")),
+            "cut_off": dict(response=chat_response(finish_reason="length")),
+        }
+        for name, kwargs in cases.items():
+            with self.subTest(case=name):
+                module, _ = fake_openai(**kwargs)
+                with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
+                    with self.assertRaises(ReviewAnalysisError):
+                        await review_analyzer.analyze_reviews(REVIEWS)
+
+
+if __name__ == "__main__":
+    unittest.main()

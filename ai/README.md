@@ -1,0 +1,98 @@
+# AI 분석 서비스
+
+상품 정보, 캡처 이미지, 리뷰를 받아 감각 불편 요소(`TriggerCode`)와 6개 축 점수를 돌려주는 FastAPI 서버임.
+요청·응답 형식은 `docs/api.md`의 "2. BE ↔ AI", 코드 목록은 `docs/codes.md`를 따름.
+판정(안심/주의)은 하지 않음. 판정은 백엔드가 함.
+
+## 실행 (Windows PowerShell)
+
+처음 한 번:
+```
+cd ai
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pip install httpx          # 테스트(TestClient)에 필요함
+```
+
+서버 실행:
+```
+cd ai
+.venv\Scripts\Activate.ps1
+uvicorn main:app --port 8000
+```
+
+- 상태 확인: `GET http://localhost:8000/health` → `{"status": "ok"}`
+- 분석: `POST http://localhost:8000/analyze` (문서: http://localhost:8000/docs)
+
+## LLM 키 설정
+
+키는 **터미널 환경변수로만** 넣음. 코드, 채팅, 커밋에 적지 않음. 새 터미널을 열면 다시 설정해야 함.
+```
+$env:LLM_API_KEY = "<발급받은 키>"
+$env:LLM_MODEL = "<사용할 모델 이름>"
+```
+
+| 상태 | `/analyze` 동작 |
+|---|---|
+| `LLM_API_KEY` 또는 `LLM_MODEL` 없음 | `docs/api.md` 2-2 예시(mock)를 그대로 돌려줌 |
+| 둘 다 있음 | 이미지 → 글자 옮기기(F-05), 후기 분석(F-07), 상품 글 분석, 축 점수 계산(F-13) |
+
+## 분석 흐름 (키가 있을 때)
+
+1. `images`가 있으면 비전 모델이 글자만 옮겨 적음 (`capture_analyzer.py`)
+2. 요청의 `productText`·`reviews`와 이미지에서 옮긴 글을 합침
+3. 후기에서 감각 불편 표현을 코드로 분류 (`review_analyzer.py`, LLM)
+4. 상품 글에서 상품명, 혼용률, 구조 표기를 찾음 (`product_analyzer.py`, 규칙 기반)
+5. 위 결과로 6개 축 점수를 계산 (`axis_scorer.py`, 규칙 기반)
+
+`evidence`는 항상 입력 글 속 원문 그대로임. 목록에 없는 코드는 버림.
+기준 문서: `prompts/` 폴더 (`review_analysis.md`, `capture_analysis.md`, `axis_scoring.md`).
+
+## 에러 응답
+
+| 상황 | HTTP | code |
+|---|---|---|
+| 요청 형식 오류, `productText`·`images`·`reviews`가 모두 비어 있음, 이미지가 base64가 아니거나 PNG/JPEG/WEBP가 아님, 5장 초과, 장당 8MB 초과 | 400 | `INVALID_INPUT` |
+| LLM 호출 실패, 제한 시간 초과, 출력 형식 오류 | 502 | `ANALYSIS_FAILED` |
+
+LLM 호출은 한 번에 30초까지 기다리고, 실패하면 1번 더 시도함 (`review_analyzer.py`의 `LLM_TIMEOUT_SECONDS`,
+`LLM_MAX_RETRIES`). 이미지가 있으면 이미지 → 후기 순서로 호출하므로 최악의 경우 응답까지 약 2분(30초 × 2회 × 2단계)이 걸림.
+백엔드의 AI 호출 제한 시간은 이보다 길게 잡거나, 짧게 잡고 실패를 `ANALYSIS_FAILED`처럼 처리해야 함.
+
+## 테스트
+
+```
+cd ai
+python -m unittest discover -s tests -t . -v
+```
+실제 LLM은 부르지 않음. `docs/codes.md`와 `codes.py`가 어긋나면 `tests/test_codes_sync.py`가 실패함.
+
+## 정확도 확인 (eval)
+
+라벨링한 후기로 후기 분석 정확도를 확인함. 실제 LLM을 부르므로 키가 필요함.
+```
+cd ai
+python eval/run_eval.py              # 전체
+python eval/run_eval.py --show-errors
+```
+캡처 이미지가 실제로 읽히는지 직접 보려면:
+```
+python eval/try_capture.py 캡처1.png 캡처2.jpg
+```
+옮겨 적은 글을 이미지와 눈으로 비교함.
+
+## 폴더 구성
+
+```
+main.py               # FastAPI 엔드포인트 (/analyze, /health)
+schemas.py            # 요청·응답 Pydantic 모델
+codes.py              # docs/codes.md를 옮긴 코드 목록
+capture_analyzer.py   # 캡처 이미지 글자 옮기기 (F-05)
+review_analyzer.py    # 후기 분석 (F-07)
+product_analyzer.py   # 상품 글 분석 (소재·상품명)
+axis_scorer.py        # 6개 축 점수
+prompts/              # 프롬프트와 점수 기준 문서
+eval/                 # 라벨링 데이터와 확인 스크립트
+tests/                # 단위 테스트
+```

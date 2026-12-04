@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock
 import capture_analyzer
 import review_analyzer
 from capture_analyzer import CaptureAnalysisError, InvalidImageError
+from tests.fakes import chat_response, fake_openai
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 16
@@ -133,27 +134,14 @@ class TranscribeImagesTests(unittest.IsolatedAsyncioTestCase):
 class CallVisionTests(unittest.IsolatedAsyncioTestCase):
     """실제 openai 패키지 없이, 가짜 클라이언트로 요청 모양과 응답 처리를 확인함."""
 
-    @staticmethod
-    def _fake_openai(response=None, error=None):
-        class FakeAPIError(Exception):
-            pass
-
-        create = AsyncMock(side_effect=error(FakeAPIError) if error else None, return_value=response)
-        client = mock.Mock()
-        client.chat.completions.create = create
-        module = types.SimpleNamespace(APIError=FakeAPIError, AsyncOpenAI=mock.Mock(return_value=client))
-        return module, create
-
-    @staticmethod
-    def _response(content="{}", refusal=None, finish_reason="stop"):
-        message = types.SimpleNamespace(content=content, refusal=refusal)
-        return types.SimpleNamespace(choices=[types.SimpleNamespace(message=message, finish_reason=finish_reason)])
-
     async def test_request_has_images_as_data_urls(self):
-        module, create = self._fake_openai(self._response('{"reviews": []}'))
+        module, create = fake_openai(chat_response('{"reviews": []}'))
         with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
             text = await capture_analyzer._call_vision("시스템", [("image/png", "AAAA"), ("image/jpeg", "BBBB")])
         self.assertEqual(text, '{"reviews": []}')
+        client_kwargs = module.AsyncOpenAI.call_args.kwargs
+        self.assertEqual(client_kwargs["timeout"], review_analyzer.LLM_TIMEOUT_SECONDS)
+        self.assertEqual(client_kwargs["max_retries"], review_analyzer.LLM_MAX_RETRIES)
         kwargs = create.call_args.kwargs
         self.assertEqual(kwargs["model"], "m")
         self.assertEqual(kwargs["response_format"], {"type": "json_object"})
@@ -168,13 +156,13 @@ class CallVisionTests(unittest.IsolatedAsyncioTestCase):
     async def test_failures_become_capture_analysis_error(self):
         cases = {
             "api_error": dict(error=lambda api_error: api_error("boom")),
-            "refusal": dict(response=self._response(refusal="거절")),
-            "cut_off": dict(response=self._response(finish_reason="length")),
+            "refusal": dict(response=chat_response(refusal="거절")),
+            "cut_off": dict(response=chat_response(finish_reason="length")),
             "no_choices": dict(response=types.SimpleNamespace(choices=[])),
         }
         for name, kwargs in cases.items():
             with self.subTest(case=name):
-                module, _ = self._fake_openai(**kwargs)
+                module, _ = fake_openai(**kwargs)
                 with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
                     with self.assertRaises(CaptureAnalysisError):
                         await capture_analyzer._call_vision("시스템", [("image/png", "AAAA")])
