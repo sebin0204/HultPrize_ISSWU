@@ -3,6 +3,7 @@
 리뷰에서 감각 관련 불편 표현을 찾아 TriggerCode에 매핑함.
 - 프롬프트: prompts/review_analysis.md
 - LLM: OpenAI. 키는 환경변수 LLM_API_KEY, 모델 이름은 LLM_MODEL.
+  ai/.env가 있으면 import할 때 읽어서 환경변수로 넣음 (이미 설정된 환경변수가 우선)
   둘 중 하나라도 없으면 llm_enabled()가 False → main.py가 mock 응답을 돌려줌
 - LLM 출력은 JSON으로 받아 Pydantic 검증을 통과한 것만 돌려줌
 """
@@ -13,10 +14,24 @@ import re
 from pathlib import Path
 from typing import List
 
+from dotenv import load_dotenv
 from pydantic import BaseModel, ValidationError
 
 from codes import EvidenceSource, TriggerCode
 from schemas import Detected
+
+ENV_FILE = Path(__file__).parent / ".env"
+
+
+def load_env_file(path: Path = ENV_FILE) -> None:
+    """path의 .env를 읽어 환경변수로 넣음. 파일이 없으면 아무것도 안 함. 이미 있는 환경변수는 덮어쓰지 않음.
+
+    메모장 등이 붙이는 BOM이 있어도 읽도록 utf-8-sig로 읽음.
+    """
+    load_dotenv(path, override=False, encoding="utf-8-sig")
+
+
+load_env_file()
 
 LLM_API_KEY_ENV = "LLM_API_KEY"
 LLM_MODEL_ENV = "LLM_MODEL"
