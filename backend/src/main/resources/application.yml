@@ -11,6 +11,11 @@ spring:
     url: jdbc:mysql://localhost:${DB_PORT:3306}/${DB_NAME:isswu}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
     username: ${DB_USERNAME:isswu}
     password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      # 휴대폰 캡처 이미지는 기본 제한(1MB)을 넘기 쉬움
+      max-file-size: 10MB
+      max-request-size: 50MB
   jackson:
     deserialization:
       # enum 자리에 숫자가 오면 순번으로 해석하지 않고 거절함
@@ -25,6 +30,11 @@ springdoc:
     path: /swagger-ui
 
 app:
+  cors:
+    # 브라우저에서 API를 호출할 수 있는 FE 주소 목록
+    allowed-origins:
+      - http://localhost:5173
+      - http://localhost:3000
   ai:
     base-url: ${AI_BASE_URL:http://localhost:8000}
   crawl:
