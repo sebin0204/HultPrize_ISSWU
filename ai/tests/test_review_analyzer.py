@@ -5,7 +5,9 @@
 
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import review_analyzer
@@ -97,6 +99,36 @@ class AnalyzeReviewsTests(unittest.IsolatedAsyncioTestCase):
                 with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
                     with self.assertRaises(ReviewAnalysisError):
                         await review_analyzer.analyze_reviews(REVIEWS)
+
+
+class LoadEnvFileTests(unittest.TestCase):
+    def _write(self, directory, content: bytes) -> Path:
+        path = Path(directory) / ".env"
+        path.write_bytes(content)
+        return path
+
+    def test_values_are_loaded_into_environment(self):
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, {}, clear=True):
+            path = self._write(directory, b"LLM_API_KEY=abc\nLLM_MODEL=model-x\n")
+            review_analyzer.load_env_file(path)
+            self.assertEqual((os.environ["LLM_API_KEY"], os.environ["LLM_MODEL"]), ("abc", "model-x"))
+
+    def test_existing_environment_wins(self):
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, {"LLM_MODEL": "from-env"}, clear=True):
+            path = self._write(directory, b"LLM_MODEL=from-file\n")
+            review_analyzer.load_env_file(path)
+            self.assertEqual(os.environ["LLM_MODEL"], "from-env")
+
+    def test_bom_from_notepad_is_handled(self):
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, {}, clear=True):
+            path = self._write(directory, "\ufeffLLM_API_KEY=abc\r\nLLM_MODEL=m\r\n".encode("utf-8"))
+            review_analyzer.load_env_file(path)
+            self.assertEqual((os.environ.get("LLM_API_KEY"), os.environ.get("LLM_MODEL")), ("abc", "m"))
+
+    def test_missing_file_does_nothing(self):
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, {}, clear=True):
+            review_analyzer.load_env_file(Path(directory) / ".env")
+            self.assertEqual(dict(os.environ), {})
 
 
 if __name__ == "__main__":
