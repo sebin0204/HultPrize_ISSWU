@@ -5,7 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.isswu.backend.config.AiProperties;
 import com.isswu.backend.config.CrawlProperties;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -27,6 +29,14 @@ class BackendApplicationTests {
     @Test
     void loadsSupportedShopDomains() {
         assertThat(crawlProperties.supportedDomains()).contains("www.29cm.co.kr");
+    }
+
+    @Autowired
+    private AiProperties aiProperties;
+
+    @Test
+    void waitsSixtySecondsForAnalysis() {
+        assertThat(aiProperties.timeout()).isEqualTo(Duration.ofSeconds(60));
     }
 
     @Test

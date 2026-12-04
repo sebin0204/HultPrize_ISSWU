@@ -1,0 +1,166 @@
+package com.isswu.backend.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.isswu.backend.DocumentExamples;
+import com.isswu.backend.code.AxisCode;
+import com.isswu.backend.code.EvidenceSource;
+import com.isswu.backend.code.TriggerCode;
+import com.isswu.backend.common.error.ApiException;
+import com.isswu.backend.common.error.ErrorCode;
+import com.isswu.backend.config.AiProperties;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.web.client.RestClient;
+
+class RestAiClientTests {
+
+    private static final AnalysisRequest REQUEST = new AnalysisRequest("상품명: 니트", List.of(), List.of("까슬해요"));
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final AtomicInteger requests = new AtomicInteger();
+    private final AtomicReference<String> receivedBody = new AtomicReference<>();
+    private final AtomicReference<String> receivedUpgrade = new AtomicReference<>();
+    private final ExecutorService executor = Executors.newCachedThreadPool();
+    private volatile int status = 200;
+    private volatile String response = "";
+    private volatile long delayMillis;
+    private HttpServer server;
+
+    @BeforeEach
+    void startServer() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.setExecutor(executor);
+        server.createContext("/", exchange -> {
+            requests.incrementAndGet();
+            receivedBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            receivedUpgrade.set(exchange.getRequestHeaders().getFirst("Upgrade"));
+            try {
+                Thread.sleep(delayMillis);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            byte[] body = response.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+    }
+
+    @AfterEach
+    void stopServer() {
+        server.stop(0);
+        executor.shutdownNow();
+    }
+
+    @Test
+    void sendsRequestAndReadsResponseAsInDocument() throws Exception {
+        response = DocumentExamples.apiExample("2-2").toString();
+
+        AnalysisResult result = client(Duration.ofSeconds(5)).analyze(REQUEST);
+
+        assertThat(objectMapper.readTree(receivedBody.get())).isEqualTo(objectMapper.readTree(
+                "{\"productText\":\"상품명: 니트\",\"images\":[],\"reviews\":[\"까슬해요\"]}"));
+        assertThat(receivedUpgrade.get()).isNull();
+        assertThat(objectMapper.readTree(objectMapper.writeValueAsString(result)))
+                .isEqualTo(DocumentExamples.apiExample("2-2"));
+    }
+
+    @Test
+    void dropsUnknownCodesAndNormalizesScores() {
+        response = """
+                {"productName":"","unknownField":1,
+                 "materials":[{"code":"SILK","percent":10},{"code":"WOOL","percent":30},{"code":"NYLON"}],
+                 "detected":[{"code":"SILK","source":"REVIEW","evidence":"a"},
+                             {"code":"WOOL","source":"GUESS","evidence":"b"},
+                             {"code":"WOOL","source":"REVIEW","evidence":" "},
+                             {"code":"WOOL","source":"REVIEW","evidence":"까슬해요"}],
+                 "axisScores":{"ROUGHNESS":9,"HEAT":-1,"TAG":3,"SMELL":5}}
+                """;
+
+        AnalysisResult result = client(Duration.ofSeconds(5)).analyze(REQUEST);
+
+        assertThat(result.materials()).containsExactly(new AnalysisResult.Material(TriggerCode.WOOL, 30));
+        assertThat(result.detected()).containsExactly(
+                new AnalysisResult.Detection(TriggerCode.WOOL, EvidenceSource.REVIEW, "까슬해요"));
+        assertThat(result.axisScores())
+                .containsEntry(AxisCode.ROUGHNESS, 5)
+                .containsEntry(AxisCode.HEAT, 0)
+                .containsEntry(AxisCode.TAG, 3)
+                .containsEntry(AxisCode.SEAM, 0)
+                .hasSize(AxisCode.values().length);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "400 | {\"code\":\"INVALID_INPUT\"}",
+        "500 | error",
+        "502 | {\"code\":\"ANALYSIS_FAILED\"}",
+        "200 | not json",
+        "200 | {}",
+        "200 | {\"materials\":[],\"detected\":[]}"
+    })
+    void failsOnceOnBadResponse(int badStatus, String body) {
+        status = badStatus;
+        response = body;
+
+        assertAnalysisFailed(client(Duration.ofSeconds(5)));
+        assertThat(requests).hasValue(1);
+    }
+
+    @Test
+    void failsWhenResponseIsTooSlow() {
+        delayMillis = 3000;
+        long started = System.nanoTime();
+
+        assertAnalysisFailed(client(Duration.ofMillis(300)));
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(2));
+    }
+
+    @Test
+    void failsWhenServiceIsDown() {
+        RestAiClient client = client(Duration.ofSeconds(5));
+        server.stop(0);
+
+        assertAnalysisFailed(client);
+        assertThat(client.isHealthy()).isFalse();
+    }
+
+    @Test
+    void checksHealth() {
+        response = "{\"status\":\"ok\"}";
+        RestAiClient client = client(Duration.ofSeconds(5));
+
+        assertThat(client.isHealthy()).isTrue();
+        status = 503;
+        assertThat(client.isHealthy()).isFalse();
+    }
+
+    private RestAiClient client(Duration timeout) {
+        String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+        return new RestAiClient(RestClient.builder(), new AiProperties(baseUrl, Duration.ofSeconds(1), timeout, "test"));
+    }
+
+    private static void assertAnalysisFailed(RestAiClient client) {
+        assertThatThrownBy(() -> client.analyze(REQUEST))
+                .isInstanceOfSatisfying(
+                        ApiException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.ANALYSIS_FAILED));
+    }
+}
