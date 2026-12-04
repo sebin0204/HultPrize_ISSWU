@@ -11,6 +11,10 @@ spring:
     url: jdbc:mysql://localhost:${DB_PORT:3306}/${DB_NAME:isswu}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
     username: ${DB_USERNAME:isswu}
     password: ${DB_PASSWORD}
+  jackson:
+    deserialization:
+      # enum 자리에 숫자가 오면 순번으로 해석하지 않고 거절함
+      fail-on-numbers-for-enums: true
   jpa:
     open-in-view: false
     hibernate:
