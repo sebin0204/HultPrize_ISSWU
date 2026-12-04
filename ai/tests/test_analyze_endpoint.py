@@ -51,7 +51,11 @@ class AnalyzeEndpointTests(unittest.TestCase):
                 ("WOOL", "REVIEW", "입으면 목이 까슬해요"),
             ],
         )
-        self.assertEqual(set(body["axisScores"]), {"ROUGHNESS", "PRESSURE", "WEIGHT", "SEAM", "TAG", "HEAT"})
+        # 아크릴 60 + 울 40 → 합 100%(3점), 울 후기 1건(2점) → 3 + 1. 울·아크릴은 ROUGHNESS와 HEAT에 연결됨
+        self.assertEqual(
+            body["axisScores"],
+            {"ROUGHNESS": 4, "PRESSURE": 0, "WEIGHT": 0, "SEAM": 0, "TAG": 0, "HEAT": 4},
+        )
 
     def test_product_text_without_known_material_has_no_product_detection(self):
         analyze = AsyncMock(return_value=[])
@@ -59,6 +63,7 @@ class AnalyzeEndpointTests(unittest.TestCase):
             body = client.post("/analyze", json={"productText": "소재: 면 100%", "reviews": []}).json()
         self.assertEqual(body["materials"], [])
         self.assertEqual(body["detected"], [])
+        self.assertEqual(set(body["axisScores"].values()), {0})
 
     def test_empty_product_text_keeps_mock_product_parts(self):
         analyze = AsyncMock(return_value=[REVIEW])
@@ -67,6 +72,7 @@ class AnalyzeEndpointTests(unittest.TestCase):
         self.assertEqual(body["productName"], "울 혼방 라운드 니트")
         sources = [(d["code"], d["source"]) for d in body["detected"]]
         self.assertEqual(sources, [("WOOL", "PRODUCT"), ("WOOL", "REVIEW")])
+        self.assertEqual(body["axisScores"]["ROUGHNESS"], 4)  # mock 소재 울 30 + 아크릴 70 (3점) + 울 후기 (2점)
 
     def test_analysis_failure_is_502(self):
         analyze = AsyncMock(side_effect=review_analyzer.ReviewAnalysisError("x"))

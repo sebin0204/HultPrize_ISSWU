@@ -3,13 +3,15 @@
 - LLM_API_KEY 또는 LLM_MODEL 없음: /analyze가 docs/api.md 2-2 예시(mock)를 그대로 돌려줌
 - 둘 다 있음(OpenAI): 리뷰 분석(F-07) 결과로 detected의 REVIEW 항목을 채움.
   productText가 있으면 상품명·소재·PRODUCT 근거는 규칙 기반 분석(product_analyzer)으로 채움.
-  productText가 없으면(캡처 검사 등) 상품 정보(F-05)는 아직 mock 값을 씀. 축 점수는 항상 mock 값
+  productText가 없으면(캡처 검사 등) 상품 정보(F-05)는 아직 mock 값을 씀.
+  축 점수는 위에서 만든 materials·detected로 계산함(axis_scorer, 기준: prompts/axis_scoring.md)
 """
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+import axis_scorer
 import product_analyzer
 import review_analyzer
 from codes import ErrorCode, EvidenceSource
@@ -58,17 +60,19 @@ async def analyze(req: AnalyzeRequest):
 
     if req.productText.strip():
         product = product_analyzer.analyze_product_text(req.productText)
-        return MOCK_RESPONSE.model_copy(
-            update={
-                "productName": product.product_name,
-                "materials": product.materials,
-                "detected": product.detected + review_detected,
-            }
-        )
+        product_name, materials, product_detected = product.product_name, product.materials, product.detected
+    else:
+        # 상품 설명이 없으면(캡처 검사 등) F-05 전까지 상품 정보 근거는 mock 값 유지
+        product_name, materials = MOCK_RESPONSE.productName, MOCK_RESPONSE.materials
+        product_detected = [d for d in MOCK_RESPONSE.detected if d.source == EvidenceSource.PRODUCT]
 
-    # 상품 설명이 없으면(캡처 검사 등) F-05 전까지 상품 정보 근거는 mock 값 유지
-    product_detected = [d for d in MOCK_RESPONSE.detected if d.source == EvidenceSource.PRODUCT]
-    return MOCK_RESPONSE.model_copy(update={"detected": product_detected + review_detected})
+    detected = product_detected + review_detected
+    return AnalyzeResponse(
+        productName=product_name,
+        materials=materials,
+        detected=detected,
+        axisScores=axis_scorer.compute_axis_scores(materials, detected),
+    )
 
 
 @app.get("/health", response_model=HealthResponse)

@@ -1,0 +1,136 @@
+"""축 점수 계산(axis_scorer)과 코드→축 연결표를 확인함.
+
+실행 (ai 폴더에서): python -m unittest discover -s tests -t . -v
+"""
+
+import re
+import unittest
+from pathlib import Path
+
+from axis_scorer import compute_axis_scores
+from codes import MATERIAL_CODES, RELATED_AXES, AxisCode, EvidenceSource, TriggerCode
+from schemas import Detected, Material
+
+CODES_MD = Path(__file__).resolve().parents[2] / "docs" / "codes.md"
+
+
+def product(code, evidence="표기"):
+    return Detected(code=code, source=EvidenceSource.PRODUCT, evidence=evidence)
+
+
+def review(code, evidence):
+    return Detected(code=code, source=EvidenceSource.REVIEW, evidence=evidence)
+
+
+def scores(materials=(), detected=()):
+    return compute_axis_scores(materials, detected).model_dump()
+
+
+class AxisScoreTests(unittest.TestCase):
+    def test_nothing_detected_gives_all_zero(self):
+        self.assertEqual(set(scores().values()), {0})
+
+    def test_material_percent_tiers(self):
+        cases = [(0, 0), (1, 1), (29, 1), (30, 2), (59, 2), (60, 3), (100, 3)]
+        for percent, expected in cases:
+            with self.subTest(percent=percent):
+                result = scores([Material(code=TriggerCode.ANGORA, percent=percent)])
+                self.assertEqual(result["ROUGHNESS"], expected)
+                self.assertEqual(result["HEAT"], 0)
+
+    def test_material_connected_to_two_axes_raises_both(self):
+        result = scores([Material(code=TriggerCode.WOOL, percent=70)])
+        self.assertEqual((result["ROUGHNESS"], result["HEAT"]), (3, 3))
+
+    def test_percents_of_materials_on_same_axis_are_summed(self):
+        result = scores([Material(code=TriggerCode.WOOL, percent=20), Material(code=TriggerCode.LINEN, percent=20)])
+        self.assertEqual(result["ROUGHNESS"], 2)  # 합 40%
+
+    def test_percent_sum_is_capped_at_100(self):
+        result = scores([Material(code=TriggerCode.WOOL, percent=80), Material(code=TriggerCode.ACRYLIC, percent=80)])
+        self.assertEqual(result["ROUGHNESS"], 3)
+
+    def test_material_without_percent_counts_as_level_one(self):
+        result = scores(detected=[product(TriggerCode.WOOL, "울 혼방")])
+        self.assertEqual(result["ROUGHNESS"], 1)
+
+    def test_material_percent_wins_over_unknown_percent_marker(self):
+        result = scores([Material(code=TriggerCode.WOOL, percent=40)], [product(TriggerCode.WOOL, "울 40%")])
+        self.assertEqual(result["ROUGHNESS"], 2)
+
+    def test_structure_in_product_text_is_level_two(self):
+        result = scores(detected=[product(TriggerCode.WAIST_BAND, "허리 밴딩")])
+        self.assertEqual(result["PRESSURE"], 2)
+
+    def test_review_count_levels(self):
+        cases = [(0, 0), (1, 2), (2, 3), (3, 4), (6, 4)]
+        for count, expected in cases:
+            with self.subTest(count=count):
+                detected = [review(TriggerCode.NECK_TAG, f"태그가 따가워요 {i}") for i in range(count)]
+                self.assertEqual(scores(detected=detected)["TAG"], expected)
+
+    def test_one_sentence_with_two_codes_counts_once(self):
+        sentence = "엄청 까슬거려요"
+        detected = [review(TriggerCode.WOOL, sentence), review(TriggerCode.ACRYLIC, sentence)]
+        result = scores(detected=detected)
+        self.assertEqual((result["ROUGHNESS"], result["HEAT"]), (2, 2))
+
+    def test_product_and_review_on_same_axis_add_one_level(self):
+        # 울 30% + 아크릴 70% (합 100 → 3), 울 후기 1건 (2) → 3 + 1
+        result = scores(
+            [Material(code=TriggerCode.WOOL, percent=30), Material(code=TriggerCode.ACRYLIC, percent=70)],
+            [review(TriggerCode.WOOL, "입으면 목이 까슬해요")],
+        )
+        self.assertEqual(result["ROUGHNESS"], 4)
+
+    def test_score_never_exceeds_five(self):
+        detected = [review(TriggerCode.WOOL, f"까슬해요 {i}") for i in range(10)]
+        result = scores([Material(code=TriggerCode.WOOL, percent=100)], detected)
+        self.assertEqual(result["ROUGHNESS"], 5)
+
+    def test_unrelated_axes_stay_zero(self):
+        result = scores([Material(code=TriggerCode.POLYESTER, percent=100)])
+        self.assertEqual(result["HEAT"], 3)
+        for axis in ("ROUGHNESS", "PRESSURE", "WEIGHT", "SEAM", "TAG"):
+            self.assertEqual(result[axis], 0)
+
+    def test_result_has_all_six_axes_as_ints_in_range(self):
+        result = scores([Material(code=TriggerCode.WOOL, percent=50)])
+        self.assertEqual(set(result), {axis.value for axis in AxisCode})
+        for value in result.values():
+            self.assertIsInstance(value, int)
+            self.assertTrue(0 <= value <= 5)
+
+
+class CodesMdSyncTests(unittest.TestCase):
+    """코드→축 연결표(codes.py)가 docs/codes.md와 같은지 확인함."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = {}  # code -> (섹션, 관련 축 튜플)
+        section = None
+        for line in CODES_MD.read_text(encoding="utf-8").splitlines():
+            if line.startswith("### 1-1"):
+                section = "MATERIAL"
+            elif line.startswith("### 1-2"):
+                section = "STRUCTURE"
+            elif line.startswith("## "):
+                section = None
+            match = re.match(r"\|\s*`([A-Z_]+)`\s*\|[^|]*\|([^|]*)\|", line)
+            if section and match:
+                axes = tuple(AxisCode(name.strip()) for name in match.group(2).split(","))
+                cls.rows[match.group(1)] = (section, axes)
+
+    def test_docs_table_was_parsed(self):
+        self.assertEqual(len(self.rows), 16)
+
+    def test_related_axes_match_docs(self):
+        self.assertEqual({code.value: axes for code, axes in RELATED_AXES.items()}, {c: a for c, (_, a) in self.rows.items()})
+
+    def test_material_codes_match_docs_section(self):
+        docs_materials = {code for code, (section, _) in self.rows.items() if section == "MATERIAL"}
+        self.assertEqual({code.value for code in MATERIAL_CODES}, docs_materials)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -41,3 +41,39 @@ class EvidenceSource(str, Enum):
 class ErrorCode(str, Enum):
     INVALID_INPUT = "INVALID_INPUT"
     ANALYSIS_FAILED = "ANALYSIS_FAILED"
+
+
+# docs/codes.md 1. 트리거 코드의 "관련 축" 열을 그대로 옮김. 코드 순서도 codes.md와 같게 유지함
+RELATED_AXES = {
+    TriggerCode.WOOL: (AxisCode.ROUGHNESS, AxisCode.HEAT),
+    TriggerCode.ANGORA: (AxisCode.ROUGHNESS,),
+    TriggerCode.ACRYLIC: (AxisCode.ROUGHNESS, AxisCode.HEAT),
+    TriggerCode.POLYESTER: (AxisCode.HEAT,),
+    TriggerCode.NYLON: (AxisCode.ROUGHNESS, AxisCode.HEAT),
+    TriggerCode.LINEN: (AxisCode.ROUGHNESS,),
+    TriggerCode.SPANDEX: (AxisCode.PRESSURE,),
+    TriggerCode.BRUSHED: (AxisCode.ROUGHNESS, AxisCode.HEAT),
+    TriggerCode.RAYON: (AxisCode.HEAT,),
+    TriggerCode.NECK_TAG: (AxisCode.TAG,),
+    TriggerCode.THICK_SEAM: (AxisCode.SEAM,),
+    TriggerCode.WAIST_BAND: (AxisCode.PRESSURE,),
+    TriggerCode.CUFF_TIGHT: (AxisCode.PRESSURE,),
+    TriggerCode.BACK_PRINT: (AxisCode.ROUGHNESS,),
+    TriggerCode.EMBELLISHMENT: (AxisCode.ROUGHNESS,),
+    TriggerCode.HEAVY_FABRIC: (AxisCode.WEIGHT,),
+}
+
+# 소재(MATERIAL) 코드. 나머지는 구조·부위(STRUCTURE) 코드
+MATERIAL_CODES = frozenset(
+    {
+        TriggerCode.WOOL,
+        TriggerCode.ANGORA,
+        TriggerCode.ACRYLIC,
+        TriggerCode.POLYESTER,
+        TriggerCode.NYLON,
+        TriggerCode.LINEN,
+        TriggerCode.SPANDEX,
+        TriggerCode.BRUSHED,
+        TriggerCode.RAYON,
+    }
+)
