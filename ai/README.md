@@ -70,6 +70,19 @@ LLM 호출은 한 번에 30초까지 기다리고, 실패하면 1번 더 시도�
 `LLM_MAX_RETRIES`). 이미지가 있으면 이미지 → 후기 순서로 호출하므로 최악의 경우 응답까지 약 2분(30초 × 2회 × 2단계)이 걸림.
 백엔드의 AI 호출 제한 시간은 이보다 길게 잡거나, 짧게 잡고 실패를 `ANALYSIS_FAILED`처럼 처리해야 함.
 
+## Docker로 실행
+
+저장소 루트에서 실행함.
+```
+docker build -t isswu-ai ./ai
+docker run --rm -p 8000:8000 --env-file ai/.env isswu-ai
+```
+- 확인: `http://localhost:8000/health`
+- 키는 이미지에 들어가지 않음. 실행할 때 `--env-file ai/.env`로 넘김. 키가 없으면 mock 응답이 나옴
+- `--env-file`은 따옴표를 벗겨 주지 않으므로 `.env`의 값에 따옴표를 쓰지 않음 (`LLM_MODEL=gpt-6-luna`처럼)
+- 8000번을 다른 프로그램이 쓰고 있으면 `-p 8001:8000`처럼 앞의 숫자를 바꿈
+- `.dockerignore`로 키(`.env`)·가상환경·테스트·eval 데이터는 이미지에서 뺌
+
 ## 테스트
 
 ```
