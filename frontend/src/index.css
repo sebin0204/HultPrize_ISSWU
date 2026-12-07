@@ -1,0 +1,39 @@
+/* 뼈대용 최소 스타일. 실제 디자인은 12/9 와이어프레임 이후에 입힌다. */
+:root {
+  font-family: system-ui, -apple-system, 'Noto Sans KR', sans-serif;
+  color: #1b2733;
+  background: #f2f0ea;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, textarea { font: inherit; }
+
+/* 모바일 웹 기준 폭 390px (frontend/AGENTS.md) */
+.app { max-width: 390px; min-height: 100vh; margin: 0 auto; background: #fff; display: flex; flex-direction: column; }
+.page { flex: 1; padding: 20px 16px 24px; }
+.page h1 { font-size: 20px; margin: 0 0 12px; }
+.page h2 { font-size: 16px; margin: 20px 0 8px; }
+.muted { color: #5a6570; font-size: 13px; }
+.error { color: #a83f28; font-size: 14px; }
+
+.nav { display: flex; border-top: 1px solid #ddd; position: sticky; bottom: 0; background: #fff; }
+.nav a { flex: 1; text-align: center; padding: 12px 0; font-size: 14px; color: #5a6570; text-decoration: none; }
+.nav a.active { color: #1d4a48; font-weight: 700; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid #c9c4b8; background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.chip.on { background: #1d4a48; color: #fff; border-color: #1d4a48; }
+.touch-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+
+.btn { border: 0; background: #1d4a48; color: #fff; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+.btn.ghost { background: transparent; color: #1d4a48; border: 1px solid #1d4a48; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.row { display: flex; gap: 8px; margin-top: 12px; }
+
+input[type='url'], input[type='text'] { width: 100%; padding: 10px; border: 1px solid #c9c4b8; border-radius: 8px; }
+
+.card { border: 1px solid #e3ddd0; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.card.caution { border-color: #a83f28; }
+.badge { display: inline-block; border-radius: 4px; padding: 1px 6px; font-size: 12px; margin-right: 6px; background: #e3ddd0; }
+.badge.caution { background: #f3d6cf; color: #a83f28; }
+.badge.safe { background: #d6e9e5; color: #1d4a48; }
