@@ -38,7 +38,15 @@ _MATERIAL_NAMES: Dict[TriggerCode, List[str]] = {
     TriggerCode.POLYESTER: [r"폴리에스(?:터|테르)", r"폴리(?!우레탄|아미드)", r"polyester"],
     TriggerCode.NYLON: [r"나일론", r"나이론", r"nylon"],
     TriggerCode.LINEN: [r"린넨", r"리넨", _SOLO + r"마" + _NOT_HANGUL_AFTER, r"linen"],
-    TriggerCode.SPANDEX: [r"스판덱스", r"스판", r"폴리우레탄", r"엘라스탄", r"spandex", r"elastane"],
+    TriggerCode.SPANDEX: [
+        r"스판덱스",
+        r"스판",
+        r"폴리우레탄",
+        r"엘라스탄",
+        r"spandex",
+        r"(?<![a-z])span(?![a-z])",  # "Span 5%" 표기. Spanish·lifespan 같은 영어 단어는 제외
+        r"elastane",
+    ],
     TriggerCode.RAYON: [r"레이온", r"비스코스", r"rayon", r"viscose"],
 }
 

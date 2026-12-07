@@ -54,6 +54,12 @@ class MaterialPercentTests(unittest.TestCase):
         # "97% 폴리우레탄"처럼 앞 숫자를 뒤 소재에 붙이지 않음
         self.assertEqual(_materials("면 97% 폴리우레탄 3%"), [(SP, 3)])
 
+    def test_span_abbreviation(self):
+        # 29CM 등에서 스판덱스를 "Span"으로만 적는 경우
+        self.assertEqual(_materials("Cotton 95%, Span 5%"), [(SP, 5)])
+        self.assertEqual(_materials("SPAN 5% 면 95%"), [(SP, 5)])
+        self.assertEqual(_materials("Spandex 5%"), [(SP, 5)])
+
     def test_out_of_range_percent_ignored(self):
         self.assertEqual(_materials("울 120%"), [])
 
@@ -109,6 +115,11 @@ class FalsePositiveGuardTests(unittest.TestCase):
 
     def test_negated_material(self):
         self.assertEqual(analyze_product_text("아크릴 무함유 순면 100%").detected, [])
+
+    def test_span_inside_english_words(self):
+        for text in ["Spanish style 100%", "lifespan", "wingspan 30%", "Spanner"]:
+            with self.subTest(text=text):
+                self.assertEqual(analyze_product_text(text).detected, [])
 
     def test_business_is_not_beads(self):
         self.assertEqual(analyze_product_text("비즈니스 캐주얼").detected, [])
