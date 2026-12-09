@@ -56,7 +56,9 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   let res: Response
   try {
     res = await fetch(`${BASE_URL}${path}`, { ...init, headers })
-  } catch {
+  } catch (e) {
+    // 화면에서 취소(AbortController)한 요청은 에러 화면을 띄우지 않도록 그대로 넘긴다
+    if (e instanceof DOMException && e.name === 'AbortError') throw e
     throw new ApiError('NETWORK', ERROR_FALLBACK.NETWORK, 0)
   }
 

@@ -16,13 +16,13 @@ export default function ResultPage() {
     api.getInspection(Number(id)).then(setResult).catch(setError)
   }, [id])
 
-  if (error) return <ErrorNotice error={error} />
-  if (!result) return <p className="muted">불러오는 중…</p>
+  if (error) return <div className="page-pad"><ErrorNotice error={error} /></div>
+  if (!result) return <p className="muted page-pad">불러오는 중…</p>
 
   const { summary, items, product } = result
   return (
-    <div>
-      <h1>{product.name}</h1>
+    <div className="page-pad">
+      <h1 className="h1">{product.name}</h1>
       <p>
         <b>안심 {summary.safeCount}개</b> / <b>주의 {summary.cautionCount}개</b>
       </p>
@@ -44,7 +44,7 @@ export default function ResultPage() {
         </div>
       ))}
 
-      <h2>감각 육각형</h2>
+      <h2 className="h2">감각 육각형</h2>
       <AxisRadar scores={result.axisScores} />
       {result.highlightAxes.length > 0 && (
         <p className="muted">

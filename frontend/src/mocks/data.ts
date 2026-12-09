@@ -41,16 +41,10 @@ export const mockInspection: InspectionResult = {
 }
 
 export const mockHistory: HistoryItem[] = [
-  {
-    inspectionId: 12,
-    productName: '울 혼방 라운드 니트',
-    imageUrl: null,
-    safeCount: 3,
-    cautionCount: 2,
-    purchased: true,
-    wearReviewed: false,
-    createdAt: '2026-12-10T14:30:00',
-  },
+  { inspectionId: 12, productName: '울 혼방 라운드 니트', imageUrl: null, safeCount: 3, cautionCount: 2, purchased: true, wearReviewed: false, createdAt: '2026-12-10T14:30:00' },
+  { inspectionId: 11, productName: '코튼 맨투맨', imageUrl: null, safeCount: 4, cautionCount: 1, purchased: true, wearReviewed: false, createdAt: '2026-12-09T11:02:00' },
+  { inspectionId: 10, productName: '기모 조거 팬츠', imageUrl: null, safeCount: 2, cautionCount: 3, purchased: false, wearReviewed: false, createdAt: '2026-12-08T20:15:00' },
+  { inspectionId: 9, productName: '린넨 셔츠', imageUrl: null, safeCount: 5, cautionCount: 0, purchased: true, wearReviewed: true, createdAt: '2026-12-07T09:40:00' },
 ]
 
 export const mockSuggestions: WearReviewResponse = {
