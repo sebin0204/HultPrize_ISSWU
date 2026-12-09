@@ -61,7 +61,7 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 **`POST /api/inspections/capture`** — `multipart/form-data`
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `images` | file[] | O | 소재란·상세페이지·리뷰 캡처, 최대 5장 |
+| `images` | file[] | O | 소재란·상세페이지·리뷰 캡처, 최대 5장, 장당 8MB, PNG/JPEG/WEBP |
 | `productName` | string | X | 사용자가 입력한 상품명 |
 
 - 응답: `201` + **검사 결과 객체**
@@ -176,6 +176,12 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 ```
 - 링크 검사: `productText` + `reviews` 위주, `images`는 상세페이지가 통이미지일 때만
 - 캡처 검사: `images` 위주, 나머지는 빈 값 가능
+- `images`는 base64 문자열, **최대 5장, 장당 8MB(디코딩 후), PNG/JPEG/WEBP만** 가능
+- `productText`, `images`, `reviews`가 **모두 비어 있으면** `400 INVALID_INPUT`
+- 이미지가 5장을 넘거나 8MB를 넘거나 지원하지 않는 형식이거나 base64가 아니어도 `400 INVALID_INPUT`
+- LLM 호출이 실패하거나 결과를 해석하지 못하면 `502 ANALYSIS_FAILED`
+- 에러 본문은 0-3과 같은 `{ "code", "message" }` 형식
+- 이미지가 있는 요청은 LLM 호출 제한 시간(30초, 재시도 1회)이 겹쳐 **최악의 경우 약 2분** 걸림 → BE의 AI 호출 제한 시간을 이보다 길게 둠
 
 ### 2-2. 분석 응답
 ```json
