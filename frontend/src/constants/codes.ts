@@ -1,6 +1,5 @@
 // 코드 → 한글 라벨·촉감 설명은 이 파일 한 곳에서만 관리한다 (frontend/AGENTS.md).
-// 라벨은 docs/codes.md 기준. touch(촉감 설명)는 codes.md의 '리뷰 탐지 키워드 예시'를 바탕으로 쓴 초안이라
-// 문구는 기획·디자인과 확인해야 한다.
+// 라벨은 docs/codes.md 기준.
 import type {
   AxisCode, BodyPart, ErrorCode, MaterialCode, StructureCode, TriggerCode, Verdict, WearFeedback,
 } from '../api/types'
@@ -12,16 +11,17 @@ export interface TriggerInfo {
   touch: string
 }
 
+// 순서와 촉감 한 줄은 12/9 와이어프레임(온보딩 소재 선택) 기준
 export const MATERIALS: TriggerInfo[] = [
-  { code: 'WOOL', label: '울', type: 'MATERIAL', touch: '따갑거나 까슬하다는 후기가 많아요' },
-  { code: 'ANGORA', label: '앙고라', type: 'MATERIAL', touch: '털이 날리고 간지럽다는 후기가 있어요' },
-  { code: 'ACRYLIC', label: '아크릴', type: 'MATERIAL', touch: '보풀과 정전기, 까끌거림 후기가 있어요' },
-  { code: 'POLYESTER', label: '폴리에스터', type: 'MATERIAL', touch: '땀이 차고 답답하다는 후기가 있어요' },
-  { code: 'NYLON', label: '나일론', type: 'MATERIAL', touch: '사각거리고 바스락거린다는 후기가 있어요' },
-  { code: 'LINEN', label: '린넨', type: 'MATERIAL', touch: '뻣뻣하고 까칠하다는 후기가 있어요' },
-  { code: 'SPANDEX', label: '스판덱스', type: 'MATERIAL', touch: '조이는 느낌이 있다는 후기가 있어요' },
-  { code: 'BRUSHED', label: '기모', type: 'MATERIAL', touch: '털빠짐과 열감 후기가 있어요' },
-  { code: 'RAYON', label: '레이온', type: 'MATERIAL', touch: '몸에 달라붙고 축축하다는 후기가 있어요' },
+  { code: 'WOOL', label: '울', type: 'MATERIAL', touch: '까슬하고 따가움' },
+  { code: 'LINEN', label: '린넨', type: 'MATERIAL', touch: '뻣뻣함' },
+  { code: 'ACRYLIC', label: '아크릴', type: 'MATERIAL', touch: '보풀·정전기' },
+  { code: 'SPANDEX', label: '스판덱스', type: 'MATERIAL', touch: '압박감' },
+  { code: 'ANGORA', label: '앙고라', type: 'MATERIAL', touch: '털 날림' },
+  { code: 'BRUSHED', label: '기모', type: 'MATERIAL', touch: '털 빠짐·더움' },
+  { code: 'POLYESTER', label: '폴리에스터', type: 'MATERIAL', touch: '땀이 차는 느낌' },
+  { code: 'RAYON', label: '레이온', type: 'MATERIAL', touch: '몸에 달라붙음' },
+  { code: 'NYLON', label: '나일론', type: 'MATERIAL', touch: '사각거림' },
 ]
 
 export const STRUCTURES: TriggerInfo[] = [
@@ -32,6 +32,15 @@ export const STRUCTURES: TriggerInfo[] = [
   { code: 'BACK_PRINT', label: '프린트 뒷면', type: 'STRUCTURE', touch: '프린트 안쪽이 뻣뻣하다는 후기가 있어요' },
   { code: 'EMBELLISHMENT', label: '큐빅·장식', type: 'STRUCTURE', touch: '장식이 긁힌다는 후기가 있어요' },
   { code: 'HEAVY_FABRIC', label: '무겁고 두꺼운 옷', type: 'STRUCTURE', touch: '무겁고 두껍다는 후기가 있어요' },
+]
+
+// 온보딩 '불편한 부분' 화면의 묶음. 와이어프레임의 칩 중 현재 코드에 대응되는 것만 넣었다.
+// 와이어프레임에는 있지만 코드가 없는 칩(거친·따가운·마찰력 있는·정전기 나는·뻣뻣한 소재, 열감, 짧은 옷,
+// 넥라인 조임)은 코드 추가가 정해진 뒤에 넣는다.
+export const DISCOMFORT_GROUPS: { title: string; codes: StructureCode[] }[] = [
+  { title: '장식/부자재 촉감', codes: ['NECK_TAG', 'THICK_SEAM', 'BACK_PRINT', 'EMBELLISHMENT'] },
+  { title: '무게/두께/길이', codes: ['HEAVY_FABRIC'] },
+  { title: '압박감', codes: ['WAIST_BAND', 'CUFF_TIGHT'] },
 ]
 
 export const TRIGGERS: TriggerInfo[] = [...MATERIALS, ...STRUCTURES]

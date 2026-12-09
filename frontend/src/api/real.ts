@@ -6,13 +6,13 @@ export const realApi: Api = {
   getProfile: () => apiFetch('/api/profile'),
   saveProfile: (profile) =>
     apiFetch('/api/profile', { method: 'PUT', body: JSON.stringify(profile) }),
-  inspectByUrl: (url) =>
-    apiFetch('/api/inspections', { method: 'POST', body: JSON.stringify({ url }) }),
-  inspectByCapture: (images, productName) => {
+  inspectByUrl: (url, signal) =>
+    apiFetch('/api/inspections', { method: 'POST', body: JSON.stringify({ url }), signal }),
+  inspectByCapture: (images, productName, signal) => {
     const form = new FormData()
     images.forEach((file) => form.append('images', file))
     if (productName) form.append('productName', productName)
-    return apiFetch('/api/inspections/capture', { method: 'POST', body: form })
+    return apiFetch('/api/inspections/capture', { method: 'POST', body: form, signal })
   },
   getInspection: (id) => apiFetch(`/api/inspections/${id}`),
   listInspections: () => apiFetch('/api/inspections'),

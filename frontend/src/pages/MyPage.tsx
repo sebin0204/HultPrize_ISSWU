@@ -5,8 +5,8 @@ import ProfileEditor from '../components/ProfileEditor'
 export default function MyPage() {
   const [saved, setSaved] = useState(false)
   return (
-    <div>
-      <h1>마이페이지</h1>
+    <div className="page-pad">
+      <h1 className="h1">마이페이지</h1>
       <ProfileEditor submitLabel="저장" onDone={() => setSaved(true)} />
       {saved && <p className="muted">저장했어요.</p>}
     </div>

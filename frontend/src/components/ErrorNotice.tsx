@@ -11,7 +11,7 @@ export default function ErrorNotice({ error }: { error: unknown }) {
   return (
     <p className="error" role="alert">
       {message}{' '}
-      {needCapture && <Link to="/inspect#capture">캡처로 검사하기</Link>}
+      {needCapture && <Link to="/inspect/capture">캡처로 검사하기</Link>}
     </p>
   )
 }
