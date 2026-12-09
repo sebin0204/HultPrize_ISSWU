@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,6 +20,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.isswu.backend.DocumentExamples;
+import com.isswu.backend.ai.AiClient;
+import com.isswu.backend.ai.MockAiClient;
 import com.isswu.backend.common.error.ApiException;
 import com.isswu.backend.common.error.ErrorCode;
 import com.isswu.backend.crawl.Cm29Fixtures;
@@ -32,6 +36,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
@@ -44,7 +52,18 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(InspectionApiTests.MockAi.class)
 class InspectionApiTests {
+
+    @TestConfiguration
+    static class MockAi {
+
+        @Bean
+        @Primary
+        AiClient mockAiClient() {
+            return spy(new MockAiClient());
+        }
+    }
 
     private static final String HEADER = "X-Guest-Id";
     private static final String URL = "https://www.29cm.co.kr/products/123";
@@ -63,8 +82,12 @@ class InspectionApiTests {
     @MockitoBean
     private PageFetcher fetcher;
 
+    @Autowired
+    private AiClient aiClient;
+
     @BeforeEach
     void serveFakeShop() {
+        reset(aiClient);
         jdbcTemplate.update("delete from analysis_cache");
         when(fetcher.fetch(any())).thenAnswer(invocation -> {
             URI uri = invocation.getArgument(0);
@@ -193,6 +216,17 @@ class InspectionApiTests {
 
         assertThat(count("analysis_cache")).isZero();
         assertThat(count("inspections")).isEqualTo(before);
+    }
+
+    @Test
+    void keepsCrawledProductWhenAnalysisFails() throws Exception {
+        doThrow(new ApiException(ErrorCode.ANALYSIS_FAILED)).when(aiClient).analyze(any());
+        expectError(send(UUID.randomUUID(), postUrl()), 502, "ANALYSIS_FAILED");
+
+        reset(aiClient);
+        send(UUID.randomUUID(), postUrl()).andExpect(status().isCreated());
+
+        verify(fetcher, times(2)).fetch(any()); // 다시 수집하지 않음
     }
 
     @Test

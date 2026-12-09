@@ -37,6 +37,12 @@ app:
       - http://localhost:3000
   ai:
     base-url: ${AI_BASE_URL:http://localhost:8000}
+    connect-timeout: 3s
+    # 분석 응답을 기다리는 시간. 넘으면 ANALYSIS_FAILED
+    timeout: 60s
+    # 모델이나 프롬프트가 바뀌어 캐시한 상품을 다시 분석해야 하면 값을 바꿈
+    cache-version: ${AI_CACHE_VERSION:ai-1}
+    health-check-on-start: true
   crawl:
     # 지원 쇼핑몰 도메인 목록 (F-06). 지금은 29CM만 지원함
     supported-domains:

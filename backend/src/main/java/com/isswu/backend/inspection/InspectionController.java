@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-/** 검사 API. AI 분석은 아직 mock임. */
+/** 검사 API. */
 @RestController
 @RequestMapping("/api/inspections")
 public class InspectionController {
@@ -31,7 +31,7 @@ public class InspectionController {
         this.inspectionService = inspectionService;
     }
 
-    @Operation(summary = "링크로 검사 (F-06, F-08), AI 분석은 mock")
+    @Operation(summary = "링크로 검사 (F-06, F-08)")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public InspectionResponse createFromUrl(
@@ -39,7 +39,7 @@ public class InspectionController {
         return inspectionService.inspectUrl(user, request.url());
     }
 
-    @Operation(summary = "캡처로 검사 (F-05, F-08), AI 분석은 mock")
+    @Operation(summary = "캡처로 검사 (F-05, F-08), 이미지 전달 전이라 ANALYSIS_FAILED")
     @PostMapping(path = "/capture", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public InspectionResponse createFromCapture(

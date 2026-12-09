@@ -9,8 +9,8 @@
 | 3 | `feat/F-03-profile` | ✅ 완료 |
 | 4 | `feat/F-07-inspection-mock` | ✅ 완료 |
 | 5 | `feat/F-08-judge` | ✅ 완료 |
-| 6 | `feat/F-06-link-crawl` | 진행 중 |
-| 8 | `feat/F-07-ai-client` | 대기 |
+| 6 | `feat/F-06-link-crawl` | ✅ 완료 |
+| 8 | `feat/F-07-ai-client` | 진행 중 |
 | 7 | `feat/F-05-capture` | 대기 |
 | 9 | `feat/F-15-history-purchase` | 대기 |
 | 10 | `feat/F-17-wear-review` | 대기 |
@@ -31,7 +31,7 @@ codes.md의 enum(TriggerCode와 관련 축 매핑, AxisCode, Verdict, JudgeBasis
 ## 5. [F-08] 안심/주의 판정 로직 — 완료
 AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detected`를 `code`별로 묶기, `PROFILE`/`DEFAULT` 분기, `items` 정렬(`CAUTION` 먼저 → weight 큰 순 → codes.md 순서), `highlightAxes`(순서는 codes.md의 축 순서)·`summary`, `inspections`·`inspection_items`·`inspection_detections` 저장, `GET /api/inspections/{id}`, 판정 로직 단위 테스트
 
-## 6. [F-06] 상품 링크 수집
+## 6. [F-06] 상품 링크 수집 — 완료
 지원 도메인 yml 관리, Jsoup 수집과 리뷰 API 호출, `UNSUPPORTED_SHOP` / `CRAWL_FAILED`, `analysis_cache`로 `product_url` 재사용, 시연 상품 미리 캐싱. 지원 쇼핑몰은 29CM
 
 - 리뷰는 상품당 최대 100개, 본문만 사용. 차단되면 우회하지 않고 `CRAWL_FAILED`
@@ -40,6 +40,8 @@ AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detect
 
 ## 8. [F-07] 실제 AI 서비스 연동
 `RestClient`로 `AI_BASE_URL`의 `/analyze`, `/health` 호출, timeout 설정, 실패 시 `ANALYSIS_FAILED`, 모르는 코드는 버림. mock을 실제 클라이언트로 교체
+
+- 응답 대기 60초. 머지 후 PR 7 전까지 캡처 검사는 `ANALYSIS_FAILED`이므로 PR 7을 바로 이어서 진행함
 
 ## 7. [F-05] 캡처 검사
 multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출, 이미지는 저장하지 않음
