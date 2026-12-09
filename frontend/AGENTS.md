@@ -3,9 +3,11 @@
 루트의 `AGENTS.md` 공통 규칙을 먼저 따름. **이 폴더(`/frontend`)만 수정함.**
 
 ## 기술 스택
-- (팀에서 정한 뒤 기입: 예) React + Vite + TypeScript, 모바일 웹 기준 화면 폭 390px
-- 차트: 육각형(레이더) 차트 라이브러리 사용 (예: Recharts `RadarChart`)
-- API 주소는 환경변수 `VITE_API_BASE_URL`
+- React + Vite + TypeScript, 모바일 웹 기준 화면 폭 390px
+- 라우팅: react-router-dom
+- 차트: Recharts `RadarChart` (육각형)
+- API 주소는 환경변수 `VITE_API_BASE_URL`. `VITE_USE_MOCK=true`(기본)면 `src/mocks`의 가짜 데이터로 동작하고, `false`면 실제 백엔드를 호출함
+- 실행 방법과 폴더 구성은 `README.md` 참고
 
 ## 담당 기능 (화면)
 | 기능 ID | 화면 |
