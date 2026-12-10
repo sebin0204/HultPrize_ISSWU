@@ -190,3 +190,19 @@ input.field { color: var(--gray-900); }
 .impact button { flex: 1; height: 56px; border: 1px solid var(--gray-200); border-radius: 10px; background: #fff; font-size: 18px; font-weight: 600; color: var(--gray-700); }
 .impact button.on { background: var(--yellow-soft); border-color: var(--yellow); color: var(--gray-900); }
 .impact-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--gray-700); }
+
+/* 결과: 소재 구성 막대, 6개 축 게이지, 하단 버튼 */
+.materials { margin: 20px 0 8px; display: grid; gap: 10px; }
+.mat-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--gray-100); }
+.mat-legend { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+.mat-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.gauges { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 14px; }
+.gauge { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gauge-name { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.gauge-mine { font-style: normal; font-size: 11px; font-weight: 500; color: var(--orange); background: var(--yellow-soft); border-radius: 4px; padding: 2px 6px; }
+.gauge-cells { display: flex; gap: 4px; }
+.gauge-cells i { width: 28px; height: 12px; border-radius: 3px; background: var(--gray-100); }
+.gauge-cells i.on { background: var(--blue); }
+.gauge-cells i.on.warn { background: var(--red); }
+.result-actions { margin-top: 28px; display: grid; gap: 8px; }
+.card .badge { margin-right: 8px; }

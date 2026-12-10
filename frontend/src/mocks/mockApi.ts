@@ -1,6 +1,7 @@
 import { ApiError } from '../api/client'
 import type { Api } from '../api/index'
-import type { InspectionResult, Profile } from '../api/types'
+import type { AxisCode, InspectionResult, Profile, ResultItem } from '../api/types'
+import { AXIS_LABEL, AXIS_ORDER } from '../constants/codes'
 import { mockHistory, mockInspection, mockSuggestions } from './data'
 
 const DELAY_MS = 600
@@ -41,7 +42,7 @@ export const mockApi: Api = {
   },
   async inspectByCapture(_images, _name, signal) {
     await wait(signal, 3000)
-    return withProfile({ ...mockInspection, source: 'CAPTURE', product: { ...mockInspection.product, url: null } })
+    return withProfile(asCapture(mockInspection))
   },
   async getInspection() {
     await wait()
@@ -61,12 +62,46 @@ export const mockApi: Api = {
   },
 }
 
-// 프로필이 비어 있으면 DEFAULT(축 기준) 판정이 와야 한다는 규칙(api.md 1-4)을 mock에도 반영
-function withProfile(result: InspectionResult): InspectionResult {
-  if (profile.triggers.length > 0) return result
+// 캡처 검사: 쇼핑몰·리뷰 수·링크가 없고, 안심 항목의 안내 문구는 '캡처' 기준이다 (api.md 1-4)
+function asCapture(result: InspectionResult): InspectionResult {
+  const items = result.items.map((item) => ({
+    ...item,
+    note: item.note ? item.note.replace('상품 정보와 리뷰에서', '캡처에서').replace('리뷰에서', '캡처에서') : null,
+  }))
   return {
     ...result,
-    summary: { ...result.summary, basis: 'DEFAULT' },
+    source: 'CAPTURE',
+    product: { ...result.product, url: null, shopName: null },
+    summary: { ...result.summary, reviewCount: null },
+    items,
+  }
+}
+
+// 축 점수가 이 값 이상이면 주의 (BE의 DEFAULT 판정 기준)
+const WARN_FROM = 3
+// DEFAULT 판정의 주의 항목 근거로 보여 줄, 축과 관련된 mock 항목 코드
+const AXIS_EVIDENCE_FROM: Partial<Record<AxisCode, string>> = { ROUGHNESS: 'WOOL', TAG: 'NECK_TAG' }
+
+// 프로필이 비어 있으면 DEFAULT(축 기준) 판정이 와야 한다는 규칙(api.md 1-4)을 mock에도 반영.
+// 이때 items의 code는 체크 항목이 아니라 6개 축 코드이고, 점수 3 이상이 주의다.
+function withProfile(result: InspectionResult): InspectionResult {
+  if (profile.triggers.length > 0) return result
+  const items = AXIS_ORDER.map((axis): ResultItem => {
+    const caution = (result.axisScores[axis] ?? 0) >= WARN_FROM
+    const from = AXIS_EVIDENCE_FROM[axis]
+    return {
+      code: axis,
+      label: AXIS_LABEL[axis],
+      verdict: caution ? 'CAUTION' : 'SAFE',
+      evidences: caution ? (result.items.find((i) => i.code === from)?.evidences ?? []) : [],
+      note: null,
+    }
+  }).sort((a, b) => Number(b.verdict === 'CAUTION') - Number(a.verdict === 'CAUTION'))
+  const cautionCount = items.filter((i) => i.verdict === 'CAUTION').length
+  return {
+    ...result,
+    items,
+    summary: { ...result.summary, basis: 'DEFAULT', safeCount: items.length - cautionCount, cautionCount },
     highlightAxes: [],
   }
 }
