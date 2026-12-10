@@ -33,6 +33,9 @@ class AnalyzeEndpointTests(unittest.TestCase):
         with _env():
             body = client.post("/analyze", json={"productText": "면 100%", "reviews": ["x"]}).json()
         self.assertEqual(body["productName"], "울 혼방 라운드 니트")
+        # docs/api.md 2-2 예시: category, 코드 없는 소재(면)는 code null
+        self.assertEqual(body["category"], "니트")
+        self.assertEqual(body["materials"][2], {"code": None, "name": "면", "percent": 10})
 
     def test_product_text_is_analyzed_and_reviews_are_appended(self):
         analyze = AsyncMock(return_value=[REVIEW])
@@ -44,7 +47,10 @@ class AnalyzeEndpointTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         body = res.json()
         self.assertEqual(body["productName"], "알파카 니트")
-        self.assertEqual(body["materials"], [{"code": "ACRYLIC", "percent": 60}, {"code": "WOOL", "percent": 40}])
+        self.assertEqual(body["materials"], [
+                {"code": "ACRYLIC", "name": "아크릴", "percent": 60},
+                {"code": "WOOL", "name": "울", "percent": 40},
+            ])
         self.assertEqual(
             [(d["code"], d["source"], d["evidence"]) for d in body["detected"]],
             [
@@ -82,7 +88,8 @@ class AnalyzeEndpointTests(unittest.TestCase):
         analyze = AsyncMock(return_value=[])
         with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
             body = client.post("/analyze", json={"productText": "소재: 면 100%", "reviews": []}).json()
-        self.assertEqual(body["materials"], [])
+        # 면은 코드가 없어 materials에는 code null로 담기고, 탐지·점수에는 영향이 없음
+        self.assertEqual(body["materials"], [{"code": None, "name": "면", "percent": 100}])
         self.assertEqual(body["detected"], [])
         self.assertEqual(set(body["axisScores"].values()), {0})
 
@@ -90,9 +97,24 @@ class AnalyzeEndpointTests(unittest.TestCase):
         analyze = AsyncMock(return_value=[REVIEW])
         with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
             body = client.post("/analyze", json={"productText": "", "reviews": ["입으면 목이 까슬해요"]}).json()
-        self.assertEqual((body["productName"], body["materials"]), ("", []))
+        self.assertEqual((body["productName"], body["category"], body["materials"]), (None, None, []))
         self.assertEqual([(d["code"], d["source"]) for d in body["detected"]], [("WOOL", "REVIEW")])
         self.assertEqual(body["axisScores"]["ROUGHNESS"], 2)  # 울 후기 1건
+
+    def test_description_only_text_has_no_product_name(self):
+        # 첫 줄이 설명 문장이면 이름을 만들지 않고 null. 옷 종류는 글에서 찾음
+        analyze = AsyncMock(return_value=[])
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+            body = client.post(
+                "/analyze",
+                json={"productText": "겨울에 입기 좋은 따뜻한 니트예요.\n소재: 면 60%, 아크릴 40%", "reviews": []},
+            ).json()
+        self.assertIsNone(body["productName"])
+        self.assertEqual(body["category"], "니트")
+        self.assertEqual(
+            body["materials"],
+            [{"code": None, "name": "면", "percent": 60}, {"code": "ACRYLIC", "name": "아크릴", "percent": 40}],
+        )
 
     def test_analysis_failure_is_502(self):
         analyze = AsyncMock(side_effect=review_analyzer.ReviewAnalysisError("x"))
@@ -116,7 +138,10 @@ class AnalyzeEndpointTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         body = res.json()
         self.assertEqual(body["productName"], "알파카 니트")
-        self.assertEqual(body["materials"], [{"code": "ACRYLIC", "percent": 60}, {"code": "WOOL", "percent": 40}])
+        self.assertEqual(body["materials"], [
+                {"code": "ACRYLIC", "name": "아크릴", "percent": 60},
+                {"code": "WOOL", "name": "울", "percent": 40},
+            ])
         self.assertEqual(body["axisScores"]["ROUGHNESS"], 4)
         transcribe.assert_awaited_once_with(["abc"])
         analyze.assert_awaited_once_with(["입으면 목이 까슬해요"], capture.product_text)
@@ -133,7 +158,7 @@ class AnalyzeEndpointTests(unittest.TestCase):
                 json={"productText": "알파카 니트", "reviews": ["요청 후기"], "images": ["abc"]},
             ).json()
         self.assertEqual(body["productName"], "알파카 니트")
-        self.assertEqual(body["materials"], [{"code": "WOOL", "percent": 40}])
+        self.assertEqual(body["materials"], [{"code": "WOOL", "name": "울", "percent": 40}])
         analyze.assert_awaited_once_with(["요청 후기", "이미지 후기"], "알파카 니트\n소재: 울 40%")
 
     def test_invalid_image_is_400(self):

@@ -7,7 +7,8 @@
 import unittest
 
 from codes import EvidenceSource, TriggerCode
-from product_analyzer import analyze_product_text, extract_product_name
+from product_analyzer import analyze_product_text, extract_category, extract_product_name
+from schemas import Material
 
 W, AC, PO, NY, LI, SP, BR, RA = (
     TriggerCode.WOOL,
@@ -25,6 +26,10 @@ def _materials(text):
     return [(m.code, m.percent) for m in analyze_product_text(text).materials]
 
 
+def _named(text):
+    return [(m.code.value if m.code else None, m.name, m.percent) for m in analyze_product_text(text).materials]
+
+
 def _evidence(text):
     return [(d.code, d.evidence) for d in analyze_product_text(text).detected]
 
@@ -36,32 +41,41 @@ class MaterialPercentTests(unittest.TestCase):
         self.assertEqual(_evidence(text), [(W, "울 30%"), (AC, "아크릴 70%")])
 
     def test_real_cotton_with_polyurethane(self):
-        # 유라비 케이시 라운드넥: 면은 코드가 없고, 폴리우레탄은 SPANDEX
+        # 유라비 케이시 라운드넥: 면은 코드가 없고(materials에는 code null로 담김), 폴리우레탄은 SPANDEX
         text = "소재: 면 97%, 폴리우레탄 3%"
-        self.assertEqual(_materials(text), [(SP, 3)])
+        self.assertEqual(_materials(text), [(None, 97), (SP, 3)])
+        self.assertEqual(_named(text), [(None, "면", 97), ("SPANDEX", "스판덱스", 3)])
         self.assertEqual(_evidence(text), [(SP, "폴리우레탄 3%")])
 
     def test_cotton_only_has_no_detection(self):
         analysis = analyze_product_text("소재: 면 100%")
-        self.assertEqual(analysis.materials, [])
+        self.assertEqual(analysis.materials, [Material(code=None, name="면", percent=100)])
         self.assertEqual(analysis.detected, [])
 
     def test_percent_before_name(self):
         text = "혼용률: 55% 면 45% 폴리에스터"
-        self.assertEqual(_materials(text), [(PO, 45)])
+        self.assertEqual(_materials(text), [(None, 55), (PO, 45)])
 
     def test_name_then_percent_without_comma(self):
         # "97% 폴리우레탄"처럼 앞 숫자를 뒤 소재에 붙이지 않음
-        self.assertEqual(_materials("면 97% 폴리우레탄 3%"), [(SP, 3)])
+        self.assertEqual(_materials("면 97% 폴리우레탄 3%"), [(None, 97), (SP, 3)])
 
     def test_span_abbreviation(self):
         # 29CM 등에서 스판덱스를 "Span"으로만 적는 경우
-        self.assertEqual(_materials("Cotton 95%, Span 5%"), [(SP, 5)])
-        self.assertEqual(_materials("SPAN 5% 면 95%"), [(SP, 5)])
+        self.assertEqual(_materials("Cotton 95%, Span 5%"), [(None, 95), (SP, 5)])
+        self.assertEqual(_materials("SPAN 5% 면 95%"), [(SP, 5), (None, 95)])
         self.assertEqual(_materials("Spandex 5%"), [(SP, 5)])
 
     def test_out_of_range_percent_ignored(self):
-        self.assertEqual(_materials("울 120%"), [])
+        # 120%는 숫자로 쓰지 않음. 울이 언급은 됐으므로 비율 없는 소재로 담김
+        self.assertEqual(_materials("울 120%"), [(W, None)])
+
+    def test_materials_keep_text_order_and_use_display_names(self):
+        text = "소재: 면 60%, 알파카 30%, 코튼 5%, 아크릴 10%"
+        self.assertEqual(_named(text), [(None, "면", 60), (None, "알파카", 30), ("ACRYLIC", "아크릴", 10)])
+
+    def test_same_non_code_material_is_listed_once(self):
+        self.assertEqual(_named("Cotton 60% Alpaca 40% / 안감 면 100%"), [(None, "면", 60), (None, "알파카", 40)])
 
     def test_first_percent_per_code(self):
         self.assertEqual(_materials("겉감 울 30% 아크릴 70% / 안감 울 20% 폴리 80%")[:2], [(W, 30), (AC, 70)])
@@ -72,13 +86,20 @@ class MentionWithoutPercentTests(unittest.TestCase):
         # 쿠팡 보누맘
         text = "소재: 폴리에스터/나일론"
         self.assertEqual(_evidence(text), [(PO, "폴리에스터"), (NY, "나일론")])
-        self.assertEqual(analyze_product_text(text).materials, [])
+        # 숫자가 없어도 코드 소재는 percent null로 materials에 담김
+        self.assertEqual(_named(text), [("POLYESTER", "폴리에스터", None), ("NYLON", "나일론", None)])
 
     def test_real_english_list(self):
         # 에이블리 알파카 니트: 알파카는 코드 없음
         text = "소재: Acrylic / Nylon / Alpaca / wool"
         self.assertEqual(_evidence(text), [(W, "wool"), (AC, "Acrylic"), (NY, "Nylon")])
-        self.assertEqual(analyze_product_text(text).materials, [])
+        # 알파카처럼 숫자도 코드도 없는 소재는 담지 않음. 나머지는 글에 나온 순서
+        self.assertEqual(_named(text), [("ACRYLIC", "아크릴", None), ("NYLON", "나일론", None), ("WOOL", "울", None)])
+
+    def test_brushed_without_percent_is_not_a_material(self):
+        analysis = analyze_product_text("기모 안감 후드티\n소재: 폴리에스터 100%")
+        self.assertEqual([m.code for m in analysis.materials], [PO])
+        self.assertIn(BR, [d.code for d in analysis.detected])
 
     def test_real_blend_list(self):
         # 쿠팡 유니프랜드: 폴리우레탄이 POLYESTER로 새지 않아야 함
@@ -167,7 +188,9 @@ class EvidenceTests(unittest.TestCase):
 
     def test_empty_text(self):
         analysis = analyze_product_text("")
-        self.assertEqual((analysis.product_name, analysis.materials, analysis.detected), ("", [], []))
+        self.assertEqual(
+            (analysis.product_name, analysis.category, analysis.materials, analysis.detected), (None, None, [], [])
+        )
 
 
 class ProductNameTests(unittest.TestCase):
@@ -178,10 +201,46 @@ class ProductNameTests(unittest.TestCase):
         self.assertEqual(extract_product_name("\n  울 혼방 라운드 니트  \n소재: 울 30%"), "울 혼방 라운드 니트")
 
     def test_first_line_is_field_line(self):
-        self.assertEqual(extract_product_name("소재: 폴리에스터/나일론"), "")
+        self.assertIsNone(extract_product_name("소재: 폴리에스터/나일론"))
+
+    def test_description_sentence_is_not_a_name(self):
+        # 설명 문장, 혼용률이 섞인 줄, 너무 긴 줄은 이름으로 쓰지 않음
+        for text in ["부드럽고 따뜻해서 겨울에 입기 좋아요.", "겨울에 입기 좋은 니트입니다", "울 30% 아크릴 70%", "가" * 80]:
+            with self.subTest(text=text):
+                self.assertIsNone(extract_product_name(text))
+
+    def test_labeled_name_wins_even_if_first_line_is_description(self):
+        self.assertEqual(extract_product_name("부드러워요.\n상품명: 알파카 니트"), "알파카 니트")
+
+    def test_empty_labeled_name_is_none(self):
+        self.assertIsNone(extract_product_name("상품명: \n소재: 울 30%"))
 
     def test_long_name_is_cut(self):
-        self.assertEqual(len(extract_product_name("가" * 300)), 100)
+        self.assertEqual(len(extract_product_name("상품명: " + "가" * 300)), 100)
+
+
+class CategoryTests(unittest.TestCase):
+    def test_from_product_name(self):
+        for name, expected in [
+            ("울 혼방 라운드 니트", "니트"),
+            ("기모 조거 팬츠", "팬츠"),
+            ("오버핏 후드 집업", "후드티"),
+            ("세아랑 점프슈트", "점프슈트"),
+            ("롱 가디건", "가디건"),
+            ("코튼 맨투맨", "맨투맨"),
+        ]:
+            with self.subTest(name=name):
+                self.assertEqual(extract_category("", name), expected)
+
+    def test_falls_back_to_start_of_text(self):
+        self.assertEqual(extract_category("부드러운 가디건이에요\n소재: 울 30%", None), "가디건")
+
+    def test_not_found_is_none(self):
+        self.assertIsNone(extract_category("소재: 울 30%\n" + "가" * 400 + " 니트", None))
+        self.assertIsNone(extract_category("", None))
+
+    def test_analysis_includes_category(self):
+        self.assertEqual(analyze_product_text("상품명: 알파카 니트\n소재: 울 30%").category, "니트")
 
 
 if __name__ == "__main__":

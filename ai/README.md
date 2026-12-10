@@ -53,7 +53,7 @@ $env:LLM_MODEL = "<사용할 모델 이름>"
 1. `images`가 있으면 비전 모델이 글자만 옮겨 적음 (`capture_analyzer.py`)
 2. 요청의 `productText`·`reviews`와 이미지에서 옮긴 글을 합침
 3. 후기에서 감각 불편 표현을 코드로 분류 (`review_analyzer.py`, LLM)
-4. 상품 글에서 상품명, 혼용률, 구조 표기를 찾음 (`product_analyzer.py`, 규칙 기반)
+4. 상품 글에서 상품명(분명할 때만, 아니면 null), 옷 종류, 소재(표기 순서·코드 없는 소재·비율 없는 소재 포함), 구조 표기를 찾음 (`product_analyzer.py`, 규칙 기반)
 5. 위 결과로 6개 축 점수를 계산 (`axis_scorer.py`, 규칙 기반)
 
 `evidence`는 항상 입력 글 속 원문 그대로임. 목록에 없는 코드는 버림.

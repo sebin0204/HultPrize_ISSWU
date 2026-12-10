@@ -7,7 +7,9 @@
 - 둘 다 있음(OpenAI): 이미지가 있으면 먼저 글자로 옮김(F-05, capture_analyzer).
   리뷰 분석(F-07)으로 detected의 REVIEW 항목을, 규칙 기반 상품 분석(product_analyzer)으로
   상품명·소재·PRODUCT 근거를 채움. 요청의 productText·reviews에 이미지에서 옮긴 글을 합쳐서 씀.
-  상품 글자가 하나도 없으면 상품명은 빈 문자열, materials·PRODUCT 근거는 빈 목록.
+  상품 글자가 하나도 없으면 productName·category는 null, materials·PRODUCT 근거는 빈 목록.
+  productName은 이름이 분명할 때만(`상품명:` 줄, 또는 짧은 첫 줄) 주고 아니면 null. category는 글에 적힌 옷 종류.
+  materials는 읽은 소재를 표기 순서대로 전부 담음(codes.md에 없는 소재는 code null, 비율을 모르면 percent null).
   축 점수는 위에서 만든 materials·detected로 계산함(axis_scorer, 기준: prompts/axis_scoring.md)
 """
 
@@ -28,9 +30,11 @@ app = FastAPI(title="ISSWU AI 분석 서비스", version="0.1.0-mock")
 MOCK_RESPONSE = AnalyzeResponse.model_validate(
     {
         "productName": "울 혼방 라운드 니트",
+        "category": "니트",
         "materials": [
-            {"code": "WOOL", "percent": 30},
-            {"code": "ACRYLIC", "percent": 70},
+            {"code": "WOOL", "name": "울", "percent": 30},
+            {"code": "ACRYLIC", "name": "아크릴", "percent": 60},
+            {"code": None, "name": "면", "percent": 10},
         ],
         "detected": [
             {"code": "WOOL", "source": "PRODUCT", "evidence": "울 30%"},
@@ -101,13 +105,15 @@ async def analyze(req: AnalyzeRequest):
 
     if product_text:
         product = product_analyzer.analyze_product_text(product_text)
-        product_name, materials, product_detected = product.product_name, product.materials, product.detected
+        product_name, category = product.product_name, product.category
+        materials, product_detected = product.materials, product.detected
     else:
-        product_name, materials, product_detected = "", [], []
+        product_name, category, materials, product_detected = None, None, [], []
 
     detected = product_detected + review_detected
     return AnalyzeResponse(
         productName=product_name,
+        category=category,
         materials=materials,
         detected=detected,
         axisScores=axis_scorer.compute_axis_scores(materials, detected),
