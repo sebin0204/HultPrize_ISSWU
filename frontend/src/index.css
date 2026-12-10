@@ -181,3 +181,12 @@ input.field { color: var(--gray-900); }
 .fabric-empty { display: flex; align-items: center; justify-content: center; color: var(--gray-500); font-size: 14px; }
 .fabric-card b { margin-top: 6px; font-size: 15px; font-weight: 600; }
 .fabric-card span { font-size: 13px; color: var(--gray-700); }
+
+/* 온보딩 3·4단계: 나만의 기준(자유 입력), 일상 영향(1~5) */
+.note-input { width: 100%; min-height: 140px; margin-top: 24px; padding: 14px 16px; border: 1px solid var(--gray-200); border-radius: 10px; font: inherit; font-size: 16px; color: var(--gray-900); resize: none; box-sizing: border-box; }
+.note-input:focus { outline: none; border-color: var(--blue); }
+.note-count { margin-top: 6px; text-align: right; font-size: 13px; color: var(--gray-500); }
+.impact { display: flex; gap: 8px; margin-top: 32px; }
+.impact button { flex: 1; height: 56px; border: 1px solid var(--gray-200); border-radius: 10px; background: #fff; font-size: 18px; font-weight: 600; color: var(--gray-700); }
+.impact button.on { background: var(--yellow-soft); border-color: var(--yellow); color: var(--gray-900); }
+.impact-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--gray-700); }

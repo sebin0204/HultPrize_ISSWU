@@ -16,7 +16,7 @@ const wait = (signal?: AbortSignal, ms = DELAY_MS) =>
     })
   })
 
-let profile: Profile = { triggers: [] }
+let profile: Profile = { triggers: [], customNote: null, dailyImpact: null }
 let purchased = false
 
 // 백엔드 없이 화면을 만들기 위한 가짜 API. 응답 모양은 docs/api.md 예시 그대로다.

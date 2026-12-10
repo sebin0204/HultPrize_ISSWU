@@ -5,10 +5,13 @@ export type MaterialCode =
   | 'LINEN' | 'SPANDEX' | 'BRUSHED' | 'RAYON'
 
 export type StructureCode =
-  | 'NECK_TAG' | 'THICK_SEAM' | 'WAIST_BAND' | 'CUFF_TIGHT'
-  | 'BACK_PRINT' | 'EMBELLISHMENT' | 'HEAVY_FABRIC'
+  | 'NECK_TAG' | 'THICK_SEAM' | 'WAIST_BAND' | 'CUFF_TIGHT' | 'NECK_TIGHT'
+  | 'BACK_PRINT' | 'EMBELLISHMENT' | 'PATCH_TRIM' | 'HEAVY_FABRIC' | 'THICK_FABRIC'
 
-export type TriggerCode = MaterialCode | StructureCode
+export type SensationCode =
+  | 'ROUGH_TEXTURE' | 'PRICKLY_TEXTURE' | 'CHAFING' | 'STATIC' | 'STIFF' | 'WARM_FABRIC'
+
+export type TriggerCode = MaterialCode | StructureCode | SensationCode
 
 export type AxisCode = 'ROUGHNESS' | 'PRESSURE' | 'WEIGHT' | 'SEAM' | 'TAG' | 'HEAT'
 
@@ -27,6 +30,9 @@ export type ErrorCode =
 // ---- docs/api.md 1-1 감각 프로필
 export interface Profile {
   triggers: TriggerCode[]
+  // 온보딩 '나만의 기준'(최대 200자), '일상 영향'(1~5). 판정에는 쓰이지 않고, 값이 없어도 null로 보낸다
+  customNote: string | null
+  dailyImpact: number | null
 }
 
 // ---- 1-4 검사 결과 객체
