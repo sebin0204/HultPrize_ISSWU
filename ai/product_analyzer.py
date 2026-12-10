@@ -11,7 +11,8 @@ LLM을 쓰지 않아 키가 없어도 돌아가고, 같은 입력이면 항상 �
   · 숫자가 없는 코드 소재(예: "Acrylic / Nylon")는 percent=None으로 담음. 숫자를 지어내지 않음
   · 숫자도 코드도 없는 소재(면만 언급)와 기모 같은 가공 표기는 materials에 넣지 않음
 - 상품명은 '상품명:' 줄이나 짧은 첫 줄처럼 이름이 분명할 때만 주고 아니면 None. 설명 문장은 이름으로 쓰지 않음
-- 옷 종류(category)는 상품명(없으면 글 앞부분)에서 키워드로 찾음
+  (캡처에서 옮긴 글만 있으면 '상품명:' 줄만 봄)
+- 옷 종류(category)는 상품명 → 글 앞부분 → 글 전체 순서로 키워드를 찾음
 - 확신이 낮으면 넣지 않음. 아직 다루지 않는 코드: NECK_TAG, THICK_SEAM, BACK_PRINT
   (상품 글만으로 오탐 없이 잡기 어려워 실제 상품 글을 더 본 뒤 정함)
 - 감각(SENSATION) 코드는 리뷰에서만 찾음. 단 WARM_FABRIC만 docs/codes.md에 상품 정보 근거(기모, 보온, 두께감 두꺼움)가 있어 여기서도 잡음
@@ -241,12 +242,16 @@ def _looks_like_name(line: str) -> bool:
     return len(line) <= _MAX_LOOKS_LIKE_NAME_LEN and "%" not in line and not _SENTENCE_END.search(line)
 
 
-def extract_product_name(text: str) -> Optional[str]:
+def extract_product_name(text: str, allow_first_line: bool = True) -> Optional[str]:
     """'상품명:' 줄이 있으면 그 값. 없으면 짧은 첫 줄만 이름으로 봄.
-    첫 줄이 '소재:' 같은 항목 줄이거나 설명 문장이면 이름을 모른다고 보고 None."""
+    첫 줄이 '소재:' 같은 항목 줄이거나 설명 문장이면 이름을 모른다고 보고 None.
+    allow_first_line=False면 '상품명:' 줄만 씀. 캡처에서 옮긴 글은 이름이 분명할 때만 그 줄이 있으므로,
+    첫 줄이 설명 문장의 일부("버튼의 온,오프 방식에 따라 …")여도 이름으로 쓰지 않음."""
     labeled = _LABELED_NAME.search(text)
     if labeled:
         return _clean_name(labeled.group("name")) or None
+    if not allow_first_line:
+        return None
     for line in text.splitlines():
         line = line.strip()
         if not line:
@@ -258,8 +263,9 @@ def extract_product_name(text: str) -> Optional[str]:
 
 
 def extract_category(text: str, product_name: Optional[str]) -> Optional[str]:
-    """옷 종류. 상품명에서 먼저 찾고, 없으면 글 앞부분에서 가장 먼저 나오는 키워드를 씀."""
-    for source in (product_name or "", text[:_CATEGORY_FALLBACK_CHARS]):
+    """옷 종류. 상품명에서 먼저 찾고, 없으면 글 앞부분, 그래도 없으면 글 전체에서 가장 먼저 나오는 키워드를 씀.
+    앞부분을 먼저 보는 것은 뒤쪽 코디 추천 등을 피하려는 것이고, 앞부분에 옷 종류가 없을 때만 전체를 봄."""
+    for source in (product_name or "", text[:_CATEGORY_FALLBACK_CHARS], text):
         best: Optional[Tuple[int, str]] = None
         for label, regex in _CATEGORY_RES:
             m = regex.search(source)
@@ -277,7 +283,7 @@ def material_codes(materials: List[Material], detected: List[Detected]) -> Set[T
     return found
 
 
-def analyze_product_text(text: str) -> ProductAnalysis:
+def analyze_product_text(text: str, allow_first_line_name: bool = True) -> ProductAnalysis:
     text = text or ""
     positioned: List[Tuple[int, Material]] = []
     seen_keys = set()
@@ -308,7 +314,7 @@ def analyze_product_text(text: str) -> ProductAnalysis:
         Detected(code=code, source=EvidenceSource.PRODUCT, evidence=evidence)
         for code, evidence in evidence_by_code.items()
     ]
-    product_name = extract_product_name(text)
+    product_name = extract_product_name(text, allow_first_line=allow_first_line_name)
     return ProductAnalysis(
         product_name=product_name,
         category=extract_category(text, product_name),
