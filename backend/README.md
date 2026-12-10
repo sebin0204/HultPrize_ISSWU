@@ -58,6 +58,18 @@ powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
     docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
 ```
 
+### 판정 규칙이 바뀌면
+저장된 검사 결과는 새 규칙으로 바뀌지 않고, seed는 있는 기록을 건너뜀. **`delete-demo.sql` → `seed-demo.ps1` 순서로 데모 계정을 새로 만듦.**
+`delete-demo.sql`은 데모 이메일 계정과 그 프로필·검사·후기·구매 표시를 모두 지움(`analysis_cache`는 그대로).
+
+`DEMO_EMAIL`, `DEMO_PASSWORD`를 설정한 PowerShell에서, 서버를 켠 상태로 실행함.
+
+```powershell
+@("SET @email = '$env:DEMO_EMAIL';") + (Get-Content scripts/delete-demo.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) |
+    docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
+powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
+```
+
 ## 분석 캐시 백업
 시연 상품의 분석 결과는 `analysis_cache`에만 있고, 다시 분석하면 결과가 달라질 수 있으므로 백업해 둠.
 
