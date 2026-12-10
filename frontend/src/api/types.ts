@@ -58,6 +58,8 @@ export interface ResultItem {
   evidences: Evidence[]
   // PROFILE 판정의 안심 항목에서 '안심이 문제없음이 아니라 찾지 못함'일 때의 안내 문구. 그 외에는 null (api.md 1-4)
   note: string | null
+  // 프로필에 없지만 내 기준 축(점수 3 이상)에서 탐지돼 주의로 더해진 항목이면 그 축 코드. 그 외에는 null (api.md 1-4)
+  relatedAxis: AxisCode | null
 }
 
 export interface InspectionResult {

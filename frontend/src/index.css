@@ -251,3 +251,6 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 /* 기록 줄의 '구매했어요': '후기 쓰기'(파란 버튼)보다 한 단계 약하게 테두리만 */
 .btn.small.ghost-outline { background: #fff; color: var(--blue-dark); border: 1px solid var(--blue); }
 .hist-error { font-size: 12px; color: var(--red, #e5484d); }
+
+/* 결과지: 내 기준 축 관련 주의 한 줄 */
+.related-axis { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--red); }

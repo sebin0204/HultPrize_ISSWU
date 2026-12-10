@@ -6,7 +6,7 @@ import AxisGauge from '../components/AxisGauge'
 import ErrorNotice from '../components/ErrorNotice'
 import FabricLibrary from '../components/FabricLibrary'
 import MaterialBar from '../components/MaterialBar'
-import { VERDICT_LABEL } from '../constants/codes'
+import { AXIS_LABEL, VERDICT_LABEL } from '../constants/codes'
 import { displayProductName } from '../productName'
 
 // F-08, F-09 요약과 근거 카드, F-13·F-14 6개 축 게이지, 맨 아래 원단 알아보기.
@@ -78,6 +78,8 @@ function ItemCard({ item }: { item: ResultItem }) {
     <div className={`card ${caution ? 'caution' : ''}`}>
       <span className={`badge ${caution ? 'caution' : 'safe'}`}>{VERDICT_LABEL[item.verdict]}</span>
       <b>{item.label}</b>
+      {/* 프로필에 없지만 내 기준 축 점수가 높아 더해진 주의 (api.md 1-4 '내 기준 축 관련 주의') */}
+      {item.relatedAxis && <p className="related-axis">내 기준 '{AXIS_LABEL[item.relatedAxis]}'{withParticle(AXIS_LABEL[item.relatedAxis])} 관련</p>}
       {item.evidences.map((ev, i) => (
         <p key={i} className="muted">
           {ev.source === 'PRODUCT' ? '상품 정보' : '후기'}: {ev.text}
@@ -88,3 +90,9 @@ function ItemCard({ item }: { item: ResultItem }) {
   )
 }
 
+// 과/와: 마지막 한글 글자의 받침으로 고른다 ('열감(통기)'처럼 괄호가 붙어도 '기'를 본다)
+function withParticle(word: string): string {
+  const hangul = [...word].reverse().find((ch) => ch >= '가' && ch <= '힣')
+  if (!hangul) return '과(와)'
+  return (hangul.charCodeAt(0) - 0xac00) % 28 === 0 ? '와' : '과'
+}

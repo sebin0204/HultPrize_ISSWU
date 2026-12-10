@@ -129,6 +129,7 @@ function withProfile(result: InspectionResult): InspectionResult {
       verdict: caution ? 'CAUTION' : 'SAFE',
       evidences: caution ? (result.items.find((i) => i.code === from)?.evidences ?? []) : [],
       note: null,
+      relatedAxis: null,
     }
   }).sort((a, b) => Number(b.verdict === 'CAUTION') - Number(a.verdict === 'CAUTION'))
   const cautionCount = items.filter((i) => i.verdict === 'CAUTION').length

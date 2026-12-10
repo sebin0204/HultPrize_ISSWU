@@ -18,7 +18,7 @@ export const mockInspection: InspectionResult = {
       { code: null, label: '면', percent: 10 },
     ],
   },
-  summary: { basis: 'PROFILE', safeCount: 4, cautionCount: 2, reviewCount: 100 },
+  summary: { basis: 'PROFILE', safeCount: 4, cautionCount: 3, reviewCount: 100 },
   items: [
     {
       code: 'NECK_TAG',
@@ -26,6 +26,7 @@ export const mockInspection: InspectionResult = {
       verdict: 'CAUTION',
       evidences: [{ source: 'REVIEW', text: '목 뒤 태그가 따가워서 잘랐어요' }],
       note: null,
+      relatedAxis: null,
     },
     {
       code: 'WOOL',
@@ -36,11 +37,21 @@ export const mockInspection: InspectionResult = {
         { source: 'REVIEW', text: '입으면 목이 까슬해요' },
       ],
       note: null,
+      relatedAxis: null,
     },
-    { code: 'WAIST_BAND', label: '허리 고무줄', verdict: 'SAFE', evidences: [], note: NOT_FOUND_STRUCTURE },
-    { code: 'CUFF_TIGHT', label: '소매 조임', verdict: 'SAFE', evidences: [], note: NOT_FOUND_STRUCTURE },
-    { code: 'BACK_PRINT', label: '프린트 뒷면', verdict: 'SAFE', evidences: [], note: NOT_FOUND_STRUCTURE },
-    { code: 'STATIC', label: '정전기 나는 소재', verdict: 'SAFE', evidences: [], note: '리뷰에서 관련 언급을 찾지 못했어요' },
+    // 프로필에 없지만 내 기준 축(까슬거림 4점)에서 탐지돼 더해진 관련 주의 (api.md 1-4 예시)
+    {
+      code: 'ROUGH_TEXTURE',
+      label: '거친 소재',
+      verdict: 'CAUTION',
+      evidences: [{ source: 'REVIEW', text: '원단이 좀 거칠어요' }],
+      note: null,
+      relatedAxis: 'ROUGHNESS',
+    },
+    { code: 'WAIST_BAND', label: '허리 고무줄', verdict: 'SAFE', evidences: [], note: NOT_FOUND_STRUCTURE, relatedAxis: null },
+    { code: 'CUFF_TIGHT', label: '소매 조임', verdict: 'SAFE', evidences: [], note: NOT_FOUND_STRUCTURE, relatedAxis: null },
+    { code: 'BACK_PRINT', label: '프린트 뒷면', verdict: 'SAFE', evidences: [], note: NOT_FOUND_STRUCTURE, relatedAxis: null },
+    { code: 'STATIC', label: '정전기 나는 소재', verdict: 'SAFE', evidences: [], note: '리뷰에서 관련 언급을 찾지 못했어요', relatedAxis: null },
   ],
   axisScores: { ROUGHNESS: 4, PRESSURE: 1, WEIGHT: 2, SEAM: 1, TAG: 3, HEAT: 2 },
   highlightAxes: ['ROUGHNESS', 'PRESSURE', 'TAG', 'HEAT'],
