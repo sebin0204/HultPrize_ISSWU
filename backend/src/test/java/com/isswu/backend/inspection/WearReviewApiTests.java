@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.isswu.backend.ai.AiClient;
 import com.isswu.backend.ai.AnalysisResult;
+import com.isswu.backend.code.AxisCode;
 import com.isswu.backend.code.EvidenceSource;
 import com.isswu.backend.code.TriggerCode;
 import java.nio.charset.StandardCharsets;
@@ -190,6 +191,28 @@ class WearReviewApiTests {
     }
 
     @Test
+    void showsRelatedItemWithoutRaisingItsWeight() throws Exception {
+        UUID guest = UUID.randomUUID();
+        saveProfile(guest, "WOOL");
+        long id = inspect(guest, Map.of(AxisCode.ROUGHNESS, 4), TriggerCode.WOOL, TriggerCode.ROUGH_TEXTURE);
+
+        JsonNode inspection = body(send(guest, get("/api/inspections/" + id)));
+        assertThat(inspection.at("/summary/cautionCount").asInt()).isEqualTo(2);
+        assertThat(inspection.at("/summary/safeCount").asInt()).isZero();
+        assertThat(inspection.at("/items/0/relatedAxis").isNull()).isTrue();
+        assertThat(inspection.at("/items/1/code").asText()).isEqualTo("ROUGH_TEXTURE");
+        assertThat(inspection.at("/items/1/relatedAxis").asText()).isEqualTo("ROUGHNESS");
+        assertThat(inspection.at("/items/1/note").isNull()).isTrue();
+        assertThat(inspection.get("highlightAxes")).isEqualTo(objectMapper.readTree("[\"ROUGHNESS\",\"HEAT\"]"));
+
+        // 나중에 프로필에 넣어도, 그 검사에서 관련 주의였던 항목은 올리지 않음
+        saveProfile(guest, "WOOL", "ROUGH_TEXTURE");
+        review(guest, id, UNCOMFORTABLE).andExpect(status().isCreated());
+        assertThat(weight(guest, "WOOL")).isEqualTo(1.5);
+        assertThat(weight(guest, "ROUGH_TEXTURE")).isEqualTo(1.0);
+    }
+
+    @Test
     void suggestsAtEveryThirdUncomfortableInspection() throws Exception {
         UUID guest = UUID.randomUUID();
         List<Integer> suggestedAt = new ArrayList<>();
@@ -243,10 +266,14 @@ class WearReviewApiTests {
 
     /** 주어진 코드가 탐지된 캡처 검사를 만듦. */
     private long inspect(UUID guest, TriggerCode... codes) throws Exception {
+        return inspect(guest, Map.of(), codes);
+    }
+
+    private long inspect(UUID guest, Map<AxisCode, Integer> axisScores, TriggerCode... codes) throws Exception {
         List<AnalysisResult.Detection> detected = Arrays.stream(codes)
                 .map(code -> new AnalysisResult.Detection(code, EvidenceSource.REVIEW, "근거"))
                 .toList();
-        when(aiClient.analyze(any())).thenReturn(new AnalysisResult("니트", null, List.of(), detected, Map.of()));
+        when(aiClient.analyze(any())).thenReturn(new AnalysisResult("니트", null, List.of(), detected, axisScores));
         return body(mockMvc.perform(multipart("/api/inspections/capture")
                                 .file(IMAGE)
                                 .header("X-Guest-Id", guest.toString()))

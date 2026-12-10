@@ -35,6 +35,7 @@ import com.isswu.backend.crawl.Cm29Fixtures;
 import com.isswu.backend.crawl.PageFetcher;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -118,6 +119,14 @@ class InspectionApiTests {
                 "update profile_triggers set weight = 1.5 where trigger_code = 'NECK_TAG' and user_id = "
                         + "(select id from users where guest_id = ?)",
                 guest.toString());
+        // 1-4 예시의 관련 주의(거친 소재)는 2-2 예시에 없는 리뷰 근거에서 나옴
+        AnalysisResult sample = new MockAiClient().analyze(null);
+        List<AnalysisResult.Detection> detected = new ArrayList<>(sample.detected());
+        detected.add(new AnalysisResult.Detection(TriggerCode.ROUGH_TEXTURE, EvidenceSource.REVIEW, "원단이 좀 거칠어요"));
+        doReturn(new AnalysisResult(
+                        sample.productName(), sample.category(), sample.materials(), detected, sample.axisScores()))
+                .when(aiClient)
+                .analyze(any());
 
         JsonNode created = body(send(guest, postUrl()).andExpect(status().isCreated()));
 

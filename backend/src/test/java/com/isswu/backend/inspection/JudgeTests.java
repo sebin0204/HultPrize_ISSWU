@@ -114,9 +114,91 @@ class JudgeTests {
 
     @Test
     void highlightsRelatedAxesInAxisOrderWithoutDuplicates() {
-        assertThat(Judge.highlightAxes(JudgeBasis.PROFILE, List.of("NECK_TAG", "WOOL", "WAIST_BAND", "ACRYLIC")))
+        assertThat(Judge.highlightAxes(
+                        List.of(TriggerCode.NECK_TAG, TriggerCode.WOOL, TriggerCode.WAIST_BAND, TriggerCode.ACRYLIC)))
                 .containsExactly(AxisCode.ROUGHNESS, AxisCode.PRESSURE, AxisCode.TAG, AxisCode.HEAT);
-        assertThat(Judge.highlightAxes(JudgeBasis.DEFAULT, List.of("TAG"))).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2, 0", "3, 1", "5, 1"})
+    void addsRelatedItemOnlyWhenMyAxisScoresThreeOrMore(int score, int added) {
+        Judge.Result result = Judge.judge(
+                Map.of(TriggerCode.WOOL, 1.0),
+                analysis(Map.of(AxisCode.ROUGHNESS, score), detect(TriggerCode.ROUGH_TEXTURE)));
+
+        assertThat(result.items()).filteredOn(item -> item.relatedAxis() != null).hasSize(added);
+    }
+
+    @Test
+    void doesNotAddRelatedItemForAxisOutsideProfile() {
+        // 울의 관련 축은 까슬거림·열감이라 압박 점수가 높아도 넥라인 조임은 넣지 않음
+        Judge.Result result = Judge.judge(
+                Map.of(TriggerCode.WOOL, 1.0),
+                analysis(Map.of(AxisCode.PRESSURE, 5), detect(TriggerCode.NECK_TIGHT)));
+
+        assertThat(result.items()).extracting(Judge.JudgedItem::code).containsExactly("WOOL");
+    }
+
+    @Test
+    void neverAddsMaterialAsRelatedItem() {
+        Judge.Result result = Judge.judge(
+                Map.of(TriggerCode.WOOL, 1.0),
+                analysis(
+                        Map.of(AxisCode.ROUGHNESS, 5, AxisCode.HEAT, 5),
+                        detect(TriggerCode.ACRYLIC),
+                        detect(TriggerCode.POLYESTER),
+                        detect(TriggerCode.BRUSHED)));
+
+        assertThat(result.items()).extracting(Judge.JudgedItem::code).containsExactly("WOOL");
+    }
+
+    @Test
+    void addsEachRelatedCodeOnceWithAllItsEvidences() {
+        Detection first = new Detection(TriggerCode.ROUGH_TEXTURE, EvidenceSource.REVIEW, "거칠어요");
+        Detection second = new Detection(TriggerCode.ROUGH_TEXTURE, EvidenceSource.REVIEW, "까슬해요");
+
+        Judge.Result result = Judge.judge(
+                Map.of(TriggerCode.WOOL, 1.0),
+                analysis(Map.of(AxisCode.ROUGHNESS, 4, AxisCode.HEAT, 4), first, second));
+
+        assertThat(result.items()).filteredOn(item -> item.relatedAxis() != null).containsExactly(new Judge.JudgedItem(
+                "ROUGH_TEXTURE",
+                Verdict.CAUTION,
+                List.of(
+                        new Evidence(EvidenceSource.REVIEW, "거칠어요"),
+                        new Evidence(EvidenceSource.REVIEW, "까슬해요")),
+                AxisCode.ROUGHNESS));
+    }
+
+    @Test
+    void putsRelatedItemsBetweenProfileCautionAndSafeInCodeOrder() {
+        Judge.Result result = Judge.judge(
+                Map.of(TriggerCode.WOOL, 1.0, TriggerCode.LINEN, 3.0, TriggerCode.PRICKLY_TEXTURE, 2.0),
+                analysis(
+                        Map.of(AxisCode.ROUGHNESS, 4, AxisCode.HEAT, 3),
+                        detect(TriggerCode.WARM_FABRIC),
+                        detect(TriggerCode.ROUGH_TEXTURE),
+                        detect(TriggerCode.BACK_PRINT),
+                        detect(TriggerCode.PRICKLY_TEXTURE),
+                        detect(TriggerCode.WOOL)));
+
+        assertThat(result.items())
+                .extracting(Judge.JudgedItem::code, Judge.JudgedItem::relatedAxis)
+                .containsExactly(
+                        tuple("PRICKLY_TEXTURE", null),
+                        tuple("WOOL", null),
+                        tuple("BACK_PRINT", AxisCode.ROUGHNESS),
+                        tuple("ROUGH_TEXTURE", AxisCode.ROUGHNESS),
+                        tuple("WARM_FABRIC", AxisCode.HEAT),
+                        tuple("LINEN", null));
+    }
+
+    @Test
+    void doesNotAddRelatedItemsWithoutProfile() {
+        Judge.Result result = Judge.judge(
+                Map.of(), analysis(Map.of(AxisCode.ROUGHNESS, 5), detect(TriggerCode.ROUGH_TEXTURE)));
+
+        assertThat(result.items()).hasSize(AxisCode.values().length).allMatch(item -> item.relatedAxis() == null);
     }
 
     private static Detection detect(TriggerCode code) {

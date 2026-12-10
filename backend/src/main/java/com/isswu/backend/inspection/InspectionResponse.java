@@ -35,9 +35,10 @@ public record InspectionResponse(
 
     /**
      * {@code code}는 basis가 PROFILE이면 TriggerCode, DEFAULT이면 AxisCode임. {@code note}는 근거 원문이 아닌 안내 문구라
-     * evidences와 따로 둠.
+     * evidences와 따로 둠. {@code relatedAxis}는 내 기준 축 때문에 추가한 항목의 축이고 그 외에는 null임.
      */
-    public record Item(String code, String label, Verdict verdict, List<Evidence> evidences, String note) {
+    public record Item(
+            String code, String label, Verdict verdict, List<Evidence> evidences, String note, AxisCode relatedAxis) {
     }
 
     public record Evidence(EvidenceSource source, String text) {

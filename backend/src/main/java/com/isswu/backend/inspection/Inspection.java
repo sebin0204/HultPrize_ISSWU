@@ -1,5 +1,6 @@
 package com.isswu.backend.inspection;
 
+import com.isswu.backend.code.AxisCode;
 import com.isswu.backend.code.EvidenceSource;
 import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
@@ -102,8 +103,8 @@ public class Inspection {
         this.createdAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
     }
 
-    void addItem(String code, Verdict verdict, String evidencesJson) {
-        items.add(new InspectionItem(this, code, verdict, evidencesJson, items.size()));
+    void addItem(String code, Verdict verdict, String evidencesJson, AxisCode relatedAxis) {
+        items.add(new InspectionItem(this, code, verdict, evidencesJson, items.size(), relatedAxis));
     }
 
     void markPurchased() {
