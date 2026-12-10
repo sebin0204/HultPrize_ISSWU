@@ -54,7 +54,6 @@ export default function ResultPage() {
       <FabricLibrary materials={product.materials} />
 
       <div className="result-actions">
-        <p className="muted" style={{ textAlign: 'center' }}>검사 결과는 기록에 자동으로 저장돼요.</p>
         {product.url && (
           <a className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }} href={product.url} target="_blank" rel="noopener noreferrer">
             저장 후 링크로 이동

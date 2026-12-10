@@ -69,8 +69,8 @@ export default function LinkInspectPage() {
             <button type="button" className="link-underline" onClick={() => setManual(true)}>직접 입력</button>
           </div>
         )}
+        {/* 지원하지 않는 쇼핑몰은 UNSUPPORTED_SHOP 오류 문구가 캡처 검사로 안내한다 */}
         <ErrorNotice error={error} />
-        <p className="muted" style={{ textAlign: 'center' }}>지원 쇼핑몰: 29CM (그 밖의 쇼핑몰은 캡처로 검사해 주세요)</p>
       </div>
       <div className="bottom-bar">
         <button type="button" className="btn" disabled={!url.trim()} onClick={() => void start((signal) => api.inspectByUrl(url.trim(), signal))}>

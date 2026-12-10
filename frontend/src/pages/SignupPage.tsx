@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import ErrorNotice from '../components/ErrorNotice'
 import { startSession } from '../auth'
+import { isOnboarded } from '../onboarding'
 
 // F-24 회원가입 (docs/api.md 1-8). 가입 요청에 X-Guest-Id가 같이 가서
 // 가입 전에 한 온보딩과 검사 기록이 새 계정으로 옮겨 간다 (api/client.ts).
@@ -58,7 +59,8 @@ export default function SignupPage() {
         회원가입
       </div>
       <form className="page-pad auth-form" onSubmit={submit}>
-        <p className="muted" style={{ margin: 0 }}>지금까지 고른 소재와 검사 기록은 새 계정으로 옮겨져요.</p>
+        {/* 첫 화면에서 바로 가입하면 옮길 것이 없으므로 온보딩을 마친 게스트에게만 보여 준다 */}
+        {isOnboarded() && <p className="muted" style={{ margin: 0 }}>지금까지 고른 소재와 검사 기록은 새 계정으로 옮겨져요.</p>}
         <label>
           닉네임
           <input className="field" type="text" autoComplete="nickname" maxLength={20} placeholder={`${NICKNAME_MIN}~${NICKNAME_MAX}자`} value={nickname} onChange={(e) => setNickname(e.target.value)} />
