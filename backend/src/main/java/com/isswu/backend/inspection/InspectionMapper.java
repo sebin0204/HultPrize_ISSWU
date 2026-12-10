@@ -5,10 +5,12 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.isswu.backend.ai.AnalysisResult;
 import com.isswu.backend.code.AxisCode;
+import com.isswu.backend.code.BodyPart;
 import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.Verdict;
+import com.isswu.backend.code.WearFeedback;
 import com.isswu.backend.crawl.ShopLinks;
 import com.isswu.backend.inspection.InspectionResponse.Evidence;
 import com.isswu.backend.inspection.InspectionResponse.Item;
@@ -61,7 +63,8 @@ class InspectionMapper {
         return inspection;
     }
 
-    InspectionResponse toResponse(Inspection inspection) {
+    /** @param review 이 검사에 남긴 착용 후기. 없으면 null */
+    InspectionResponse toResponse(Inspection inspection, WearReview review) {
         List<Material> materials = read(
                         inspection.getMaterialsJson(), new TypeReference<List<AnalysisResult.Material>>() {
                         })
@@ -92,7 +95,8 @@ class InspectionMapper {
                 read(inspection.getAxisScoresJson(), new TypeReference<EnumMap<AxisCode, Integer>>() {
                 }),
                 highlightAxes(inspection.getBasis(), items),
-                inspection.isPurchased());
+                inspection.isPurchased(),
+                review == null ? null : toReview(review));
     }
 
     InspectionListResponse.Entry toListEntry(Inspection inspection, boolean wearReviewed) {
@@ -108,6 +112,17 @@ class InspectionMapper {
                 inspection.isPurchased(),
                 wearReviewed,
                 inspection.getCreatedAt());
+    }
+
+    private InspectionResponse.Review toReview(WearReview review) {
+        return new InspectionResponse.Review(
+                read(review.getFeedbacksJson(), new TypeReference<List<WearFeedback>>() {
+                }),
+                read(review.getBodyPartsJson(), new TypeReference<List<BodyPart>>() {
+                }),
+                review.getMemo(),
+                review.getRating(),
+                review.getCreatedAt());
     }
 
     /** 프로필 항목의 축만 모음. 관련 주의로 추가한 항목은 빼고, DEFAULT이면 빈 목록. */

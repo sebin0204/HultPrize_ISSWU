@@ -50,4 +50,24 @@ public class WearReview {
         this.memo = memo;
         this.rating = rating;
     }
+
+    String getFeedbacksJson() {
+        return feedbacksJson;
+    }
+
+    String getBodyPartsJson() {
+        return bodyPartsJson;
+    }
+
+    String getMemo() {
+        return memo;
+    }
+
+    Integer getRating() {
+        return rating;
+    }
+
+    LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 }

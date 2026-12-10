@@ -71,7 +71,8 @@ public class InspectionService {
 
     @Transactional(readOnly = true)
     public InspectionResponse get(User user, long id) {
-        return mapper.toResponse(findOwn(user, id));
+        Inspection inspection = findOwn(user, id);
+        return mapper.toResponse(inspection, wearReviewRepository.findByInspectionId(id).orElse(null));
     }
 
     /** 내 검사 기록 (F-15). */
@@ -108,6 +109,6 @@ public class InspectionService {
         Judge.Result judged = Judge.judge(profileService.getWeights(user), analysis);
         Inspection saved = inspectionRepository.save(
                 mapper.toEntity(user, source, productName, url, imageUrl, reviewCount, analysis, judged));
-        return mapper.toResponse(saved);
+        return mapper.toResponse(saved, null); // 방금 만든 검사에는 후기가 없음
     }
 }
