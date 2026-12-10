@@ -1,5 +1,6 @@
 package com.isswu.backend.inspection;
 
+import com.isswu.backend.code.AxisCode;
 import com.isswu.backend.code.EvidenceSource;
 import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
@@ -50,6 +51,13 @@ final class InspectionConverters {
     static class ItemVerdict extends EnumName<Verdict> {
         ItemVerdict() {
             super(Verdict.class);
+        }
+    }
+
+    @Converter
+    static class RelatedAxis extends EnumName<AxisCode> {
+        RelatedAxis() {
+            super(AxisCode.class);
         }
     }
 

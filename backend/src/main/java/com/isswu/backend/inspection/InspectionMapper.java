@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.isswu.backend.ai.AnalysisResult;
 import com.isswu.backend.code.AxisCode;
 import com.isswu.backend.code.InspectionSource;
+import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.Verdict;
 import com.isswu.backend.crawl.ShopLinks;
@@ -53,7 +54,8 @@ class InspectionMapper {
                 write(analysis.materials()),
                 write(axisScores),
                 judged.basis());
-        judged.items().forEach(item -> inspection.addItem(item.code(), item.verdict(), write(item.evidences())));
+        judged.items().forEach(item ->
+                inspection.addItem(item.code(), item.verdict(), write(item.evidences()), item.relatedAxis()));
         analysis.detected().forEach(detection ->
                 inspection.addDetection(detection.code(), detection.source(), detection.evidence()));
         return inspection;
@@ -89,7 +91,7 @@ class InspectionMapper {
                 items,
                 read(inspection.getAxisScoresJson(), new TypeReference<EnumMap<AxisCode, Integer>>() {
                 }),
-                Judge.highlightAxes(inspection.getBasis(), items.stream().map(Item::code).toList()),
+                highlightAxes(inspection.getBasis(), items),
                 inspection.isPurchased());
     }
 
@@ -108,6 +110,17 @@ class InspectionMapper {
                 inspection.getCreatedAt());
     }
 
+    /** 프로필 항목의 축만 모음. 관련 주의로 추가한 항목은 빼고, DEFAULT이면 빈 목록. */
+    private List<AxisCode> highlightAxes(JudgeBasis basis, List<Item> items) {
+        if (basis == JudgeBasis.DEFAULT) {
+            return List.of();
+        }
+        return Judge.highlightAxes(items.stream()
+                .filter(item -> item.relatedAxis() == null)
+                .map(item -> TriggerCode.valueOf(item.code()))
+                .toList());
+    }
+
     private Item toItem(Inspection inspection, InspectionItem item, boolean hasMaterials) {
         String label = switch (inspection.getBasis()) {
             case PROFILE -> TriggerCode.valueOf(item.getCode()).label();
@@ -117,7 +130,7 @@ class InspectionMapper {
         });
         String note = SafeNotes.of(
                 inspection.getBasis(), inspection.getSource(), item.getVerdict(), item.getCode(), hasMaterials);
-        return new Item(item.getCode(), label, item.getVerdict(), evidences, note);
+        return new Item(item.getCode(), label, item.getVerdict(), evidences, note, item.getRelatedAxis());
     }
 
     private String write(Object value) {

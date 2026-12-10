@@ -73,12 +73,12 @@ public class WearReviewService {
         return new WearReviewResponse(suggestions(user, inspection));
     }
 
-    /** DEFAULT 검사의 항목은 축 코드라서 올릴 프로필 항목이 없음. */
+    /** 프로필 항목만 올림(관련 주의 제외). DEFAULT 검사의 항목은 축 코드라서 올릴 항목이 없음. */
     private static Set<TriggerCode> cautionCodes(Inspection inspection) {
         Set<TriggerCode> codes = EnumSet.noneOf(TriggerCode.class);
         if (inspection.getBasis() == JudgeBasis.PROFILE) {
             inspection.getItems().stream()
-                    .filter(item -> item.getVerdict() == Verdict.CAUTION)
+                    .filter(item -> item.getVerdict() == Verdict.CAUTION && item.getRelatedAxis() == null)
                     .forEach(item -> codes.add(TriggerCode.valueOf(item.getCode())));
         }
         return codes;

@@ -28,8 +28,9 @@
 3. 프로필이 비어 있으면 (`basis = DEFAULT`)
    - 6개 축마다: `axisScores` 값이 3 이상이면 `CAUTION`, 아니면 `SAFE`
    - 근거는 그 축과 관련된 `detected` 항목의 근거를 넣음 (관련 축은 `codes.md` 참고)
-4. `items` 정렬: `CAUTION` 먼저, 그 안에서는 weight 큰 순 → 같으면 `codes.md` 순서
-5. `highlightAxes`: 프로필 항목들의 관련 축을 중복 없이 모음
+4. `items` 정렬: 프로필 `CAUTION`(weight 큰 순 → 같으면 `codes.md` 순서) → 관련 `CAUTION`(`codes.md` 순서) → `SAFE`
+5. `highlightAxes`: 프로필 항목들의 관련 축을 중복 없이 모음 (관련 주의 항목의 축은 넣지 않음)
+6. 내 기준 축 관련 주의 (`PROFILE`일 때만): `highlightAxes` 중 점수가 3 이상인 축에 연결된 `STRUCTURE`·`SENSATION` 코드가 탐지됐고 프로필에 없으면 `CAUTION`으로 추가함. `MATERIAL`은 제외. `relatedAxis`에 관련 축을 담고, 착용 후기 weight는 올리지 않음
 
 ## weight 규칙 (F-11, F-18, F-19)
 - 프로필 항목 기본 weight = 1.0 (사용자에게 노출하지 않음)
@@ -42,7 +43,7 @@
 | `users` | id, guest_id(UUID, unique), nickname, email(unique), password_hash, custom_note, daily_impact, created_at (계정 정보는 게스트면 null) |
 | `profile_triggers` | id, user_id, trigger_code, weight(default 1.0) |
 | `inspections` | id, user_id, source, product_name, product_url, image_url, materials_json, axis_scores_json, basis, purchased, created_at |
-| `inspection_items` | id, inspection_id, code, verdict, evidences_json, sort_order |
+| `inspection_items` | id, inspection_id, code, verdict, evidences_json, sort_order, related_axis |
 | `wear_reviews` | id, inspection_id(unique), feedbacks, body_parts, memo, rating, created_at |
 | `analysis_cache` | id, product_url(unique), analysis_json, created_at |
 

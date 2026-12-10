@@ -85,7 +85,12 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 
 ### 데모 프로필 (확정)
 - A안: `WOOL`, `PRICKLY_TEXTURE`, `NECK_TIGHT`
-- `ai-4`, `ai-6` 분석에서 같은 결과: 3355094, 3445861은 전부 안심. 2245061은 셋 다 주의. 2803591, 2752452는 `WOOL`, `PRICKLY_TEXTURE` 주의
+- `ai-6` 분석, 관련 주의 규칙(api.md 1-4) 적용 결과 (안심/주의)
+  - 2245061: 0/5 (셋 + `ROUGH_TEXTURE`, `WARM_FABRIC`)
+  - 3355094: 3/1 (`ROUGH_TEXTURE`)
+  - 3445861: 3/0
+  - 2803591: 1/3 (`WOOL`, `PRICKLY_TEXTURE`, `ROUGH_TEXTURE`)
+  - 2752452: 1/4 (`WOOL`, `PRICKLY_TEXTURE`, `ROUGH_TEXTURE`, `WARM_FABRIC`)
 
 ### 분석 캐시와 대기 시간
 - AI 대기 시간은 60초를 유지함 (`ai-4`에서 가장 오래 걸린 상품 20.4초)
