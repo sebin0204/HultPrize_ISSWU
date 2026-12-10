@@ -103,6 +103,11 @@ cd ai
 python eval/run_eval.py              # 전체
 python eval/run_eval.py --show-errors
 ```
+프롬프트나 탐지 규칙을 고친 뒤에는 지금까지 문제가 됐던 문장을 모은 회귀 정답셋이 **전부** 맞는지 확인함
+(틀리면 종료 코드 1). 새로 고친 문장은 `eval/data/regression.json`에 정답과 함께 추가함.
+```
+python eval/run_eval.py --data eval/data/regression.json --show-errors --strict
+```
 캡처 이미지가 실제로 읽히는지 직접 보려면:
 ```
 python eval/try_capture.py 캡처1.png 캡처2.jpg

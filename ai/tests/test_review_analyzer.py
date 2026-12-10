@@ -60,6 +60,23 @@ class PromptTests(unittest.TestCase):
         self.assertIn("9온스 고중량 코튼 특유의 묵직하면서도", prompt)
         self.assertIn("사아알짝 까끌한데 신경 쓰일 정도는 아니에요", prompt)
 
+    def test_prompt_limits_thick_and_warm(self):
+        """두께는 두껍다는 말, 열감은 덥거나 땀 차는 불편이 있을 때만 (실제 탐지는 eval/data/regression.json으로 확인)."""
+        prompt = review_analyzer.load_system_prompt()
+        for phrase in ("적당한 두께감", "두께감이 딱 좋습니다", "따뜻하고 색감이 좋아요", "정말 따뜻할 거 같아요", "도톰해요"):
+            self.assertIn(phrase, prompt)
+
+    def test_regression_dataset_is_valid(self):
+        """회귀 정답셋이 run_eval.py 형식과 codes.md 코드만 쓰는지 확인함 (LLM은 부르지 않음)."""
+        sys.path.insert(0, str(Path(review_analyzer.__file__).parent / "eval"))
+        import run_eval
+
+        path = Path(review_analyzer.__file__).parent / "eval" / "data" / "regression.json"
+        dataset = run_eval.EvalDataset.model_validate(json.loads(path.read_text(encoding="utf-8")))
+        self.assertTrue(dataset.items)
+        self.assertFalse(any(item.synthetic for item in dataset.items))
+        self.assertEqual(len({item.id for item in dataset.items}), len(dataset.items))
+
     def test_prompt_maps_possibility_warnings(self):
         prompt = review_analyzer.load_system_prompt()
         self.assertIn("조금 따가울 수도 있어요", prompt)

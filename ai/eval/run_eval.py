@@ -3,6 +3,7 @@
 실행 (ai 폴더에서):
     python eval/run_eval.py                       # 기본: eval/data/reviews_sample.json
     python eval/run_eval.py --data eval/data/my_labels.json --show-errors
+    python eval/run_eval.py --data eval/data/regression.json --show-errors --strict   # 회귀 정답셋, 전부 맞아야 함
 
 데이터 형식 (JSON):
     {
@@ -73,6 +74,9 @@ async def main() -> int:
     parser = argparse.ArgumentParser(description="F-07 리뷰 분석 정확도 확인")
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--show-errors", action="store_true", help="틀린 항목 출력")
+    parser.add_argument(
+        "--strict", action="store_true", help="하나라도 틀리거나 분석에 실패하면 종료 코드 1 (회귀 정답셋 확인용)"
+    )
     args = parser.parse_args()
 
     dataset = EvalDataset.model_validate(json.loads(args.data.read_text(encoding="utf-8")))
@@ -126,6 +130,9 @@ async def main() -> int:
         print("\n코드별  TP  FP  FN")
         for c in codes:
             print(f"{c:<14}{per_code[(c, 'tp')]:>4}{per_code[(c, 'fp')]:>4}{per_code[(c, 'fn')]:>4}")
+    if args.strict and (exact < len(real) or failed):
+        print(f"\n[strict] {len(real) - exact}건이 정답과 다름", file=sys.stderr)
+        return 1
     return 0
 
 
