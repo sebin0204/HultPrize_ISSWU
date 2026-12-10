@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import type { TriggerCode } from '../api/types'
-import { MATERIALS, STRUCTURES, type TriggerInfo } from '../constants/codes'
+import type { Profile, TriggerCode } from '../api/types'
+import { DISCOMFORT_GROUPS, MATERIALS, TRIGGERS, type TriggerInfo } from '../constants/codes'
 import ErrorNotice from './ErrorNotice'
 
 // 온보딩(F-01~F-03)과 마이페이지(F-04)가 함께 쓰는 프로필 체크 화면.
-// 한 화면에 '싫은 소재'(카드, 촉감 한 줄 포함) / '싫은 구조·부위'(칩) 두 섹션, 다중 선택.
+// 한 화면에 '싫은 소재'(카드, 촉감 한 줄 포함)와 온보딩 '불편한 부분' 4개 묶음(칩), 다중 선택.
+// 프로필 PUT은 전체 교체라, GET으로 받은 값(나만의 기준, 일상 영향)은 그대로 두고 triggers만 바꿔서 보낸다 (api.md 1-1).
 interface Props {
   submitLabel: string
   allowSkip?: boolean
@@ -59,13 +60,17 @@ function Section({ title, items, selected, onToggle, asCards }: {
 
 export default function ProfileEditor({ submitLabel, allowSkip, onDone }: Props) {
   const [selected, setSelected] = useState<Set<TriggerCode>>(new Set())
+  const [loaded, setLoaded] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
   useEffect(() => {
     api.getProfile()
-      .then((p) => setSelected(new Set(p.triggers)))
+      .then((p) => {
+        setLoaded(p)
+        setSelected(new Set(p.triggers))
+      })
       .catch(setError)
       .finally(() => setLoading(false))
   }, [])
@@ -82,7 +87,7 @@ export default function ProfileEditor({ submitLabel, allowSkip, onDone }: Props)
     setSaving(true)
     setError(null)
     try {
-      await api.saveProfile({ triggers })
+      await api.saveProfile({ customNote: null, dailyImpact: null, ...loaded, triggers })
       onDone()
     } catch (e) {
       setError(e)
@@ -96,7 +101,16 @@ export default function ProfileEditor({ submitLabel, allowSkip, onDone }: Props)
   return (
     <div>
       <Section title="싫은 소재" items={MATERIALS} selected={selected} onToggle={toggle} asCards />
-      <Section title="싫은 구조·부위" items={STRUCTURES} selected={selected} onToggle={toggle} asCards={false} />
+      {DISCOMFORT_GROUPS.map((group) => (
+        <Section
+          key={group.title}
+          title={group.title}
+          items={group.codes.map((code) => TRIGGERS.find((t) => t.code === code)).filter((t): t is TriggerInfo => !!t)}
+          selected={selected}
+          onToggle={toggle}
+          asCards={false}
+        />
+      ))}
       <ErrorNotice error={error} />
       <div className="row">
         {/* 건너뛰기 = 빈 프로필로 저장 (api.md 1-1) */}

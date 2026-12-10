@@ -1,13 +1,13 @@
 // 코드 → 한글 라벨·촉감 설명은 이 파일 한 곳에서만 관리한다 (frontend/AGENTS.md).
 // 라벨은 docs/codes.md 기준.
 import type {
-  AxisCode, BodyPart, ErrorCode, MaterialCode, StructureCode, TriggerCode, Verdict, WearFeedback,
+  AxisCode, BodyPart, ErrorCode, MaterialCode, SensationCode, StructureCode, TriggerCode, Verdict, WearFeedback,
 } from '../api/types'
 
 export interface TriggerInfo {
   code: TriggerCode
   label: string
-  type: 'MATERIAL' | 'STRUCTURE'
+  type: 'MATERIAL' | 'STRUCTURE' | 'SENSATION'
   touch: string
 }
 
@@ -24,26 +24,38 @@ export const MATERIALS: TriggerInfo[] = [
   { code: 'NYLON', label: '나일론', type: 'MATERIAL', touch: '사각거림' },
 ]
 
+// 라벨은 docs/codes.md 1-2, 1-3 표 기준
 export const STRUCTURES: TriggerInfo[] = [
-  { code: 'NECK_TAG', label: '목 뒤 태그', type: 'STRUCTURE', touch: '목 뒤가 까슬해서 태그를 자르는 경우가 많아요' },
-  { code: 'THICK_SEAM', label: '두꺼운 솔기', type: 'STRUCTURE', touch: '안쪽 박음질이 거슬린다는 후기가 있어요' },
+  { code: 'NECK_TAG', label: '제품 태그', type: 'STRUCTURE', touch: '목 뒤가 까슬해서 태그를 자르는 경우가 많아요' },
+  { code: 'THICK_SEAM', label: '봉제선', type: 'STRUCTURE', touch: '안쪽 박음질이 거슬린다는 후기가 있어요' },
   { code: 'WAIST_BAND', label: '허리 고무줄', type: 'STRUCTURE', touch: '허리가 조이고 자국이 남는다는 후기가 있어요' },
   { code: 'CUFF_TIGHT', label: '소매 조임', type: 'STRUCTURE', touch: '손목이 조인다는 후기가 있어요' },
+  { code: 'NECK_TIGHT', label: '넥라인 조임', type: 'STRUCTURE', touch: '목 부분이 답답하다는 후기가 있어요' },
   { code: 'BACK_PRINT', label: '프린트 뒷면', type: 'STRUCTURE', touch: '프린트 안쪽이 뻣뻣하다는 후기가 있어요' },
-  { code: 'EMBELLISHMENT', label: '큐빅·장식', type: 'STRUCTURE', touch: '장식이 긁힌다는 후기가 있어요' },
-  { code: 'HEAVY_FABRIC', label: '무겁고 두꺼운 옷', type: 'STRUCTURE', touch: '무겁고 두껍다는 후기가 있어요' },
+  { code: 'EMBELLISHMENT', label: '큐빅·단추', type: 'STRUCTURE', touch: '장식이 긁힌다는 후기가 있어요' },
+  { code: 'PATCH_TRIM', label: '자수·와펜·레이스', type: 'STRUCTURE', touch: '자수·와펜·레이스가 배기거나 따갑다는 후기가 있어요' },
+  { code: 'HEAVY_FABRIC', label: '무거운 옷', type: 'STRUCTURE', touch: '무겁다는 후기가 있어요' },
+  { code: 'THICK_FABRIC', label: '두꺼운 옷', type: 'STRUCTURE', touch: '두껍다는 후기가 있어요' },
 ]
 
-// 온보딩 '불편한 부분' 화면의 묶음. 와이어프레임의 칩 중 현재 코드에 대응되는 것만 넣었다.
-// 와이어프레임에는 있지만 코드가 없는 칩(거친·따가운·마찰력 있는·정전기 나는·뻣뻣한 소재, 열감, 짧은 옷,
-// 넥라인 조임)은 코드 추가가 정해진 뒤에 넣는다.
-export const DISCOMFORT_GROUPS: { title: string; codes: StructureCode[] }[] = [
-  { title: '장식/부자재 촉감', codes: ['NECK_TAG', 'THICK_SEAM', 'BACK_PRINT', 'EMBELLISHMENT'] },
-  { title: '무게/두께/길이', codes: ['HEAVY_FABRIC'] },
-  { title: '압박감', codes: ['WAIST_BAND', 'CUFF_TIGHT'] },
+export const SENSATIONS: TriggerInfo[] = [
+  { code: 'ROUGH_TEXTURE', label: '거친 소재', type: 'SENSATION', touch: '거칠고 까슬까슬하다는 후기가 있어요' },
+  { code: 'PRICKLY_TEXTURE', label: '따가운 소재', type: 'SENSATION', touch: '따갑고 콕콕 찌른다는 후기가 있어요' },
+  { code: 'CHAFING', label: '쓸림', type: 'SENSATION', touch: '살에 쓸린다는 후기가 있어요' },
+  { code: 'STATIC', label: '정전기 나는 소재', type: 'SENSATION', touch: '정전기가 심하다는 후기가 있어요' },
+  { code: 'STIFF', label: '뻣뻣한 소재', type: 'SENSATION', touch: '뻣뻣하고 빳빳하다는 후기가 있어요' },
+  { code: 'WARM_FABRIC', label: '열감', type: 'SENSATION', touch: '덥고 땀이 찬다는 후기가 있어요' },
 ]
 
-export const TRIGGERS: TriggerInfo[] = [...MATERIALS, ...STRUCTURES]
+// 온보딩 '불편한 부분' 화면의 묶음 (디자인팀 합의, 칩 16개). 마이페이지 프로필 수정도 같은 묶음을 쓴다
+export const DISCOMFORT_GROUPS: { title: string; codes: TriggerCode[] }[] = [
+  { title: '소재 촉감', codes: ['ROUGH_TEXTURE', 'PRICKLY_TEXTURE', 'CHAFING', 'STATIC', 'STIFF'] },
+  { title: '장식/부자재', codes: ['NECK_TAG', 'PATCH_TRIM', 'EMBELLISHMENT', 'BACK_PRINT', 'THICK_SEAM'] },
+  { title: '무게/두께/열감', codes: ['HEAVY_FABRIC', 'THICK_FABRIC', 'WARM_FABRIC'] },
+  { title: '압박감', codes: ['NECK_TIGHT', 'CUFF_TIGHT', 'WAIST_BAND'] },
+]
+
+export const TRIGGERS: TriggerInfo[] = [...MATERIALS, ...STRUCTURES, ...SENSATIONS]
 
 export const AXIS_LABEL: Record<AxisCode, string> = {
   ROUGHNESS: '까슬거림',
@@ -85,4 +97,4 @@ export function triggerLabel(code: string): string {
   return TRIGGERS.find((t) => t.code === code)?.label ?? code
 }
 
-export type { MaterialCode, StructureCode }
+export type { MaterialCode, SensationCode, StructureCode }
