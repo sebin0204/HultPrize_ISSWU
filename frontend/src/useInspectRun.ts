@@ -4,7 +4,7 @@ import type { InspectionResult } from './api/types'
 
 export type RunPhase = 'input' | 'checking' | 'done'
 
-// 단계 문구(상품 정보 읽기 → 후기 찾기 → 프로필 비교)를 넘기는 시점. 서버가 단계를 알려 주지 않아
+// 단계 문구(상품 정보 확인 → 리뷰 분석 → 프로필 비교)를 넘기는 시점. 서버가 단계를 알려 주지 않아
 // 시간으로만 넘기는 연출이다. 실제 소요 시간은 2.5~54초로 다르다 (docs/api.md AI 한도 참고).
 const STEP_AT_MS = [2500, 8000]
 // 완료 화면을 잠깐 보여 준 뒤 결과로 이동

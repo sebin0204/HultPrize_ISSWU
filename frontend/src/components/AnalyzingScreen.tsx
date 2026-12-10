@@ -3,7 +3,6 @@ import { ShirtIcon } from './icons'
 
 interface Props {
   title: string
-  note?: string
   labels?: string[]
   steps: string[]
   activeStep: number
@@ -13,7 +12,7 @@ interface Props {
 }
 
 // 검사 요청 중 화면(와이어프레임 '상품 링크로 자세히보기 2·3'). 옷걸이 3칸은 입력 → 확인 중 → 완료를 뜻한다.
-export default function AnalyzingScreen({ title, note, labels, steps, activeStep, done, doneTitle, onCancel }: Props) {
+export default function AnalyzingScreen({ title, labels, steps, activeStep, done, doneTitle, onCancel }: Props) {
   return (
     <div className={`analyzing${done ? ' done' : ''}`} role="status" aria-live="polite">
       <div className="topbar" />
@@ -24,7 +23,6 @@ export default function AnalyzingScreen({ title, note, labels, steps, activeStep
         ) : (
           <>
             <h1>{title}</h1>
-            {note && <p>{note}</p>}
             <ul className="progress-list">
               {steps.map((text, i) => (
                 <li key={text} className={i < activeStep ? 'done' : i === activeStep ? 'on' : ''}>

@@ -206,3 +206,15 @@ input.field { color: var(--gray-900); }
 .gauge-cells i.on.warn { background: var(--red); }
 .result-actions { margin-top: 28px; display: grid; gap: 8px; }
 .card .badge { margin-right: 8px; }
+
+/* 후기 작성: 상품 요약, 별점, 필수 표시, 프로필 제안 팝업 */
+.rv-head { display: flex; gap: 12px; align-items: flex-start; }
+.rv-head b { font-size: 16px; font-weight: 600; }
+.stars { display: flex; justify-content: center; gap: 6px; margin: 20px 0 4px; }
+.stars button { border: 0; background: none; font-size: 34px; line-height: 1; color: var(--gray-200); padding: 0 2px; }
+.stars button.on { color: var(--blue); }
+.req { font-style: normal; font-size: 12px; font-weight: 500; color: var(--orange); margin-left: 6px; }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.sheet { width: 100%; max-width: 390px; background: #fff; border-radius: 16px 16px 0 0; padding: 24px 20px 28px; }
+.suggest-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; }
+.suggest-list li { display: grid; gap: 6px; justify-items: start; }

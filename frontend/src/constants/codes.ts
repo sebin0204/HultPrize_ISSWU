@@ -79,9 +79,14 @@ export const WEAR_FEEDBACK_LABEL: Record<WearFeedback, string> = {
 }
 
 export const BODY_PART_LABEL: Record<BodyPart, string> = {
-  NECK: '목', SHOULDER: '어깨', CHEST: '가슴·배', BACK: '등',
-  ARM: '팔·소매', WAIST: '허리', LEG: '다리', OTHER: '기타',
+  NECK: '넥 라인', SHOULDER: '어깨', CHEST: '가슴·배', BACK: '등',
+  ARM: '팔·소매', WAIST: '허리 라인', LEG: '다리', OTHER: '기타',
 }
+
+// 후기 화면에 보여 줄 순서. OTHER는 코드만 있고 화면에는 두지 않는다
+export const BODY_PART_ORDER: BodyPart[] = ['NECK', 'SHOULDER', 'CHEST', 'BACK', 'ARM', 'WAIST', 'LEG']
+
+export const WEAR_FEEDBACK_ORDER: WearFeedback[] = ['COMFORTABLE', 'TICKLISH', 'PRICKLY', 'TIGHT']
 
 // 서버가 message를 주지만, 네트워크 오류처럼 서버 응답이 없을 때 쓸 기본 문구
 export const ERROR_FALLBACK: Record<ErrorCode | 'NETWORK', string> = {

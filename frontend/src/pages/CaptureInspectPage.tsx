@@ -10,14 +10,14 @@ import { useInspectRun } from '../useInspectRun'
 const MAX_IMAGES = 5
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
-const STEPS = ['캡쳐 사진 읽기', '소재·후기 글 찾는중', '내 프로필과 비교']
+const STEPS = ['사진 읽는 중', '리뷰 분석 중', '내 프로필과 비교 중']
 
 // F-05 캡쳐 사진으로 자세히보기. 이 화면의 와이어프레임은 아직 없어 링크 화면과 같은 틀로 만들었다.
+// 상품명 입력칸은 두지 않는다. 이름을 못 읽으면 BE가 소재 + 옷 종류로 만든다 (api.md 1-3, 1-4).
 export default function CaptureInspectPage() {
   const navigate = useNavigate()
   const { phase, activeStep, error, start, cancel } = useInspectRun()
   const [files, setFiles] = useState<File[]>([])
-  const [productName, setProductName] = useState('')
   const [fileError, setFileError] = useState('')
 
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files])
@@ -63,14 +63,6 @@ export default function CaptureInspectPage() {
           <div className="thumbs">{previews.map((src) => <img key={src} src={src} alt="" />)}</div>
         )}
         {fileError && <p className="error">{fileError}</p>}
-        <input
-          className="field"
-          type="text"
-          style={{ marginTop: 16 }}
-          placeholder="상품명 (선택)"
-          value={productName}
-          onChange={(e) => setProductName(e.target.value)}
-        />
         <ErrorNotice error={error} />
       </div>
       <div className="bottom-bar">
@@ -78,7 +70,7 @@ export default function CaptureInspectPage() {
           type="button"
           className="btn"
           disabled={files.length === 0}
-          onClick={() => void start((signal) => api.inspectByCapture(files, productName.trim() || undefined, signal))}
+          onClick={() => void start((signal) => api.inspectByCapture(files, undefined, signal))}
         >
           상품 정보 확인하기
         </button>
