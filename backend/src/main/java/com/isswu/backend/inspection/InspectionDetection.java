@@ -47,4 +47,8 @@ public class InspectionDetection {
         this.source = source;
         this.evidence = evidence;
     }
+
+    TriggerCode getCode() {
+        return code;
+    }
 }

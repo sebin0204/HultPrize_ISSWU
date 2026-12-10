@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -37,6 +38,20 @@ public class ProfileService {
     public Map<TriggerCode, Double> getWeights(User user) {
         return profileTriggerRepository.findByUserId(user.getId()).stream()
                 .collect(Collectors.toMap(ProfileTrigger::getTriggerCode, ProfileTrigger::getWeight));
+    }
+
+    /** 같은 사용자의 프로필을 바꾸는 작업이 차례로 실행되게 트랜잭션이 끝날 때까지 잠금. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lock(User user) {
+        userRepository.findForUpdate(user.getId()).orElseThrow();
+    }
+
+    /** 프로필에 있는 항목만 weight를 올림. */
+    @Transactional
+    public void increaseWeights(User user, Set<TriggerCode> codes, double amount) {
+        profileTriggerRepository.findByUserId(user.getId()).stream()
+                .filter(trigger -> codes.contains(trigger.getTriggerCode()))
+                .forEach(trigger -> trigger.increaseWeight(amount));
     }
 
     /** 전체 교체. 계속 남는 항목은 weight를 유지하고, 빠진 항목은 삭제함. */

@@ -45,6 +45,10 @@ public class ProfileTrigger {
         this.weight = DEFAULT_WEIGHT;
     }
 
+    void increaseWeight(double amount) {
+        weight += amount;
+    }
+
     public TriggerCode getTriggerCode() {
         return triggerCode;
     }

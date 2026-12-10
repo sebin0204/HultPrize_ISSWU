@@ -161,4 +161,8 @@ public class Inspection {
     List<InspectionItem> getItems() {
         return items;
     }
+
+    List<InspectionDetection> getDetections() {
+        return detections;
+    }
 }
