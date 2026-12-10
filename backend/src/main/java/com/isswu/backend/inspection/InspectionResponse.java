@@ -2,11 +2,13 @@ package com.isswu.backend.inspection;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.isswu.backend.code.AxisCode;
+import com.isswu.backend.code.BodyPart;
 import com.isswu.backend.code.EvidenceSource;
 import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.Verdict;
+import com.isswu.backend.code.WearFeedback;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +23,8 @@ public record InspectionResponse(
         List<Item> items,
         Map<AxisCode, Integer> axisScores,
         List<AxisCode> highlightAxes,
-        boolean purchased) {
+        boolean purchased,
+        Review wearReview) {
 
     public record Product(String name, String url, String imageUrl, String shopName, List<Material> materials) {
     }
@@ -39,6 +42,15 @@ public record InspectionResponse(
      */
     public record Item(
             String code, String label, Verdict verdict, List<Evidence> evidences, String note, AxisCode relatedAxis) {
+    }
+
+    /** 이 검사에 남긴 착용 후기 (F-17). */
+    public record Review(
+            List<WearFeedback> feedbacks,
+            List<BodyPart> bodyParts,
+            String memo,
+            Integer rating,
+            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt) {
     }
 
     public record Evidence(EvidenceSource source, String text) {

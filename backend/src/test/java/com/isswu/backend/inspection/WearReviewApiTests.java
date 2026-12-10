@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.isswu.backend.ai.AiClient;
 import com.isswu.backend.ai.AnalysisResult;
 import com.isswu.backend.code.AxisCode;
@@ -188,6 +189,45 @@ class WearReviewApiTests {
         assertThat(weight(guest, "WOOL")).isEqualTo(1.5);
         assertThat(weight(guest, "NECK_TAG")).isEqualTo(1.5);
         assertThat(weight(guest, "LINEN")).isEqualTo(1.0);
+    }
+
+    @Test
+    void returnsNullWearReviewUntilReviewed() throws Exception {
+        UUID guest = UUID.randomUUID();
+        long id = inspect(guest, TriggerCode.WOOL);
+
+        JsonNode inspection = body(send(guest, get("/api/inspections/" + id)));
+
+        assertThat(inspection.has("wearReview")).isTrue();
+        assertThat(inspection.get("wearReview").isNull()).isTrue();
+    }
+
+    @Test
+    void returnsWearReviewAsSent() throws Exception {
+        UUID guest = UUID.randomUUID();
+        long id = inspect(guest, TriggerCode.WOOL);
+        String sent = "{\"feedbacks\":[\"PRICKLY\",\"TICKLISH\"],\"bodyParts\":[\"NECK\",\"ARM\"],"
+                + "\"memo\":\"목 뒤가 따갑다고 함\",\"rating\":2}";
+        review(guest, id, sent).andExpect(status().isCreated());
+
+        ObjectNode returned = (ObjectNode) body(send(guest, get("/api/inspections/" + id))).get("wearReview");
+
+        assertThat(returned.remove("createdAt").asText())
+                .matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}");
+        assertThat(returned).isEqualTo(objectMapper.readTree(sent));
+    }
+
+    @Test
+    void fillsOmittedWearReviewFields() throws Exception {
+        UUID guest = UUID.randomUUID();
+        long id = inspect(guest, TriggerCode.WOOL);
+        review(guest, id, COMFORTABLE).andExpect(status().isCreated());
+
+        JsonNode returned = body(send(guest, get("/api/inspections/" + id))).get("wearReview");
+
+        assertThat(returned.get("bodyParts")).isEqualTo(objectMapper.createArrayNode());
+        assertThat(returned.get("memo").isNull()).isTrue();
+        assertThat(returned.get("rating").isNull()).isTrue();
     }
 
     @Test

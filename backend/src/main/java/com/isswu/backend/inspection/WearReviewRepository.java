@@ -3,6 +3,7 @@ package com.isswu.backend.inspection;
 import com.isswu.backend.code.TriggerCode;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 public interface WearReviewRepository extends JpaRepository<WearReview, Long> {
 
     boolean existsByInspectionId(Long inspectionId);
+
+    Optional<WearReview> findByInspectionId(Long inspectionId);
 
     @Query("select r.inspection.id from WearReview r where r.inspection.user.id = :userId")
     Set<Long> findReviewedInspectionIds(Long userId);
