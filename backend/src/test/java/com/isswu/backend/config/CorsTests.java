@@ -24,7 +24,7 @@ class CorsTests {
     private MockMvc mockMvc;
 
     @ParameterizedTest
-    @ValueSource(strings = {"http://localhost:5173", "http://localhost:3000"})
+    @ValueSource(strings = {"http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000"})
     void allowsPreflightFromConfiguredOrigin(String origin) throws Exception {
         mockMvc.perform(options("/api/profile")
                         .header(HttpHeaders.ORIGIN, origin)

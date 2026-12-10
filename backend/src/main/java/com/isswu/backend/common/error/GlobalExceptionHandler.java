@@ -14,7 +14,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApiException(ApiException e) {
-        return ResponseEntity.status(e.code().status()).body(ErrorResponse.of(e.code()));
+        return ResponseEntity.status(e.code().status()).body(new ErrorResponse(e.code(), e.getMessage()));
     }
 
     /** Spring MVC가 던지는 예외도 같은 에러 형식으로 바꿈. 5xx는 대응하는 코드가 없어 기본 동작을 따름. */

@@ -10,8 +10,8 @@
 | 4 | `feat/F-07-inspection-mock` | ✅ 완료 |
 | 5 | `feat/F-08-judge` | ✅ 완료 |
 | 6 | `feat/F-06-link-crawl` | ✅ 완료 |
-| 8 | `feat/F-07-ai-client` | 진행 중 |
-| 7 | `feat/F-05-capture` | 대기 |
+| 8 | `feat/F-07-ai-client` | ✅ 완료 |
+| 7 | `feat/F-05-capture` | 진행 중 |
 | 9 | `feat/F-15-history-purchase` | 대기 |
 | 10 | `feat/F-17-wear-review` | 대기 |
 | 11 | `chore/be-demo-hardening` | 대기 |
@@ -38,13 +38,17 @@ AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detect
 - 시연 상품: 주의 2245061, 안심 3355094, 허리 밴딩 3445861, 예비 2803591 / 캡처 검사용 2752452(소재 텍스트 없음)
 - 위험: Cloudflare 차단 가능성, 리뷰 API는 내부 API라 약관 검토 필요 (자세한 내용은 `AGENTS.md` 결정 사항)
 
-## 8. [F-07] 실제 AI 서비스 연동
+## 8. [F-07] 실제 AI 서비스 연동 — 완료
 `RestClient`로 `AI_BASE_URL`의 `/analyze`, `/health` 호출, timeout 설정, 실패 시 `ANALYSIS_FAILED`, 모르는 코드는 버림. mock을 실제 클라이언트로 교체
 
-- 응답 대기 60초. 머지 후 PR 7 전까지 캡처 검사는 `ANALYSIS_FAILED`이므로 PR 7을 바로 이어서 진행함
+- 응답 대기 60초
 
 ## 7. [F-05] 캡처 검사
 multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출, 이미지는 저장하지 않음
+
+- 장당 8MB, PNG/JPEG/WEBP. 캡처 검사만 AI 응답을 150초까지 기다림
+- [ ] **임시 기준 제거 (AI 수정 반영 후):** AI가 이미지 글자를 못 읽으면 `400 INVALID_INPUT`을 주도록 요청함. 반영되면 `InspectionService.isUnreadable`과 관련 테스트, `AGENTS.md`의 해당 줄을 삭제함. AI의 400을 `INVALID_INPUT`으로 바꾸는 처리는 이미 들어가 있어 유지함
+  - 임시 기준은 `소재: 면 100%`처럼 코드에 없는 소재만 있는 캡처도 막음
 
 ## 9. [F-15] 검사 기록·구매 표시
 `GET /api/inspections`(최신순, `wearReviewed` 포함), `POST /api/inspections/{id}/purchase`(204)
@@ -54,3 +58,5 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 
 ## 11. [chore] 시연 안정화
 시연 상품 캐시 seed, 에러 메시지·CORS 정리, Swagger와 api.md 일치 점검, 전체 흐름 통합 테스트
+
+- 시연 리허설 후에는 `AI_CACHE_VERSION`을 올리지 않음. 다시 분석하면 같은 상품도 결과가 달라질 수 있음
