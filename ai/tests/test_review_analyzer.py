@@ -3,6 +3,8 @@
 실행 (ai 폴더에서): python -m unittest discover -s tests -t . -v
 """
 
+import asyncio
+import json
 import os
 import re
 import sys
@@ -36,6 +38,23 @@ class PromptTests(unittest.TestCase):
     def test_prompt_has_opposite_meaning_rule_for_static(self):
         prompt = review_analyzer.load_system_prompt()
         self.assertIn("정전기 방지", prompt)
+
+    def test_pilling_is_not_a_keyword_of_any_code(self):
+        """보풀은 촉감이 아니라서 허용 코드 표의 예시에 없어야 함 (규칙 문장에는 '매핑하지 않음'으로만 나옴)."""
+        prompt = review_analyzer.load_system_prompt()
+        rows = [line for line in prompt.splitlines() if re.match(r"^\|\s*[A-Z_]+\s*\|", line)]
+        self.assertFalse([row for row in rows if "보풀" in row])
+        self.assertIn("보풀이 생기거나 덜 생긴다는 표현", prompt)
+
+    def test_prompt_excludes_negated_expressions(self):
+        prompt = review_analyzer.load_system_prompt()
+        self.assertIn("너무 두껍지도 않지만", prompt)
+        self.assertIn("거의 생기지 않는 편", prompt)
+
+    def test_prompt_maps_possibility_warnings(self):
+        prompt = review_analyzer.load_system_prompt()
+        self.assertIn("조금 따가울 수도 있어요", prompt)
+        self.assertIn("걱정했는데 괜찮아요", prompt)  # 이쪽은 계속 제외
 
 
 class ParseLlmOutputTests(unittest.TestCase):
@@ -126,6 +145,60 @@ class AnalyzeReviewsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client_kwargs["max_retries"], review_analyzer.LLM_MAX_RETRIES)
         self.assertEqual(create.call_args.kwargs["response_format"], {"type": "json_object"})
         self.assertEqual(create.call_args.kwargs["model"], "m")
+
+    async def test_reviews_are_split_into_chunks_and_results_are_merged_in_order(self):
+        reviews = [f"리뷰 {i}번 목이 까슬해요" for i in range(60)]  # 25 + 25 + 10
+
+        def answer_for_first_review(*_args, **kwargs):
+            sent = json.loads(kwargs["messages"][1]["content"])
+            self.assertLessEqual(len(sent["reviews"]), review_analyzer.REVIEW_CHUNK_SIZE)
+            self.assertEqual(sent["productText"], "울 40%")
+            first = sent["reviews"][0]
+            return chat_response(json.dumps({"detected": [{"code": "WOOL", "evidence": first}]}, ensure_ascii=False))
+
+        module, create = fake_openai(chat_response())
+        create.side_effect = answer_for_first_review
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
+            result = await review_analyzer.analyze_reviews(reviews, "울 40%")
+        self.assertEqual(create.await_count, 3)
+        self.assertEqual([d.evidence for d in result], [reviews[0], reviews[25], reviews[50]])
+
+    async def test_one_failed_chunk_fails_everything_and_stops_the_rest(self):
+        reviews = [f"리뷰 {i}번" for i in range(60)]
+        module, create = fake_openai(chat_response())
+        calls = []
+
+        async def flaky(*_args, **kwargs):
+            sent = json.loads(kwargs["messages"][1]["content"])
+            calls.append(sent["reviews"][0])
+            if sent["reviews"][0] == reviews[25]:
+                raise module.APIError("boom")
+            await asyncio.sleep(10)  # 다른 조각은 오래 걸림 → 실패하면 취소돼야 함
+            return chat_response('{"detected": []}')
+
+        create.side_effect = flaky
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
+            started = asyncio.get_running_loop().time()
+            with self.assertRaises(ReviewAnalysisError):
+                await review_analyzer.analyze_reviews(reviews)
+            self.assertLess(asyncio.get_running_loop().time() - started, 5)
+        self.assertEqual(len(calls), 3)
+
+    async def test_chunks_run_at_the_same_time(self):
+        reviews = [f"리뷰 {i}번" for i in range(100)]  # 4조각
+        module, create = fake_openai(chat_response())
+
+        async def slow(*_args, **_kwargs):
+            await asyncio.sleep(0.3)
+            return chat_response('{"detected": []}')
+
+        create.side_effect = slow
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
+            started = asyncio.get_running_loop().time()
+            await review_analyzer.analyze_reviews(reviews)
+            elapsed = asyncio.get_running_loop().time() - started
+        self.assertEqual(create.await_count, 4)
+        self.assertLess(elapsed, 0.9)  # 차례로 하면 1.2초
 
     async def test_failures_become_review_analysis_error(self):
         cases = {
