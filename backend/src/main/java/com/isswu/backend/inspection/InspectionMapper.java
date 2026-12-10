@@ -83,6 +83,21 @@ class InspectionMapper {
                 inspection.isPurchased());
     }
 
+    InspectionListResponse.Entry toListEntry(Inspection inspection) {
+        int cautionCount = (int) inspection.getItems().stream()
+                .filter(item -> item.getVerdict() == Verdict.CAUTION)
+                .count();
+        return new InspectionListResponse.Entry(
+                inspection.getId(),
+                inspection.getProductName(),
+                inspection.getImageUrl(),
+                inspection.getItems().size() - cautionCount,
+                cautionCount,
+                inspection.isPurchased(),
+                false, // 착용 후기(F-17)가 아직 없음
+                inspection.getCreatedAt());
+    }
+
     private Item toItem(Inspection inspection, InspectionItem item) {
         String label = switch (inspection.getBasis()) {
             case PROFILE -> TriggerCode.valueOf(item.getCode()).label();

@@ -100,6 +100,10 @@ public class Inspection {
         items.add(new InspectionItem(this, code, verdict, evidencesJson, items.size()));
     }
 
+    void markPurchased() {
+        purchased = true;
+    }
+
     void addDetection(TriggerCode code, EvidenceSource source, String evidence) {
         detections.add(new InspectionDetection(this, code, source, evidence));
     }
