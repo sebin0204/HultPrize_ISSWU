@@ -50,8 +50,8 @@ AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detect
 multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출, 이미지는 저장하지 않음
 
 - 장당 8MB, PNG/JPEG/WEBP. 캡처 검사만 AI 응답을 150초까지 기다림
-- [ ] **임시 기준 제거 다시 판단:** AI는 이미지 글자를 못 읽으면 `400 INVALID_INPUT`을 줌(#28). AI가 코드 없는 소재와 `category`를 보내기 시작하면 `InspectionService.isUnreadable`을 지울지 정함. 지우면 관련 테스트와 `AGENTS.md`의 해당 줄도 삭제함. AI의 400을 `INVALID_INPUT`으로 바꾸는 처리는 유지함
-  - 임시 기준은 `소재: 면 100%`처럼 코드에 없는 소재만 있는 캡처도 막음
+- [x] 캡처 읽기 실패 임시 기준을 없앰. 실제 AI로 확인하니 무관한 이미지는 상품명이 채워져 막지 못했고, 칭찬만 있는 후기 캡처만 거절했음. 글자를 못 읽으면 AI가 `400`을 줌
+- [ ] 옷과 무관한 이미지가 "전부 안심"으로 나옴. 막으려면 AI가 옷 상품·후기가 아닌 글에 `400`을 줘야 함
 
 ## 9. [F-15] 검사 기록·구매 표시 — 완료
 `GET /api/inspections`(최신순, `wearReviewed` 포함), `POST /api/inspections/{id}/purchase`(204)

@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 @Service
 public class InspectionService {
@@ -66,21 +65,8 @@ public class InspectionService {
      */
     public InspectionResponse inspectCapture(User user, List<String> images, String productName) {
         AnalysisResult analysis = aiClient.analyze(new AnalysisRequest("", images, List.of()));
-        if (isUnreadable(analysis)) {
-            throw new ApiException(ErrorCode.INVALID_INPUT, AiClient.UNREADABLE_CAPTURE_MESSAGE);
-        }
         String name = CaptureProductName.decide(productName, analysis);
         return save(user, InspectionSource.CAPTURE, name, null, null, null, analysis);
-    }
-
-    /**
-     * 아무것도 읽지 못한 캡처가 "전부 안심"으로 보이지 않게 막음. AI가 글자를 못 읽었을 때 400을 주기 전까지의 임시 기준임.
-     */
-    private static boolean isUnreadable(AnalysisResult analysis) {
-        return !StringUtils.hasText(analysis.productName())
-                && !StringUtils.hasText(analysis.category())
-                && analysis.materials().isEmpty()
-                && analysis.detected().isEmpty();
     }
 
     @Transactional(readOnly = true)
