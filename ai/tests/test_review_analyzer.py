@@ -15,6 +15,7 @@ from unittest import mock
 
 import review_analyzer
 from codes import EvidenceSource, TriggerCode
+from schemas import Detected
 from review_analyzer import ReviewAnalysisError
 from tests.fakes import chat_response, fake_openai
 
@@ -50,6 +51,14 @@ class PromptTests(unittest.TestCase):
         prompt = review_analyzer.load_system_prompt()
         self.assertIn("너무 두껍지도 않지만", prompt)
         self.assertIn("거의 생기지 않는 편", prompt)
+
+    def test_prompt_has_demo_retest_rules(self):
+        """docs #50 재시험에서 나온 4가지 규칙이 프롬프트에 있는지 확인함 (실제 탐지는 eval/try_demo.py로 확인)."""
+        prompt = review_analyzer.load_system_prompt()
+        self.assertIn("`productText`에 그 소재가 있을 때만", prompt)
+        self.assertIn("작년에 옷이 두껍다고 해서 포기했는데", prompt)
+        self.assertIn("9온스 고중량 코튼 특유의 묵직하면서도", prompt)
+        self.assertIn("사아알짝 까끌한데 신경 쓰일 정도는 아니에요", prompt)
 
     def test_prompt_maps_possibility_warnings(self):
         prompt = review_analyzer.load_system_prompt()
@@ -212,6 +221,17 @@ class AnalyzeReviewsTests(unittest.IsolatedAsyncioTestCase):
                 with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
                     with self.assertRaises(ReviewAnalysisError):
                         await review_analyzer.analyze_reviews(REVIEWS)
+
+
+class KeepMaterialsInProductTests(unittest.TestCase):
+    def test_material_codes_not_in_product_are_dropped_and_others_kept(self):
+        sentence = "까끌해요"
+        found = [
+            Detected(code=c, source=EvidenceSource.REVIEW, evidence=sentence)
+            for c in (TriggerCode.ACRYLIC, TriggerCode.WOOL, TriggerCode.ROUGH_TEXTURE, TriggerCode.NECK_TAG)
+        ]
+        kept = review_analyzer.keep_materials_in_product(found, {TriggerCode.WOOL})
+        self.assertEqual([d.code for d in kept], [TriggerCode.WOOL, TriggerCode.ROUGH_TEXTURE, TriggerCode.NECK_TAG])
 
 
 class LoadEnvFileTests(unittest.TestCase):

@@ -43,6 +43,10 @@ class DemoDataset(BaseModel):
 async def analyze(item: DemoItem) -> dict:
     product = product_analyzer.analyze_product_text(item.productText)
     review_detected = await review_analyzer.analyze_reviews(item.reviews, item.productText)
+    # main.py와 같게: 리뷰의 소재 코드는 상품 정보에 있는 소재만 남김
+    review_detected = review_analyzer.keep_materials_in_product(
+        review_detected, product_analyzer.material_codes(product.materials, product.detected)
+    )
     detected = product.detected + review_detected
     return {
         "productName": product.product_name,

@@ -76,11 +76,12 @@ class AnalyzeEndpointTests(unittest.TestCase):
             res = client.post("/analyze", json={"productText": "면 100% 터틀넥", "reviews": [sentence]})
         self.assertEqual(res.status_code, 200)
         body = res.json()
+        # 상품 정보에 울이 없어(면 100%) 리뷰의 WOOL은 빠지고, 같은 문장의 구조·감각 코드는 남음
         self.assertEqual(
             [(d["code"], d["source"]) for d in body["detected"]],
-            [("NECK_TIGHT", "PRODUCT"), ("WOOL", "REVIEW"), ("NECK_TIGHT", "REVIEW"), ("PRICKLY_TEXTURE", "REVIEW")],
+            [("NECK_TIGHT", "PRODUCT"), ("NECK_TIGHT", "REVIEW"), ("PRICKLY_TEXTURE", "REVIEW")],
         )
-        # 같은 문장이라 ROUGHNESS는 후기 1건(2점). PRESSURE는 상품 정보(터틀넥 2점)와 후기(1건 2점)가 겹쳐 2 + 1 = 3
+        # ROUGHNESS는 후기 1건(2점). PRESSURE는 상품 정보(터틀넥 2점)와 후기(1건 2점)가 겹쳐 2 + 1 = 3
         self.assertEqual(body["axisScores"]["ROUGHNESS"], 2)
         self.assertEqual(body["axisScores"]["PRESSURE"], 3)
 
@@ -94,12 +95,39 @@ class AnalyzeEndpointTests(unittest.TestCase):
         self.assertEqual(set(body["axisScores"].values()), {0})
 
     def test_empty_product_text_has_no_product_parts(self):
-        analyze = AsyncMock(return_value=[REVIEW])
+        rough = Detected(code=TriggerCode.ROUGH_TEXTURE, source=EvidenceSource.REVIEW, evidence="입으면 목이 까슬해요")
+        analyze = AsyncMock(return_value=[REVIEW, rough])
         with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
             body = client.post("/analyze", json={"productText": "", "reviews": ["입으면 목이 까슬해요"]}).json()
         self.assertEqual((body["productName"], body["category"], body["materials"]), (None, None, []))
-        self.assertEqual([(d["code"], d["source"]) for d in body["detected"]], [("WOOL", "REVIEW")])
-        self.assertEqual(body["axisScores"]["ROUGHNESS"], 2)  # 울 후기 1건
+        # 상품 정보가 없으면 리뷰의 소재 코드(WOOL)는 쓰지 않고 감각 코드만 남음
+        self.assertEqual([(d["code"], d["source"]) for d in body["detected"]], [("ROUGH_TEXTURE", "REVIEW")])
+        self.assertEqual(body["axisScores"]["ROUGHNESS"], 2)  # 까슬함 후기 1건
+
+    def test_review_material_codes_need_the_material_in_product_text(self):
+        # docs #50: 기모 제품이 아닌데 "털이 많이 빠지네요" → BRUSHED, 아크릴 없는 옷의 "까끌해요" → ACRYLIC 이 잡히던 문제
+        shed = "한번 빨았는데 털이 많이 빠지네요"
+        rough = "까끌까끌해요"
+        found = [
+            Detected(code=TriggerCode.BRUSHED, source=EvidenceSource.REVIEW, evidence=shed),
+            Detected(code=TriggerCode.ACRYLIC, source=EvidenceSource.REVIEW, evidence=rough),
+            Detected(code=TriggerCode.ROUGH_TEXTURE, source=EvidenceSource.REVIEW, evidence=rough),
+            Detected(code=TriggerCode.WOOL, source=EvidenceSource.REVIEW, evidence=rough),
+        ]
+        analyze = AsyncMock(return_value=found)
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+            body = client.post("/analyze", json={"productText": "소재: 울 50%, 면 50%", "reviews": [shed, rough]}).json()
+        self.assertEqual(
+            [(d["code"], d["source"]) for d in body["detected"]],
+            [("WOOL", "PRODUCT"), ("ROUGH_TEXTURE", "REVIEW"), ("WOOL", "REVIEW")],
+        )
+
+    def test_brushed_in_product_text_keeps_brushed_review(self):
+        shed = "털이 많이 빠지네요"
+        analyze = AsyncMock(return_value=[Detected(code=TriggerCode.BRUSHED, source=EvidenceSource.REVIEW, evidence=shed)])
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+            body = client.post("/analyze", json={"productText": "기모 맨투맨\n소재: 면 100%", "reviews": [shed]}).json()
+        self.assertIn(("BRUSHED", "REVIEW"), [(d["code"], d["source"]) for d in body["detected"]])
 
     def test_description_only_text_has_no_product_name(self):
         # 첫 줄이 설명 문장이면 이름을 만들지 않고 null. 옷 종류는 글에서 찾음
@@ -192,6 +220,29 @@ class AnalyzeEndpointTests(unittest.TestCase):
                 self.assertEqual(res.status_code, 400)
                 self.assertEqual(res.json(), {"code": "INVALID_INPUT", "message": main.NO_TEXT_FOUND_MESSAGE})
                 analyze.assert_not_called()
+
+    def test_not_clothing_capture_is_400_and_skips_review_analysis(self):
+        # 식당 메뉴처럼 옷과 상관없는 캡처는 글자가 있어도 "전부 안심"이 되지 않게 돌려보냄
+        transcribe = AsyncMock(return_value=CaptureText(product_text="김치찌개 9,000원", is_clothing=False))
+        analyze = AsyncMock(return_value=[])
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(
+            capture_analyzer, "transcribe_images", new=transcribe
+        ), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+            res = client.post("/analyze", json={"images": ["abc"]})
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json(), {"code": "INVALID_INPUT", "message": main.NOT_CLOTHING_MESSAGE})
+        analyze.assert_not_called()
+
+    def test_clothing_capture_with_only_praise_is_normal(self):
+        # 칭찬만 있는 옷 후기, 소재가 안 보이는 옷 상품 화면은 정상으로 받음
+        transcribe = AsyncMock(return_value=CaptureText(reviews=["색이 예쁘고 잘 맞아요"], is_clothing=True))
+        analyze = AsyncMock(return_value=[])
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(
+            capture_analyzer, "transcribe_images", new=transcribe
+        ), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+            res = client.post("/analyze", json={"images": ["abc"]})
+        self.assertEqual(res.status_code, 200)
+        analyze.assert_awaited_once()
 
     def test_image_with_text_but_nothing_found_is_normal_safe_result(self):
         transcribe = AsyncMock(return_value=CaptureText(product_text="소재: 면 100%"))
