@@ -72,7 +72,8 @@ final class Judge {
                         analysis.axisScores().getOrDefault(axis, 0) >= DEFAULT_CAUTION_SCORE
                                 ? Verdict.CAUTION
                                 : Verdict.SAFE,
-                        evidences(analysis, code -> code.relatedAxes().contains(axis))));
+                        // 리뷰 한 문장이 여러 코드의 근거일 수 있어 같은 축에서는 한 번만 담음
+                        evidences(analysis, code -> code.relatedAxes().contains(axis)).stream().distinct().toList()));
         // 안정 정렬이므로 같은 판정 안에서는 codes.md 순서가 유지됨
         return new Result(
                 JudgeBasis.DEFAULT,

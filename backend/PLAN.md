@@ -12,7 +12,8 @@
 | 6 | `feat/F-06-link-crawl` | ✅ 완료 |
 | 8 | `feat/F-07-ai-client` | ✅ 완료 |
 | 7 | `feat/F-05-capture` | ✅ 완료 |
-| 9 | `feat/F-15-history-purchase` | 진행 중 |
+| 9 | `feat/F-15-history-purchase` | ✅ 완료 |
+| - | `feat/F-24-design-codes` | 진행 중 |
 | 10 | `feat/F-17-wear-review` | 대기 |
 | 11 | `chore/be-demo-hardening` | 대기 |
 
@@ -50,8 +51,14 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 - [ ] **임시 기준 제거 (AI 수정 반영 후):** AI가 이미지 글자를 못 읽으면 `400 INVALID_INPUT`을 주도록 요청함. 반영되면 `InspectionService.isUnreadable`과 관련 테스트, `AGENTS.md`의 해당 줄을 삭제함. AI의 400을 `INVALID_INPUT`으로 바꾸는 처리는 이미 들어가 있어 유지함
   - 임시 기준은 `소재: 면 100%`처럼 코드에 없는 소재만 있는 캡처도 막음
 
-## 9. [F-15] 검사 기록·구매 표시
+## 9. [F-15] 검사 기록·구매 표시 — 완료
 `GET /api/inspections`(최신순, `wearReviewed` 포함), `POST /api/inspections/{id}/purchase`(204)
+
+## 디자인팀 합의 반영 (docs PR #30)
+새 코드 9개와 `SENSATION` 유형, 라벨 변경, 프로필 `customNote`·`dailyImpact`, 결과의 `product.shopName`·`summary.reviewCount`·`items[].note`
+
+- [ ] AI 쪽 코드표·프롬프트 작업이 끝나면 `AI_CACHE_VERSION`을 올림. 그 전에는 AI가 새 코드를 주지 않아 `SENSATION` 항목이 모두 `SAFE`로 나옴
+- 착용 후기의 `rating`과 `feedbacks` 규칙(api.md 1-7)은 PR 10에서 함
 
 ## 10. [F-17] 착용 후기·weight 상향·프로필 제안
 `POST /api/inspections/{id}/wear-review`, 검사 기록의 `wearReviewed`를 실제 값으로 바꿈(PR 9에서는 항상 false), 불편 후기면 그 검사에서 `CAUTION`이었던 항목 weight +0.5, 프로필 추천은 결정 사항대로(3의 배수일 때만)

@@ -44,7 +44,15 @@ public class InspectionService {
     public InspectionResponse inspectUrl(User user, String url) {
         ProductAnalyzer.Entry entry = productAnalyzer.analyze(shopLinks.parse(url));
         CrawledProduct product = entry.product();
-        return save(user, InspectionSource.URL, product.name(), url, product.imageUrl(), entry.analysis());
+        // 캐시를 재사용해도 수집한 리뷰가 함께 저장돼 있어 같은 수가 나옴
+        return save(
+                user,
+                InspectionSource.URL,
+                product.name(),
+                url,
+                product.imageUrl(),
+                product.reviews().size(),
+                entry.analysis());
     }
 
     /**
@@ -58,7 +66,7 @@ public class InspectionService {
             throw new ApiException(ErrorCode.INVALID_INPUT, AiClient.UNREADABLE_CAPTURE_MESSAGE);
         }
         String name = StringUtils.hasText(productName) ? productName : analysis.productName();
-        return save(user, InspectionSource.CAPTURE, StringUtils.hasText(name) ? name : null, null, null, analysis);
+        return save(user, InspectionSource.CAPTURE, StringUtils.hasText(name) ? name : null, null, null, null, analysis);
     }
 
     /**
@@ -103,10 +111,11 @@ public class InspectionService {
             String productName,
             String url,
             String imageUrl,
+            Integer reviewCount,
             AnalysisResult analysis) {
         Judge.Result judged = Judge.judge(profileService.getWeights(user), analysis);
         Inspection saved = inspectionRepository.save(
-                mapper.toEntity(user, source, productName, url, imageUrl, analysis, judged));
+                mapper.toEntity(user, source, productName, url, imageUrl, reviewCount, analysis, judged));
         return mapper.toResponse(saved);
     }
 }

@@ -96,6 +96,16 @@ class JudgeTests {
     }
 
     @Test
+    void listsSharedSentenceOncePerAxis() {
+        Detection wool = new Detection(TriggerCode.WOOL, EvidenceSource.REVIEW, "따가워요");
+        Detection prickly = new Detection(TriggerCode.PRICKLY_TEXTURE, EvidenceSource.REVIEW, "따가워요");
+
+        Judge.Result result = Judge.judge(Map.of(), analysis(Map.of(), wool, prickly));
+
+        assertThat(evidenceTexts(result, "ROUGHNESS")).containsExactly("따가워요");
+    }
+
+    @Test
     void marksEverythingSafeWhenNothingIsDetected() {
         Judge.Result result = Judge.judge(Map.of(TriggerCode.WOOL, 1.0), analysis(Map.of()));
 

@@ -28,11 +28,31 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "custom_note", length = 200)
+    private String customNote;
+
+    @Column(name = "daily_impact")
+    private Integer dailyImpact;
+
     protected User() {
     }
 
     public User(UUID guestId) {
         this.guestId = guestId;
+    }
+
+    /** 온보딩 답변을 통째로 바꿈. 없는 값은 null임. */
+    public void updateOnboardingAnswers(String customNote, Integer dailyImpact) {
+        this.customNote = customNote;
+        this.dailyImpact = dailyImpact;
+    }
+
+    public String getCustomNote() {
+        return customNote;
+    }
+
+    public Integer getDailyImpact() {
+        return dailyImpact;
     }
 
     public Long getId() {

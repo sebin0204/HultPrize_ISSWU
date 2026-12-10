@@ -1,7 +1,9 @@
 package com.isswu.backend.inspection;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -24,6 +26,7 @@ import com.isswu.backend.DocumentExamples;
 import com.isswu.backend.ai.AiClient;
 import com.isswu.backend.ai.AnalysisRequest;
 import com.isswu.backend.ai.AnalysisResult;
+import com.isswu.backend.code.EvidenceSource;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.ai.MockAiClient;
 import com.isswu.backend.common.error.ApiException;
@@ -109,8 +112,8 @@ class InspectionApiTests {
     @Test
     void judgesByProfileAsInDocumentExample() throws Exception {
         UUID guest = UUID.randomUUID();
-        saveProfile(guest, "[\"WOOL\",\"NECK_TAG\",\"WAIST_BAND\",\"CUFF_TIGHT\",\"BACK_PRINT\"]");
-        // 예시는 목 뒤 태그가 울보다 위에 있으므로 weight를 올려 둠
+        saveProfile(guest, "[\"WOOL\",\"NECK_TAG\",\"WAIST_BAND\",\"CUFF_TIGHT\",\"BACK_PRINT\",\"STATIC\"]");
+        // 예시는 제품 태그가 울보다 위에 있으므로 weight를 올려 둠
         jdbcTemplate.update(
                 "update profile_triggers set weight = 1.5 where trigger_code = 'NECK_TAG' and user_id = "
                         + "(select id from users where guest_id = ?)",
@@ -122,6 +125,7 @@ class InspectionApiTests {
         expected.set("inspectionId", created.get("inspectionId"));
         expected.set("createdAt", created.get("createdAt"));
         ((ObjectNode) expected.get("product")).put("url", URL);
+        ((ObjectNode) expected.get("summary")).put("reviewCount", 1); // 가짜 상점의 리뷰는 1개
         assertThat(created).isEqualTo(expected);
     }
 
@@ -154,6 +158,56 @@ class InspectionApiTests {
     }
 
     @Test
+    void keepsReviewCountWhenCacheIsReused() throws Exception {
+        // when(...)으로 다시 설정하면 기존 응답이 null 주소로 실행돼 doAnswer를 씀
+        doAnswer(invocation -> {
+                    URI uri = invocation.getArgument(0);
+                    return uri.getHost().startsWith("review-api")
+                            ? Cm29Fixtures.reviews("까슬해요", "편해요", "")
+                            : Cm29Fixtures.page("니트");
+                })
+                .when(fetcher)
+                .fetch(any());
+        send(UUID.randomUUID(), postUrl())
+                .andExpect(jsonPath("$.summary.reviewCount").value(2))
+                .andExpect(jsonPath("$.product.shopName").value("29CM"));
+
+        UUID guest = UUID.randomUUID();
+        JsonNode cached = body(send(guest, postUrl()));
+        assertThat(cached.at("/summary/reviewCount").asInt()).isEqualTo(2);
+        // 분석기가 바뀌어 다시 분석해도 같은 수임
+        jdbcTemplate.update("update analysis_cache set analysis_json = "
+                + "replace(analysis_json, '\"analyzer\":\"mock\"', '\"analyzer\":\"old\"')");
+        send(UUID.randomUUID(), postUrl()).andExpect(jsonPath("$.summary.reviewCount").value(2));
+        send(guest, get("/api/inspections/" + cached.get("inspectionId").asLong()))
+                .andExpect(jsonPath("$.summary.reviewCount").value(2));
+
+        verify(fetcher, times(2)).fetch(any());
+    }
+
+    @Test
+    void addsNoteOnlyToSafeSensationItems() throws Exception {
+        doReturn(new AnalysisResult(
+                        "니트",
+                        List.of(),
+                        List.of(new AnalysisResult.Detection(
+                                TriggerCode.PRICKLY_TEXTURE, EvidenceSource.REVIEW, "따가워요")),
+                        Map.of()))
+                .when(aiClient).analyze(any());
+        UUID guest = UUID.randomUUID();
+        saveProfile(guest, "[\"PRICKLY_TEXTURE\",\"STATIC\",\"LINEN\"]");
+
+        send(guest, postUrl())
+                .andExpect(jsonPath("$.items[0].code").value("PRICKLY_TEXTURE"))
+                .andExpect(jsonPath("$.items[0].note").value(nullValue()))
+                .andExpect(jsonPath("$.items[1].code").value("LINEN"))
+                .andExpect(jsonPath("$.items[1].note").value(nullValue()))
+                .andExpect(jsonPath("$.items[2].code").value("STATIC"))
+                .andExpect(jsonPath("$.items[2].note").value("리뷰에서 관련 언급을 찾지 못했어요"))
+                .andExpect(jsonPath("$.items[2].evidences").isEmpty());
+    }
+
+    @Test
     void savesCaptureWithoutUrlAndImage() throws Exception {
         String guest = UUID.randomUUID().toString();
 
@@ -165,6 +219,8 @@ class InspectionApiTests {
                 .andExpect(jsonPath("$.source").value("CAPTURE"))
                 .andExpect(jsonPath("$.product.name").value("내 니트"))
                 .andExpect(jsonPath("$.product.url").isEmpty())
+                .andExpect(jsonPath("$.product.shopName").value(nullValue()))
+                .andExpect(jsonPath("$.summary.reviewCount").value(nullValue()))
                 .andExpect(jsonPath("$.product.imageUrl").isEmpty());
         mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).header(HEADER, guest))
                 .andExpect(jsonPath("$.product.name").value("울 혼방 라운드 니트"));

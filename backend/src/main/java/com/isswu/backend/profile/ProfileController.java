@@ -23,12 +23,12 @@ public class ProfileController {
     @Operation(summary = "감각 프로필 조회 (F-04)")
     @GetMapping
     public ProfileDto get(@CurrentUser User user) {
-        return new ProfileDto(profileService.getTriggers(user));
+        return profileService.get(user);
     }
 
-    @Operation(summary = "감각 프로필 저장, 전체 교체 (F-03, F-04)", description = "건너뛰기는 빈 배열로 저장함")
+    @Operation(summary = "감각 프로필 저장, 전체 교체 (F-03, F-04)", description = "건너뛰기는 빈 배열로 저장함. 보내지 않은 customNote, dailyImpact는 null이 됨")
     @PutMapping
     public ProfileDto put(@CurrentUser User user, @Valid @RequestBody ProfileDto request) {
-        return new ProfileDto(profileService.replaceTriggers(user, request.triggers()));
+        return profileService.replace(user, request);
     }
 }

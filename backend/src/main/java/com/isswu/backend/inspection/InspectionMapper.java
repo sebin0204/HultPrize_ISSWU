@@ -6,8 +6,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.isswu.backend.ai.AnalysisResult;
 import com.isswu.backend.code.AxisCode;
 import com.isswu.backend.code.InspectionSource;
+import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
+import com.isswu.backend.code.TriggerType;
 import com.isswu.backend.code.Verdict;
+import com.isswu.backend.crawl.ShopLinks;
 import com.isswu.backend.inspection.InspectionResponse.Evidence;
 import com.isswu.backend.inspection.InspectionResponse.Item;
 import com.isswu.backend.inspection.InspectionResponse.Material;
@@ -23,6 +26,8 @@ import org.springframework.stereotype.Component;
 @Component
 class InspectionMapper {
 
+    private static final String NO_MENTION_NOTE = "리뷰에서 관련 언급을 찾지 못했어요";
+
     private final ObjectMapper objectMapper;
 
     InspectionMapper(ObjectMapper objectMapper) {
@@ -35,6 +40,7 @@ class InspectionMapper {
             String productName,
             String productUrl,
             String imageUrl,
+            Integer reviewCount,
             AnalysisResult analysis,
             Judge.Result judged) {
         Map<AxisCode, Integer> axisScores = new EnumMap<>(AxisCode.class);
@@ -47,6 +53,7 @@ class InspectionMapper {
                 productName,
                 productUrl,
                 imageUrl,
+                reviewCount,
                 write(analysis.materials()),
                 write(axisScores),
                 judged.basis());
@@ -74,8 +81,13 @@ class InspectionMapper {
                         inspection.getProductName(),
                         inspection.getProductUrl(),
                         inspection.getImageUrl(),
+                        ShopLinks.shopName(inspection.getProductUrl()),
                         materials),
-                new Summary(inspection.getBasis(), items.size() - cautionCount, cautionCount),
+                new Summary(
+                        inspection.getBasis(),
+                        items.size() - cautionCount,
+                        cautionCount,
+                        inspection.getReviewCount()),
                 items,
                 read(inspection.getAxisScoresJson(), new TypeReference<EnumMap<AxisCode, Integer>>() {
                 }),
@@ -105,7 +117,15 @@ class InspectionMapper {
         };
         List<Evidence> evidences = read(item.getEvidencesJson(), new TypeReference<List<Evidence>>() {
         });
-        return new Item(item.getCode(), label, item.getVerdict(), evidences);
+        return new Item(item.getCode(), label, item.getVerdict(), evidences, note(inspection.getBasis(), item));
+    }
+
+    /** 감각 항목은 리뷰에서 찾으므로 안심이면 언급이 없었다고 알림 (docs/api.md 1-4). */
+    private static String note(JudgeBasis basis, InspectionItem item) {
+        boolean unmentionedSensation = basis == JudgeBasis.PROFILE
+                && item.getVerdict() == Verdict.SAFE
+                && TriggerCode.valueOf(item.getCode()).type() == TriggerType.SENSATION;
+        return unmentionedSensation ? NO_MENTION_NOTE : null;
     }
 
     private String write(Object value) {

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.isswu.backend.DocumentExamples;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.user.User;
 import com.isswu.backend.user.UserRepository;
@@ -55,13 +56,13 @@ class ProfileApiTests {
     void returnsEmptyProfileForNewGuest() throws Exception {
         getProfile(UUID.randomUUID())
                 .andExpect(status().isOk())
-                .andExpect(content().json("{\"triggers\":[]}", JsonCompareMode.STRICT));
+                .andExpect(content().json(body("", "null", "null"), JsonCompareMode.STRICT));
     }
 
     @Test
     void savesProfileWithoutDuplicatesInCodeOrder() throws Exception {
         UUID guestId = UUID.randomUUID();
-        String expected = "{\"triggers\":[\"WOOL\",\"NECK_TAG\"]}";
+        String expected = body("\"WOOL\",\"NECK_TAG\"", "null", "null");
 
         putProfile(guestId, "{\"triggers\":[\"NECK_TAG\",\"WOOL\",\"WOOL\"]}")
                 .andExpect(status().isOk())
@@ -92,15 +93,15 @@ class ProfileApiTests {
         UUID guestId = UUID.randomUUID();
         putProfile(guestId, "{\"triggers\":[\"WOOL\"]}").andExpect(status().isOk());
 
-        putProfile(guestId, "{\"triggers\":[]}").andExpect(content().json("{\"triggers\":[]}", JsonCompareMode.STRICT));
-        getProfile(guestId).andExpect(content().json("{\"triggers\":[]}", JsonCompareMode.STRICT));
+        putProfile(guestId, "{\"triggers\":[]}").andExpect(content().json(body("", "null", "null"), JsonCompareMode.STRICT));
+        getProfile(guestId).andExpect(content().json(body("", "null", "null"), JsonCompareMode.STRICT));
     }
 
     @Test
     void separatesProfilesByGuest() throws Exception {
         putProfile(UUID.randomUUID(), "{\"triggers\":[\"WOOL\"]}").andExpect(status().isOk());
 
-        getProfile(UUID.randomUUID()).andExpect(content().json("{\"triggers\":[]}", JsonCompareMode.STRICT));
+        getProfile(UUID.randomUUID()).andExpect(content().json(body("", "null", "null"), JsonCompareMode.STRICT));
     }
 
     @Test
@@ -130,7 +131,7 @@ class ProfileApiTests {
             executor.shutdownNow();
         }
         getProfile(guestId)
-                .andExpect(content().json("{\"triggers\":[\"WOOL\",\"NECK_TAG\"]}", JsonCompareMode.STRICT));
+                .andExpect(content().json(body("\"WOOL\",\"NECK_TAG\"", "null", "null"), JsonCompareMode.STRICT));
     }
 
     @ParameterizedTest
@@ -141,7 +142,11 @@ class ProfileApiTests {
         "{\"triggers\":[\"SILK\"]}",
         "{\"triggers\":[0]}",
         "{\"triggers\":\"WOOL\"}",
-        "not json"
+        "not json",
+        "{\"triggers\":[],\"dailyImpact\":0}",
+        "{\"triggers\":[],\"dailyImpact\":6}",
+        "{\"triggers\":[],\"dailyImpact\":5.9}",
+        "{\"triggers\":[],\"dailyImpact\":\"3\"}"
     })
     void rejectsInvalidBody(String body) throws Exception {
         putProfile(UUID.randomUUID(), body)
@@ -151,10 +156,69 @@ class ProfileApiTests {
     }
 
     @Test
+    void savesOnboardingAnswersAsInDocumentExample() throws Exception {
+        UUID guestId = UUID.randomUUID();
+        String example = DocumentExamples.apiExample("1-1").toString();
+
+        putProfile(guestId, example)
+                .andExpect(status().isOk())
+                .andExpect(content().json(example, JsonCompareMode.STRICT));
+        getProfile(guestId).andExpect(content().json(example, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void replacesOnboardingAnswersWithTheWholeProfile() throws Exception {
+        UUID guestId = UUID.randomUUID();
+        String note = "가".repeat(200);
+        putProfile(guestId, body("\"WOOL\"", "\"" + note + "\"", "1"))
+                .andExpect(jsonPath("$.customNote").value(note))
+                .andExpect(jsonPath("$.dailyImpact").value(1));
+
+        putProfile(guestId, "{\"triggers\":[]}").andExpect(status().isOk());
+
+        getProfile(guestId).andExpect(content().json(body("", "null", "null"), JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void stripsNoteAndStoresBlankAsNull() throws Exception {
+        UUID guestId = UUID.randomUUID();
+        // 길이는 앞뒤 공백을 자른 뒤에 셈
+        String note = "가".repeat(200);
+        putProfile(guestId, body("", "\"  " + note + " \\n\"", "null"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customNote").value(note));
+        getProfile(guestId).andExpect(jsonPath("$.customNote").value(note));
+
+        for (String blank : List.of("\"\"", "\"  \\n \"")) {
+            putProfile(guestId, body("", blank, "null"))
+                    .andExpect(content().json(body("", "null", "null"), JsonCompareMode.STRICT));
+            getProfile(guestId).andExpect(content().json(body("", "null", "null"), JsonCompareMode.STRICT));
+        }
+        assertThat(userRepository.findByGuestId(guestId).orElseThrow().getCustomNote()).isNull();
+    }
+
+    @Test
+    void rejectsTooLongNoteWithoutChangingProfile() throws Exception {
+        UUID guestId = UUID.randomUUID();
+        putProfile(guestId, body("\"WOOL\"", "\"메모\"", "5")).andExpect(status().isOk());
+
+        putProfile(guestId, body("", "\"" + "가".repeat(201) + "\"", "5"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+
+        getProfile(guestId)
+                .andExpect(content().json(body("\"WOOL\"", "\"메모\"", "5"), JsonCompareMode.STRICT));
+    }
+
+    @Test
     void documentsGuestIdHeader() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath("$.paths['/api/profile'].get.parameters[0].name").value(HEADER))
                 .andExpect(jsonPath("$.paths['/api/profile'].get.parameters.length()").value(1));
+    }
+
+    private static String body(String triggers, String customNote, String dailyImpact) {
+        return "{\"triggers\":[%s],\"customNote\":%s,\"dailyImpact\":%s}".formatted(triggers, customNote, dailyImpact);
     }
 
     private ResultActions getProfile(UUID guestId) throws Exception {
