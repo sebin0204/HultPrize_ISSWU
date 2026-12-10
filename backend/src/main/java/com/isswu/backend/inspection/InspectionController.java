@@ -48,6 +48,19 @@ public class InspectionController {
         return inspectionService.inspectCapture(user, CaptureImages.toBase64(images), productName);
     }
 
+    @Operation(summary = "검사 기록 목록, 최신순 (F-15)")
+    @GetMapping
+    public InspectionListResponse list(@CurrentUser User user) {
+        return inspectionService.list(user);
+    }
+
+    @Operation(summary = "구매 표시 (F-16)")
+    @PostMapping("/{id}/purchase")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void purchase(@CurrentUser User user, @PathVariable("id") long id) {
+        inspectionService.markPurchased(user, id);
+    }
+
     @Operation(summary = "검사 결과 조회")
     @GetMapping("/{id}")
     public InspectionResponse get(@CurrentUser User user, @PathVariable("id") long id) {

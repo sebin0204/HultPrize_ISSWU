@@ -72,9 +72,27 @@ public class InspectionService {
 
     @Transactional(readOnly = true)
     public InspectionResponse get(User user, long id) {
+        return mapper.toResponse(findOwn(user, id));
+    }
+
+    /** 내 검사 기록 (F-15). */
+    @Transactional(readOnly = true)
+    public InspectionListResponse list(User user) {
+        return new InspectionListResponse(inspectionRepository.findHistory(user.getId()).stream()
+                .map(mapper::toListEntry)
+                .toList());
+    }
+
+    /** 구매 표시 (F-16). 알림은 FE가 기록 화면에서 처리하므로 표시만 저장함. */
+    @Transactional
+    public void markPurchased(User user, long id) {
+        findOwn(user, id).markPurchased();
+    }
+
+    /** 다른 사용자의 검사는 없는 것으로 봄. */
+    private Inspection findOwn(User user, long id) {
         return inspectionRepository
                 .findByIdAndUserId(id, user.getId())
-                .map(mapper::toResponse)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
     }
 

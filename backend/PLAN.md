@@ -11,8 +11,8 @@
 | 5 | `feat/F-08-judge` | ✅ 완료 |
 | 6 | `feat/F-06-link-crawl` | ✅ 완료 |
 | 8 | `feat/F-07-ai-client` | ✅ 완료 |
-| 7 | `feat/F-05-capture` | 진행 중 |
-| 9 | `feat/F-15-history-purchase` | 대기 |
+| 7 | `feat/F-05-capture` | ✅ 완료 |
+| 9 | `feat/F-15-history-purchase` | 진행 중 |
 | 10 | `feat/F-17-wear-review` | 대기 |
 | 11 | `chore/be-demo-hardening` | 대기 |
 
@@ -43,7 +43,7 @@ AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detect
 
 - 응답 대기 60초
 
-## 7. [F-05] 캡처 검사
+## 7. [F-05] 캡처 검사 — 완료
 multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출, 이미지는 저장하지 않음
 
 - 장당 8MB, PNG/JPEG/WEBP. 캡처 검사만 AI 응답을 150초까지 기다림
@@ -54,7 +54,7 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 `GET /api/inspections`(최신순, `wearReviewed` 포함), `POST /api/inspections/{id}/purchase`(204)
 
 ## 10. [F-17] 착용 후기·weight 상향·프로필 제안
-`POST /api/inspections/{id}/wear-review`, 불편 후기면 그 검사에서 `CAUTION`이었던 항목 weight +0.5, 프로필 추천은 결정 사항대로(3의 배수일 때만)
+`POST /api/inspections/{id}/wear-review`, 검사 기록의 `wearReviewed`를 실제 값으로 바꿈(PR 9에서는 항상 false), 불편 후기면 그 검사에서 `CAUTION`이었던 항목 weight +0.5, 프로필 추천은 결정 사항대로(3의 배수일 때만)
 
 ## 11. [chore] 시연 안정화
 시연 상품 캐시 seed, 에러 메시지·CORS 정리, Swagger와 api.md 일치 점검, 전체 흐름 통합 테스트
