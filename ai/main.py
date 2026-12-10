@@ -1,6 +1,8 @@
 """AI 분석 서비스. 실행: uvicorn main:app --port 8000
 
 - productText, images, reviews가 모두 비어 있으면 400 INVALID_INPUT (키 유무와 관계없이)
+- 이미지에서 옮긴 글(productText, reviews)이 하나도 없고 요청에도 글이 없으면 400 INVALID_INPUT
+  (글자 없는 이미지가 "전부 안심"으로 나오지 않게 함. 글자는 있는데 걸리는 게 없으면 정상 안심)
 - LLM_API_KEY 또는 LLM_MODEL 없음: /analyze가 docs/api.md 2-2 예시(mock)를 그대로 돌려줌
 - 둘 다 있음(OpenAI): 이미지가 있으면 먼저 글자로 옮김(F-05, capture_analyzer).
   리뷰 분석(F-07)으로 detected의 REVIEW 항목을, 규칙 기반 상품 분석(product_analyzer)으로
@@ -41,6 +43,8 @@ MOCK_RESPONSE = AnalyzeResponse.model_validate(
 
 
 ANALYSIS_FAILED_MESSAGE = "분석에 실패했어요. 잠시 후 다시 시도해 주세요."
+# 프론트가 message를 그대로 보여 주므로 사용자에게 읽히는 문장으로 씀
+NO_TEXT_FOUND_MESSAGE = "이미지에서 글자를 찾지 못했어요. 상품 정보나 후기가 보이는 캡처를 올려 주세요."
 
 
 def _error_response(status_code: int, code: ErrorCode, message: str) -> JSONResponse:
@@ -85,6 +89,10 @@ async def analyze(req: AnalyzeRequest):
     # 요청의 글과 이미지에서 옮긴 글을 합쳐서 분석함
     product_text = "\n".join(text for text in (req.productText.strip(), capture.product_text) if text)
     reviews = req.reviews + capture.reviews
+
+    # 글자가 하나도 없으면 분석할 근거가 없어 "전부 안심"이 되어 버리므로 돌려보냄
+    if not product_text and not any(review.strip() for review in reviews):
+        return _error_response(400, ErrorCode.INVALID_INPUT, NO_TEXT_FOUND_MESSAGE)
 
     try:
         review_detected = await review_analyzer.analyze_reviews(reviews, product_text)
