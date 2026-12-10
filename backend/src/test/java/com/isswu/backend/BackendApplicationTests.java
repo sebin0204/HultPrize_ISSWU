@@ -35,8 +35,9 @@ class BackendApplicationTests {
     private AiProperties aiProperties;
 
     @Test
-    void waitsSixtySecondsForAnalysis() {
+    void waitsLongerForImageAnalysis() {
         assertThat(aiProperties.timeout()).isEqualTo(Duration.ofSeconds(60));
+        assertThat(aiProperties.imageTimeout()).isEqualTo(Duration.ofSeconds(150));
     }
 
     @Test

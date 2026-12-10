@@ -31,6 +31,7 @@ import org.springframework.web.client.RestClient;
 class RestAiClientTests {
 
     private static final AnalysisRequest REQUEST = new AnalysisRequest("상품명: 니트", List.of(), List.of("까슬해요"));
+    private static final AnalysisRequest IMAGE_REQUEST = new AnalysisRequest("", List.of("aW1n"), List.of());
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final AtomicInteger requests = new AtomicInteger();
@@ -153,9 +154,48 @@ class RestAiClientTests {
         assertThat(client.isHealthy()).isFalse();
     }
 
+    @Test
+    void waitsLongerForImages() throws Exception {
+        response = DocumentExamples.apiExample("2-2").toString();
+        delayMillis = 1000;
+        RestAiClient client = client(Duration.ofMillis(300));
+
+        assertThat(client.analyze(new AnalysisRequest("", List.of("aW1n"), List.of())).materials()).hasSize(2);
+        assertAnalysisFailed(client);
+    }
+
+    @Test
+    void asksForNewCaptureWhenAiRejectsImages() {
+        status = 400;
+        response = "{\"code\":\"INVALID_INPUT\",\"message\":\"분석할 내용이 없어요.\"}";
+
+        assertThatThrownBy(() -> client(Duration.ofSeconds(5)).analyze(IMAGE_REQUEST))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.INVALID_INPUT);
+                    assertThat(e.getMessage()).isEqualTo(AiClient.UNREADABLE_CAPTURE_MESSAGE);
+                });
+        assertThat(requests).hasValue(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "400 | not json",
+        "400 | {\"code\":\"OTHER\"}",
+        "422 | {\"code\":\"INVALID_INPUT\"}",
+        "502 | {\"code\":\"ANALYSIS_FAILED\"}"
+    })
+    void failsImageAnalysisOnOtherErrors(int badStatus, String body) {
+        status = badStatus;
+        response = body;
+
+        assertThatThrownBy(() -> client(Duration.ofSeconds(5)).analyze(IMAGE_REQUEST))
+                .isInstanceOfSatisfying(
+                        ApiException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.ANALYSIS_FAILED));
+    }
+
     private RestAiClient client(Duration timeout) {
         String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
-        return new RestAiClient(RestClient.builder(), new AiProperties(baseUrl, Duration.ofSeconds(1), timeout, "test"));
+        return new RestAiClient(RestClient.builder(), new AiProperties(baseUrl, Duration.ofSeconds(1), timeout, Duration.ofSeconds(10), "test"));
     }
 
     private static void assertAnalysisFailed(RestAiClient client) {

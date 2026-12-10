@@ -14,7 +14,10 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
-/** AI 분석 서비스 호출 (docs/api.md 2절). 실패는 모두 ANALYSIS_FAILED이며 재시도하지 않음. */
+/**
+ * AI 분석 서비스 호출 (docs/api.md 2절). 재시도하지 않으며 실패는 ANALYSIS_FAILED임.
+ * 다만 이미지를 보낸 요청에 AI가 INVALID_INPUT을 주면 캡처를 다시 올려 달라는 INVALID_INPUT으로 응답함.
+ */
 @Component
 public class RestAiClient implements AiClient {
 
@@ -22,6 +25,7 @@ public class RestAiClient implements AiClient {
     private static final Duration HEALTH_TIMEOUT = Duration.ofSeconds(3);
 
     private final RestClient analyzeClient;
+    private final RestClient imageAnalyzeClient;
     private final RestClient healthClient;
     private final String cacheVersion;
 
@@ -32,6 +36,7 @@ public class RestAiClient implements AiClient {
                 .connectTimeout(properties.connectTimeout())
                 .build();
         this.analyzeClient = client(builder, httpClient, properties.baseUrl(), properties.timeout());
+        this.imageAnalyzeClient = client(builder, httpClient, properties.baseUrl(), properties.imageTimeout());
         this.healthClient = client(builder, httpClient, properties.baseUrl(), HEALTH_TIMEOUT);
         this.cacheVersion = properties.cacheVersion();
     }
@@ -45,7 +50,9 @@ public class RestAiClient implements AiClient {
     @Override
     public AnalysisResult analyze(AnalysisRequest request) {
         try {
-            AiResponse response = analyzeClient.post()
+            // 이미지가 있으면 AI가 글자를 옮기는 호출을 한 번 더 해서 더 오래 걸림
+            RestClient client = request.images().isEmpty() ? analyzeClient : imageAnalyzeClient;
+            AiResponse response = client.post()
                     .uri("/analyze")
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
@@ -58,10 +65,28 @@ public class RestAiClient implements AiClient {
         } catch (RestClientResponseException e) {
             // 응답 본문에는 입력이 섞일 수 있어 상태 코드만 남김
             log.warn("AI 분석 실패: HTTP {}", e.getStatusCode().value());
+            if (!request.images().isEmpty() && isInvalidInput(e)) {
+                throw new ApiException(ErrorCode.INVALID_INPUT, UNREADABLE_CAPTURE_MESSAGE);
+            }
         } catch (RestClientException e) {
             log.warn("AI 분석 실패: {}", e.getMostSpecificCause().getClass().getSimpleName());
         }
         throw new ApiException(ErrorCode.ANALYSIS_FAILED);
+    }
+
+    private static boolean isInvalidInput(RestClientResponseException e) {
+        if (e.getStatusCode().value() != 400) {
+            return false;
+        }
+        try {
+            AiError error = e.getResponseBodyAs(AiError.class);
+            return error != null && ErrorCode.INVALID_INPUT.name().equals(error.code());
+        } catch (RestClientException | IllegalStateException unreadable) {
+            return false;
+        }
+    }
+
+    private record AiError(String code) {
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.isswu.backend.inspection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -21,6 +22,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.isswu.backend.DocumentExamples;
 import com.isswu.backend.ai.AiClient;
+import com.isswu.backend.ai.AnalysisRequest;
+import com.isswu.backend.ai.AnalysisResult;
+import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.ai.MockAiClient;
 import com.isswu.backend.common.error.ApiException;
 import com.isswu.backend.common.error.ErrorCode;
@@ -28,10 +32,13 @@ import com.isswu.backend.crawl.Cm29Fixtures;
 import com.isswu.backend.crawl.PageFetcher;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -68,7 +75,9 @@ class InspectionApiTests {
     private static final String HEADER = "X-Guest-Id";
     private static final String URL = "https://www.29cm.co.kr/products/123";
     private static final MockMultipartFile IMAGE =
-            new MockMultipartFile("images", "label.png", MediaType.IMAGE_PNG_VALUE, new byte[] {1, 2, 3});
+            new MockMultipartFile(
+                    "images", "label.png", MediaType.IMAGE_PNG_VALUE,
+                    new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'});
 
     @Autowired
     private MockMvc mockMvc;
@@ -159,6 +168,73 @@ class InspectionApiTests {
                 .andExpect(jsonPath("$.product.imageUrl").isEmpty());
         mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).header(HEADER, guest))
                 .andExpect(jsonPath("$.product.name").value("울 혼방 라운드 니트"));
+    }
+
+    @Test
+    void sendsCaptureImagesToAiAsBase64() throws Exception {
+        mockMvc.perform(multipart("/api/inspections/capture")
+                        .file(IMAGE)
+                        .file(IMAGE)
+                        .param("productName", "니트")
+                        .header(HEADER, UUID.randomUUID().toString()))
+                .andExpect(status().isCreated());
+
+        String encoded = "iVBORw0KGgo=";
+        verify(aiClient).analyze(new AnalysisRequest("", List.of(encoded, encoded), List.of()));
+        verify(fetcher, never()).fetch(any());
+    }
+
+    @Test
+    void rejectsCaptureWhenNothingWasRead() throws Exception {
+        doReturn(analysis("", List.of())).when(aiClient).analyze(any());
+        long before = count("inspections");
+
+        // 사용자가 상품명을 입력해도 캡처를 읽은 것으로 보지 않음
+        expectError(
+                        mockMvc.perform(multipart("/api/inspections/capture")
+                                .file(IMAGE)
+                                .param("productName", "니트")
+                                .header(HEADER, UUID.randomUUID().toString())),
+                        400,
+                        "INVALID_INPUT");
+        mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).header(HEADER, UUID.randomUUID().toString()))
+                .andExpect(jsonPath("$.message")
+                        .value("캡처에서 상품 정보를 읽지 못했어요. 소재란이나 리뷰가 잘 보이게 다시 올려 주세요"));
+
+        assertThat(count("inspections")).isEqualTo(before);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"면 100%, false", "'', true"})
+    void acceptsCaptureWhenAnythingWasRead(String productName, boolean hasMaterial) throws Exception {
+        List<AnalysisResult.Material> materials =
+                hasMaterial ? List.of(new AnalysisResult.Material(TriggerCode.WOOL, 1)) : List.of();
+        doReturn(analysis(productName, materials)).when(aiClient).analyze(any());
+
+        mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).header(HEADER, UUID.randomUUID().toString()))
+                .andExpect(status().isCreated());
+    }
+
+    private static AnalysisResult analysis(String productName, List<AnalysisResult.Material> materials) {
+        return new AnalysisResult(productName, materials, List.of(), Map.of());
+    }
+
+    @Test
+    void rejectsUnsupportedCaptureWithoutCallingAi() throws Exception {
+        MockMultipartFile text = new MockMultipartFile("images", "a.png", MediaType.IMAGE_PNG_VALUE, "text".getBytes());
+        String guest = UUID.randomUUID().toString();
+
+        expectError(
+                mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).file(text).header(HEADER, guest)),
+                400,
+                "INVALID_INPUT");
+        expectError(
+                mockMvc.perform(multipart("/api/inspections/capture")
+                        .file(IMAGE).file(IMAGE).file(IMAGE).file(IMAGE).file(IMAGE).file(IMAGE)
+                        .header(HEADER, guest)),
+                400,
+                "INVALID_INPUT");
+        verify(aiClient, never()).analyze(any());
     }
 
     @Test

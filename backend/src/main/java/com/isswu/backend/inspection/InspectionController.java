@@ -1,7 +1,5 @@
 package com.isswu.backend.inspection;
 
-import com.isswu.backend.common.error.ApiException;
-import com.isswu.backend.common.error.ErrorCode;
 import com.isswu.backend.user.CurrentUser;
 import com.isswu.backend.user.User;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,17 +37,15 @@ public class InspectionController {
         return inspectionService.inspectUrl(user, request.url());
     }
 
-    @Operation(summary = "캡처로 검사 (F-05, F-08), 이미지 전달 전이라 ANALYSIS_FAILED")
+    @Operation(summary = "캡처로 검사 (F-05, F-08)",
+            description = "PNG/JPEG/WEBP 최대 5장, 장당 8MB. 이미지는 저장하지 않음. 최악의 경우 약 2분 걸림")
     @PostMapping(path = "/capture", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public InspectionResponse createFromCapture(
             @CurrentUser User user,
             @RequestPart("images") List<MultipartFile> images,
             @RequestParam(name = "productName", required = false) String productName) {
-        if (images.stream().anyMatch(MultipartFile::isEmpty)) {
-            throw new ApiException(ErrorCode.INVALID_INPUT);
-        }
-        return inspectionService.inspectCapture(user, productName);
+        return inspectionService.inspectCapture(user, CaptureImages.toBase64(images), productName);
     }
 
     @Operation(summary = "검사 결과 조회")
