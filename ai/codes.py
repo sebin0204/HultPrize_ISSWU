@@ -19,9 +19,19 @@ class TriggerCode(str, Enum):
     THICK_SEAM = "THICK_SEAM"
     WAIST_BAND = "WAIST_BAND"
     CUFF_TIGHT = "CUFF_TIGHT"
+    NECK_TIGHT = "NECK_TIGHT"
     BACK_PRINT = "BACK_PRINT"
     EMBELLISHMENT = "EMBELLISHMENT"
+    PATCH_TRIM = "PATCH_TRIM"
     HEAVY_FABRIC = "HEAVY_FABRIC"
+    THICK_FABRIC = "THICK_FABRIC"
+    # 1-3. 감각 (SENSATION)
+    ROUGH_TEXTURE = "ROUGH_TEXTURE"
+    PRICKLY_TEXTURE = "PRICKLY_TEXTURE"
+    CHAFING = "CHAFING"
+    STATIC = "STATIC"
+    STIFF = "STIFF"
+    WARM_FABRIC = "WARM_FABRIC"
 
 
 class AxisCode(str, Enum):
@@ -58,9 +68,18 @@ RELATED_AXES = {
     TriggerCode.THICK_SEAM: (AxisCode.SEAM,),
     TriggerCode.WAIST_BAND: (AxisCode.PRESSURE,),
     TriggerCode.CUFF_TIGHT: (AxisCode.PRESSURE,),
+    TriggerCode.NECK_TIGHT: (AxisCode.PRESSURE,),
     TriggerCode.BACK_PRINT: (AxisCode.ROUGHNESS,),
     TriggerCode.EMBELLISHMENT: (AxisCode.ROUGHNESS,),
+    TriggerCode.PATCH_TRIM: (AxisCode.SEAM,),
     TriggerCode.HEAVY_FABRIC: (AxisCode.WEIGHT,),
+    TriggerCode.THICK_FABRIC: (AxisCode.WEIGHT,),
+    TriggerCode.ROUGH_TEXTURE: (AxisCode.ROUGHNESS,),
+    TriggerCode.PRICKLY_TEXTURE: (AxisCode.ROUGHNESS,),
+    TriggerCode.CHAFING: (AxisCode.ROUGHNESS,),
+    TriggerCode.STATIC: (AxisCode.ROUGHNESS,),
+    TriggerCode.STIFF: (AxisCode.ROUGHNESS,),
+    TriggerCode.WARM_FABRIC: (AxisCode.HEAT,),
 }
 
 # 소재(MATERIAL) 코드. 나머지는 구조·부위(STRUCTURE) 코드

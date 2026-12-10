@@ -62,6 +62,44 @@ class AxisScoreTests(unittest.TestCase):
         result = scores(detected=[product(TriggerCode.WAIST_BAND, "허리 밴딩")])
         self.assertEqual(result["PRESSURE"], 2)
 
+    def test_new_structure_codes_are_connected_to_their_axes(self):
+        cases = [
+            (TriggerCode.NECK_TIGHT, "PRESSURE"),
+            (TriggerCode.PATCH_TRIM, "SEAM"),
+            (TriggerCode.HEAVY_FABRIC, "WEIGHT"),
+            (TriggerCode.THICK_FABRIC, "WEIGHT"),
+        ]
+        for code, axis in cases:
+            with self.subTest(code=code):
+                result = scores(detected=[review(code, "후기 문장")])
+                self.assertEqual(result[axis], 2)
+                self.assertEqual(sum(result.values()), 2)
+
+    def test_sensation_codes_raise_their_axes_from_reviews(self):
+        cases = [
+            (TriggerCode.ROUGH_TEXTURE, "ROUGHNESS"),
+            (TriggerCode.PRICKLY_TEXTURE, "ROUGHNESS"),
+            (TriggerCode.CHAFING, "ROUGHNESS"),
+            (TriggerCode.STATIC, "ROUGHNESS"),
+            (TriggerCode.STIFF, "ROUGHNESS"),
+            (TriggerCode.WARM_FABRIC, "HEAT"),
+        ]
+        for code, axis in cases:
+            with self.subTest(code=code):
+                result = scores(detected=[review(code, "후기 문장")])
+                self.assertEqual(result[axis], 2)
+                self.assertEqual(sum(result.values()), 2)
+
+    def test_material_and_sensation_on_one_sentence_count_once(self):
+        # 울 옷의 "따가워요" → WOOL(ROUGHNESS, HEAT) + PRICKLY_TEXTURE(ROUGHNESS): 한 문장이라 ROUGHNESS는 1건
+        sentence = "입으면 따가워요"
+        result = scores(detected=[review(TriggerCode.WOOL, sentence), review(TriggerCode.PRICKLY_TEXTURE, sentence)])
+        self.assertEqual((result["ROUGHNESS"], result["HEAT"]), (2, 2))
+
+    def test_warm_fabric_in_product_text_is_level_two_on_heat(self):
+        result = scores(detected=[product(TriggerCode.WARM_FABRIC, "기모")])
+        self.assertEqual(result["HEAT"], 2)
+
     def test_review_count_levels(self):
         cases = [(0, 0), (1, 2), (2, 3), (3, 4), (6, 4)]
         for count, expected in cases:
@@ -114,6 +152,8 @@ class CodesMdSyncTests(unittest.TestCase):
                 section = "MATERIAL"
             elif line.startswith("### 1-2"):
                 section = "STRUCTURE"
+            elif line.startswith("### 1-3"):
+                section = "SENSATION"
             elif line.startswith("## "):
                 section = None
             match = re.match(r"\|\s*`([A-Z_]+)`\s*\|[^|]*\|([^|]*)\|", line)
@@ -122,7 +162,8 @@ class CodesMdSyncTests(unittest.TestCase):
                 cls.rows[match.group(1)] = (section, axes)
 
     def test_docs_table_was_parsed(self):
-        self.assertEqual(len(self.rows), 16)
+        self.assertEqual(len(self.rows), len(TriggerCode))
+        self.assertEqual(len(self.rows), 25)  # 소재 9 + 구조·부위 10 + 감각 6
 
     def test_related_axes_match_docs(self):
         self.assertEqual({code.value: axes for code, axes in RELATED_AXES.items()}, {c: a for c, (_, a) in self.rows.items()})
