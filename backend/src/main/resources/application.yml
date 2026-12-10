@@ -46,7 +46,7 @@ app:
     # 이미지를 보내는 캡처 검사는 최악 약 2분이 걸림 (docs/api.md 2-1)
     image-timeout: 150s
     # 모델이나 프롬프트가 바뀌어 캐시한 상품을 다시 분석해야 하면 값을 바꿈
-    cache-version: ${AI_CACHE_VERSION:ai-4}
+    cache-version: ${AI_CACHE_VERSION:ai-6}
     health-check-on-start: true
   crawl:
     # 지원 쇼핑몰 도메인 목록 (F-06). 지금은 29CM만 지원함
