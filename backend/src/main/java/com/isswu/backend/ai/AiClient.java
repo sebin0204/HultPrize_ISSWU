@@ -4,7 +4,7 @@ package com.isswu.backend.ai;
 public interface AiClient {
 
     /** 캡처에서 읽은 것이 없을 때 INVALID_INPUT과 함께 보내는 안내. */
-    String UNREADABLE_CAPTURE_MESSAGE = "캡처에서 상품 정보를 읽지 못했어요. 소재란이나 리뷰가 잘 보이게 다시 올려 주세요";
+    String UNREADABLE_CAPTURE_MESSAGE = "옷 상품 정보나 후기가 보이는 화면을 올려 주세요";
 
     AnalysisResult analyze(AnalysisRequest request);
 

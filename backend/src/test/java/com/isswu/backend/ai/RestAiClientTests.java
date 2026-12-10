@@ -195,7 +195,7 @@ class RestAiClientTests {
         assertThatThrownBy(() -> client(Duration.ofSeconds(5)).analyze(IMAGE_REQUEST))
                 .isInstanceOfSatisfying(ApiException.class, e -> {
                     assertThat(e.code()).isEqualTo(ErrorCode.INVALID_INPUT);
-                    assertThat(e.getMessage()).isEqualTo(AiClient.UNREADABLE_CAPTURE_MESSAGE);
+                    assertThat(e.getMessage()).isEqualTo("옷 상품 정보나 후기가 보이는 화면을 올려 주세요");
                 });
         assertThat(requests).hasValue(1);
     }
