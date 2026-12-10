@@ -144,3 +144,6 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 | `NOT_FOUND` | 404 | 대상이 없음 |
 | `CRAWL_FAILED` | 502 | 상품 페이지 수집 실패 → 캡처 업로드 안내 |
 | `ANALYSIS_FAILED` | 502 | AI 분석 실패 |
+| `EMAIL_DUPLICATED` | 409 | 이미 가입된 이메일 |
+| `INVALID_CREDENTIALS` | 401 | 로그인 실패 (이메일 또는 비밀번호가 맞지 않음) |
+| `UNAUTHORIZED` | 401 | 토큰이 없거나 만료·위조됨 → 로그인 화면 안내 |
