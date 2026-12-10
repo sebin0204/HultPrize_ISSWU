@@ -4,6 +4,7 @@ import { api } from '../api'
 import type { InspectionResult } from '../api/types'
 import AxisRadar from '../components/AxisRadar'
 import ErrorNotice from '../components/ErrorNotice'
+import FabricLibrary from '../components/FabricLibrary'
 import { AXIS_LABEL, VERDICT_LABEL } from '../constants/codes'
 import { displayProductName } from '../productName'
 
@@ -52,6 +53,8 @@ export default function ResultPage() {
           내 프로필과 관련된 축: {result.highlightAxes.map((a) => AXIS_LABEL[a]).join(', ')}
         </p>
       )}
+
+      <FabricLibrary materials={product.materials} />
     </div>
   )
 }
