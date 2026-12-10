@@ -62,6 +62,10 @@ public class Inspection {
     @Column(nullable = false)
     private boolean purchased;
 
+    /** 수집한 리뷰 수. 캡처 검사와 이 컬럼이 생기기 전의 검사는 null임. */
+    @Column(name = "review_count")
+    private Integer reviewCount;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -81,6 +85,7 @@ public class Inspection {
             String productName,
             String productUrl,
             String imageUrl,
+            Integer reviewCount,
             String materialsJson,
             String axisScoresJson,
             JudgeBasis basis) {
@@ -89,6 +94,7 @@ public class Inspection {
         this.productName = productName;
         this.productUrl = productUrl;
         this.imageUrl = imageUrl;
+        this.reviewCount = reviewCount;
         this.materialsJson = materialsJson;
         this.axisScoresJson = axisScoresJson;
         this.basis = basis;
@@ -126,6 +132,10 @@ public class Inspection {
 
     String getImageUrl() {
         return imageUrl;
+    }
+
+    Integer getReviewCount() {
+        return reviewCount;
     }
 
     String getMaterialsJson() {

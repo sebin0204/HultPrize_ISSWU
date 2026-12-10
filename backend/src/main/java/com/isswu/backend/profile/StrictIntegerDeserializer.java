@@ -1,0 +1,19 @@
+package com.isswu.backend.profile;
+
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import java.io.IOException;
+
+/** 정수만 받음. 기본 동작은 5.9를 5로 잘라 범위 검사를 통과시킴. */
+class StrictIntegerDeserializer extends JsonDeserializer<Integer> {
+
+    @Override
+    public Integer deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+        if (parser.currentToken() != JsonToken.VALUE_NUMBER_INT) {
+            return context.reportInputMismatch(Integer.class, "정수가 아님");
+        }
+        return parser.getIntValue();
+    }
+}

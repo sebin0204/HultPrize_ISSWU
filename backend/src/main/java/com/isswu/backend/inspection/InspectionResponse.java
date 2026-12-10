@@ -23,17 +23,20 @@ public record InspectionResponse(
         List<AxisCode> highlightAxes,
         boolean purchased) {
 
-    public record Product(String name, String url, String imageUrl, List<Material> materials) {
+    public record Product(String name, String url, String imageUrl, String shopName, List<Material> materials) {
     }
 
     public record Material(TriggerCode code, String label, int percent) {
     }
 
-    public record Summary(JudgeBasis basis, int safeCount, int cautionCount) {
+    public record Summary(JudgeBasis basis, int safeCount, int cautionCount, Integer reviewCount) {
     }
 
-    /** {@code code}는 basis가 PROFILE이면 TriggerCode, DEFAULT이면 AxisCode임. */
-    public record Item(String code, String label, Verdict verdict, List<Evidence> evidences) {
+    /**
+     * {@code code}는 basis가 PROFILE이면 TriggerCode, DEFAULT이면 AxisCode임. {@code note}는 근거 원문이 아닌 안내 문구라
+     * evidences와 따로 둠.
+     */
+    public record Item(String code, String label, Verdict verdict, List<Evidence> evidences, String note) {
     }
 
     public record Evidence(EvidenceSource source, String text) {

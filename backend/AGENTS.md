@@ -92,9 +92,12 @@
 ### 프로필 (F-03)
 - `PUT /api/profile`로 전체 교체할 때 기존 항목의 weight는 유지함
 - 새로 추가된 항목은 1.0, 빠진 항목은 삭제함
+- `customNote`, `dailyImpact`는 `users`에 저장만 하고 판정에는 쓰지 않음. `dailyImpact`는 정수만 받음
+- `customNote`는 앞뒤 공백을 잘라 저장하고, 남는 글이 없으면 `null`. 200자 제한은 자른 뒤에 적용함
 
 ### 판정 (F-08)
 - `basis = DEFAULT`의 근거는 `codes.md`의 "관련 축" 표를 역으로 써서, 축별로 관련 항목의 `detected` 근거를 모음
+- `reviewCount`는 검사 시점의 수집 리뷰 수를 `inspections.review_count`에 저장함. `shopName`과 `items[].note`는 저장하지 않고 응답할 때 만듦
 
 ### 검사 기록 (F-15, F-16)
 - 다른 사용자의 검사를 조회하면 `NOT_FOUND`

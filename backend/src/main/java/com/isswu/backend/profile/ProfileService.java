@@ -3,7 +3,6 @@ package com.isswu.backend.profile;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.user.User;
 import com.isswu.backend.user.UserRepository;
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -23,13 +22,14 @@ public class ProfileService {
         this.userRepository = userRepository;
     }
 
-    /** 저장된 항목을 codes.md 순서로 돌려줌. */
+    /** 저장된 프로필을 돌려줌. 항목은 codes.md 순서임. */
     @Transactional(readOnly = true)
-    public List<TriggerCode> getTriggers(User user) {
-        return profileTriggerRepository.findByUserId(user.getId()).stream()
+    public ProfileDto get(User user) {
+        List<TriggerCode> triggers = profileTriggerRepository.findByUserId(user.getId()).stream()
                 .map(ProfileTrigger::getTriggerCode)
                 .sorted()
                 .toList();
+        return new ProfileDto(triggers, user.getCustomNote(), user.getDailyImpact());
     }
 
     /** 프로필 항목별 내부 weight. 판정(F-08)과 정렬(F-11)에 씀. */
@@ -41,10 +41,11 @@ public class ProfileService {
 
     /** 전체 교체. 계속 남는 항목은 weight를 유지하고, 빠진 항목은 삭제함. */
     @Transactional
-    public List<TriggerCode> replaceTriggers(User user, Collection<TriggerCode> requested) {
+    public ProfileDto replace(User user, ProfileDto requested) {
         User locked = userRepository.findForUpdate(user.getId()).orElseThrow();
+        locked.updateOnboardingAnswers(requested.customNote(), requested.dailyImpact());
         Set<TriggerCode> toAdd = EnumSet.noneOf(TriggerCode.class);
-        toAdd.addAll(requested);
+        toAdd.addAll(requested.triggers());
         List<TriggerCode> result = List.copyOf(toAdd);
 
         for (ProfileTrigger existing : profileTriggerRepository.findByUserId(locked.getId())) {
@@ -54,6 +55,6 @@ public class ProfileService {
         }
         profileTriggerRepository.saveAll(
                 toAdd.stream().map(code -> new ProfileTrigger(locked, code)).toList());
-        return result;
+        return new ProfileDto(result, requested.customNote(), requested.dailyImpact());
     }
 }

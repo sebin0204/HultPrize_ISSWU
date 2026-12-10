@@ -25,6 +25,23 @@ public class ShopLinks {
         this.properties = properties;
     }
 
+    /** 검사 결과에 보여 줄 쇼핑몰 이름. 29CM 링크가 아니거나 링크가 없으면 null. */
+    public static String shopName(String url) {
+        if (url == null) {
+            return null;
+        }
+        try {
+            String host = new URI(url.strip()).getHost();
+            if (host == null) {
+                return null;
+            }
+            String lower = host.toLowerCase(Locale.ROOT);
+            return lower.equals("29cm.co.kr") || lower.endsWith(".29cm.co.kr") ? "29CM" : null;
+        } catch (URISyntaxException e) {
+            return null;
+        }
+    }
+
     public ProductLink parse(String url) {
         URI uri = toUri(url.strip());
         if (!properties.supportedDomains().contains(uri.getHost().toLowerCase(Locale.ROOT))) {
