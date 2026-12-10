@@ -20,7 +20,7 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 |---|---|---|---|---|
 | `WOOL` | 울 | ROUGHNESS, HEAT | 혼용률의 울·모·wool | 따가워요, 까슬해요, 간지러워요 |
 | `ANGORA` | 앙고라 | ROUGHNESS | 혼용률의 앙고라·angora | 털이 날려요, 간지러워요 |
-| `ACRYLIC` | 아크릴 | ROUGHNESS, HEAT | 혼용률의 아크릴·acrylic | 보풀, 정전기, 까끌해요 |
+| `ACRYLIC` | 아크릴 | ROUGHNESS, HEAT | 혼용률의 아크릴·acrylic | 정전기, 까끌해요 |
 | `POLYESTER` | 폴리에스터 | HEAT | 혼용률의 폴리·polyester | 땀이 차요, 답답해요 |
 | `NYLON` | 나일론 | ROUGHNESS, HEAT | 혼용률의 나일론·nylon | 사각거려요, 바스락거려요 |
 | `LINEN` | 린넨 | ROUGHNESS | 혼용률의 린넨·마·linen | 뻣뻣해요, 까칠해요 |
