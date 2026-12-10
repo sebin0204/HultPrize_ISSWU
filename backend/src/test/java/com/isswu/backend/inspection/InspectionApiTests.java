@@ -242,23 +242,13 @@ class InspectionApiTests {
     }
 
     @Test
-    void rejectsCaptureWhenNothingWasRead() throws Exception {
+    void acceptsCaptureWithNothingDetected() throws Exception {
+        // 칭찬만 있는 후기 캡처. 글자를 못 읽은 경우는 AI가 400을 줌 (RestAiClientTests)
         doReturn(analysis("", List.of())).when(aiClient).analyze(any());
-        long before = count("inspections");
 
-        // 사용자가 상품명을 입력해도 캡처를 읽은 것으로 보지 않음
-        expectError(
-                        mockMvc.perform(multipart("/api/inspections/capture")
-                                .file(IMAGE)
-                                .param("productName", "니트")
-                                .header(HEADER, UUID.randomUUID().toString())),
-                        400,
-                        "INVALID_INPUT");
         mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).header(HEADER, UUID.randomUUID().toString()))
-                .andExpect(jsonPath("$.message")
-                        .value("캡처에서 상품 정보를 읽지 못했어요. 소재란이나 리뷰가 잘 보이게 다시 올려 주세요"));
-
-        assertThat(count("inspections")).isEqualTo(before);
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.product.name").value(nullValue()));
     }
 
     @ParameterizedTest
