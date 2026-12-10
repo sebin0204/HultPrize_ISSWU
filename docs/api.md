@@ -132,11 +132,11 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
       "relatedAxis": null
     },
     {
-      "code": "ACRYLIC",
-      "label": "아크릴",
+      "code": "ROUGH_TEXTURE",
+      "label": "거친 소재",
       "verdict": "CAUTION",
       "evidences": [
-        { "source": "PRODUCT", "text": "아크릴 60%" }
+        { "source": "REVIEW", "text": "원단이 좀 거칠어요" }
       ],
       "note": null,
       "relatedAxis": "ROUGHNESS"
@@ -167,7 +167,9 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 
 사용자가 고르지 않은 코드 때문에 내 기준 축 점수는 높은데 결과는 전부 안심으로 보이는 일을 막음
 
-- `highlightAxes` 중 `axisScores`가 3 이상인 축이 있으면, 그 축에 연결된 코드(`codes.md` 1장 "관련 축") 중 이번 검사에서 탐지됐고 프로필에 없는 코드를 `CAUTION` 항목으로 추가함
+- `highlightAxes` 중 `axisScores`가 3 이상인 축이 있으면, 그 축에 연결된 코드(`codes.md` 1장 "관련 축") 중 이번 검사에서 탐지됐고 프로필에 없는 `STRUCTURE`·`SENSATION` 코드를 `CAUTION` 항목으로 추가함
+- `MATERIAL` 코드는 추가하지 않음. 소재는 사용자가 온보딩에서 직접 고르는 항목이라, 고르지 않은 것은 상품 정보나 리뷰에 실제 불편·구조 근거가 있을 때만 알려 줌
+- 그래서 축 점수가 소재 비율만으로 3 이상이면 추가되는 항목이 없을 수 있음
 - 추가한 항목의 `code`, `label`은 그 코드의 것(예: `ROUGH_TEXTURE`, "거친 소재"), `evidences`는 그 코드의 탐지 근거 전부
 - 한 코드가 여러 내 기준 축에 걸리면 한 번만 넣고, `relatedAxis`는 `codes.md` 2장 축 순서상 먼저인 축
 - `cautionCount`에 포함함
