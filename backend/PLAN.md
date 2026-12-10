@@ -13,7 +13,8 @@
 | 8 | `feat/F-07-ai-client` | ✅ 완료 |
 | 7 | `feat/F-05-capture` | ✅ 완료 |
 | 9 | `feat/F-15-history-purchase` | ✅ 완료 |
-| - | `feat/F-24-design-codes` | 진행 중 |
+| - | `feat/F-24-design-codes` | ✅ 완료 |
+| - | `fix/F-08-note-name-materials` | 진행 중 |
 | 10 | `feat/F-17-wear-review` | 대기 |
 | 11 | `chore/be-demo-hardening` | 대기 |
 
@@ -48,17 +49,23 @@ AI mock(`AiClient` 인터페이스)에 연결해 mock 검사 API 교체. `detect
 multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출, 이미지는 저장하지 않음
 
 - 장당 8MB, PNG/JPEG/WEBP. 캡처 검사만 AI 응답을 150초까지 기다림
-- [ ] **임시 기준 제거 (AI 수정 반영 후):** AI가 이미지 글자를 못 읽으면 `400 INVALID_INPUT`을 주도록 요청함. 반영되면 `InspectionService.isUnreadable`과 관련 테스트, `AGENTS.md`의 해당 줄을 삭제함. AI의 400을 `INVALID_INPUT`으로 바꾸는 처리는 이미 들어가 있어 유지함
+- [ ] **임시 기준 제거 다시 판단:** AI는 이미지 글자를 못 읽으면 `400 INVALID_INPUT`을 줌(#28). AI가 코드 없는 소재와 `category`를 보내기 시작하면 `InspectionService.isUnreadable`을 지울지 정함. 지우면 관련 테스트와 `AGENTS.md`의 해당 줄도 삭제함. AI의 400을 `INVALID_INPUT`으로 바꾸는 처리는 유지함
   - 임시 기준은 `소재: 면 100%`처럼 코드에 없는 소재만 있는 캡처도 막음
 
 ## 9. [F-15] 검사 기록·구매 표시 — 완료
 `GET /api/inspections`(최신순, `wearReviewed` 포함), `POST /api/inspections/{id}/purchase`(204)
 
-## 디자인팀 합의 반영 (docs PR #30)
+## 디자인팀 합의 반영 (docs PR #30) — 완료
 새 코드 9개와 `SENSATION` 유형, 라벨 변경, 프로필 `customNote`·`dailyImpact`, 결과의 `product.shopName`·`summary.reviewCount`·`items[].note`
 
 - [ ] AI 쪽 코드표·프롬프트 작업이 끝나면 `AI_CACHE_VERSION`을 올림. 그 전에는 AI가 새 코드를 주지 않아 `SENSATION` 항목이 모두 `SAFE`로 나옴
 - 착용 후기의 `rating`과 `feedbacks` 규칙(api.md 1-7)은 PR 10에서 함
+
+## 안심 note·캡처 상품 이름·코드 없는 소재 (docs PR #33)
+`items[].note`를 항목 종류와 검사 방식별 문구로, 캡처 상품 이름을 소재 조합까지, `materials`에 코드·비율 없는 소재 포함
+
+- [ ] AI가 `materials`의 `name`·`code: null`·`percent: null`, `category`, `productName: null`을 주면 `AI_CACHE_VERSION`을 올림. 그 전에는 면처럼 코드에 없는 소재와 비율 없는 소재가 결과에 없음
+- [ ] AI가 설명 문장을 `productName`으로 주지 않게 되면 40자·마침표 안전장치(`CaptureProductName`)를 지울지 정함
 
 ## 10. [F-17] 착용 후기·weight 상향·프로필 제안
 `POST /api/inspections/{id}/wear-review`, 검사 기록의 `wearReviewed`를 실제 값으로 바꿈(PR 9에서는 항상 false), 불편 후기면 그 검사에서 `CAUTION`이었던 항목 weight +0.5, 프로필 추천은 결정 사항대로(3의 배수일 때만)
@@ -66,4 +73,5 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 ## 11. [chore] 시연 안정화
 시연 상품 캐시 seed, 에러 메시지·CORS 정리, Swagger와 api.md 일치 점검, 전체 흐름 통합 테스트
 
+- [ ] 비율 없는 소재(예: "울 소재 니트")가 `CAUTION`으로 나오는지 확인. 판정은 AI의 `detected` 기준이므로 AI가 넣어 줘야 함
 - 시연 리허설 후에는 `AI_CACHE_VERSION`을 올리지 않음. 다시 분석하면 같은 상품도 결과가 달라질 수 있음

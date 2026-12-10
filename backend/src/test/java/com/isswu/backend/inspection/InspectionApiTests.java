@@ -186,9 +186,10 @@ class InspectionApiTests {
     }
 
     @Test
-    void addsNoteOnlyToSafeSensationItems() throws Exception {
+    void addsNotesToSafeItems() throws Exception {
         doReturn(new AnalysisResult(
                         "니트",
+                        null,
                         List.of(),
                         List.of(new AnalysisResult.Detection(
                                 TriggerCode.PRICKLY_TEXTURE, EvidenceSource.REVIEW, "따가워요")),
@@ -201,7 +202,7 @@ class InspectionApiTests {
                 .andExpect(jsonPath("$.items[0].code").value("PRICKLY_TEXTURE"))
                 .andExpect(jsonPath("$.items[0].note").value(nullValue()))
                 .andExpect(jsonPath("$.items[1].code").value("LINEN"))
-                .andExpect(jsonPath("$.items[1].note").value(nullValue()))
+                .andExpect(jsonPath("$.items[1].note").value("소재 정보를 찾지 못했어요"))
                 .andExpect(jsonPath("$.items[2].code").value("STATIC"))
                 .andExpect(jsonPath("$.items[2].note").value("리뷰에서 관련 언급을 찾지 못했어요"))
                 .andExpect(jsonPath("$.items[2].evidences").isEmpty());
@@ -264,15 +265,56 @@ class InspectionApiTests {
     @CsvSource({"면 100%, false", "'', true"})
     void acceptsCaptureWhenAnythingWasRead(String productName, boolean hasMaterial) throws Exception {
         List<AnalysisResult.Material> materials =
-                hasMaterial ? List.of(new AnalysisResult.Material(TriggerCode.WOOL, 1)) : List.of();
+                hasMaterial ? List.of(new AnalysisResult.Material(null, "면", null)) : List.of();
         doReturn(analysis(productName, materials)).when(aiClient).analyze(any());
 
         mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).header(HEADER, UUID.randomUUID().toString()))
                 .andExpect(status().isCreated());
     }
 
+    @Test
+    void acceptsCaptureWhenOnlyCategoryWasRead() throws Exception {
+        doReturn(new AnalysisResult(null, "니트", List.of(), List.of(), Map.of())).when(aiClient).analyze(any());
+
+        // 소재가 없으면 category만으로 이름을 만들지 않음
+        mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).header(HEADER, UUID.randomUUID().toString()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.product.name").value(nullValue()));
+    }
+
+    @Test
+    void namesCaptureAndShowsMaterialsWithoutCodeOrPercent() throws Exception {
+        doReturn(new AnalysisResult(
+                        null,
+                        "니트",
+                        List.of(
+                                new AnalysisResult.Material(null, "면", null),
+                                new AnalysisResult.Material(TriggerCode.WOOL, "wool", null)),
+                        List.of(new AnalysisResult.Detection(TriggerCode.WOOL, EvidenceSource.PRODUCT, "울 소재")),
+                        Map.of()))
+                .when(aiClient).analyze(any());
+        UUID guest = UUID.randomUUID();
+        saveProfile(guest, "[\"WOOL\",\"LINEN\"]");
+
+        JsonNode created = body(mockMvc.perform(
+                        multipart("/api/inspections/capture").file(IMAGE).header(HEADER, guest.toString()))
+                .andExpect(status().isCreated()));
+
+        assertThat(created.at("/product/name").asText()).isEqualTo("면 혼방 니트");
+        assertThat(created.at("/product/materials")).isEqualTo(objectMapper.readTree(
+                "[{\"code\":null,\"label\":\"면\",\"percent\":null},"
+                        + "{\"code\":\"WOOL\",\"label\":\"울\",\"percent\":null}]"));
+        // 비율이 없어도 판정에는 씀
+        assertThat(created.at("/items/0/code").asText()).isEqualTo("WOOL");
+        assertThat(created.at("/items/0/verdict").asText()).isEqualTo("CAUTION");
+        // 읽은 소재가 있으므로 안심 소재에는 안내가 없음
+        assertThat(created.at("/items/1/note").isNull()).isTrue();
+        send(guest, get("/api/inspections"))
+                .andExpect(jsonPath("$.inspections[0].productName").value("면 혼방 니트"));
+    }
+
     private static AnalysisResult analysis(String productName, List<AnalysisResult.Material> materials) {
-        return new AnalysisResult(productName, materials, List.of(), Map.of());
+        return new AnalysisResult(productName, null, materials, List.of(), Map.of());
     }
 
     @Test

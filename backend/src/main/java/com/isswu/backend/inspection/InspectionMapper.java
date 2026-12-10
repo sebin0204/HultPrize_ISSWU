@@ -6,9 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.isswu.backend.ai.AnalysisResult;
 import com.isswu.backend.code.AxisCode;
 import com.isswu.backend.code.InspectionSource;
-import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
-import com.isswu.backend.code.TriggerType;
 import com.isswu.backend.code.Verdict;
 import com.isswu.backend.crawl.ShopLinks;
 import com.isswu.backend.inspection.InspectionResponse.Evidence;
@@ -25,8 +23,6 @@ import org.springframework.stereotype.Component;
 /** 분석·판정 결과를 저장 형태로, 저장된 검사를 응답 형태로 바꿈. */
 @Component
 class InspectionMapper {
-
-    private static final String NO_MENTION_NOTE = "리뷰에서 관련 언급을 찾지 못했어요";
 
     private final ObjectMapper objectMapper;
 
@@ -64,14 +60,16 @@ class InspectionMapper {
     }
 
     InspectionResponse toResponse(Inspection inspection) {
-        List<Item> items = inspection.getItems().stream().map(item -> toItem(inspection, item)).toList();
-        int cautionCount = (int) items.stream().filter(item -> item.verdict() == Verdict.CAUTION).count();
         List<Material> materials = read(
                         inspection.getMaterialsJson(), new TypeReference<List<AnalysisResult.Material>>() {
                         })
                 .stream()
-                .map(material -> new Material(material.code(), material.code().label(), material.percent()))
+                .map(material -> new Material(material.code(), material.label(), material.percent()))
                 .toList();
+        List<Item> items = inspection.getItems().stream()
+                .map(item -> toItem(inspection, item, !materials.isEmpty()))
+                .toList();
+        int cautionCount = (int) items.stream().filter(item -> item.verdict() == Verdict.CAUTION).count();
 
         return new InspectionResponse(
                 inspection.getId(),
@@ -110,22 +108,16 @@ class InspectionMapper {
                 inspection.getCreatedAt());
     }
 
-    private Item toItem(Inspection inspection, InspectionItem item) {
+    private Item toItem(Inspection inspection, InspectionItem item, boolean hasMaterials) {
         String label = switch (inspection.getBasis()) {
             case PROFILE -> TriggerCode.valueOf(item.getCode()).label();
             case DEFAULT -> AxisCode.valueOf(item.getCode()).label();
         };
         List<Evidence> evidences = read(item.getEvidencesJson(), new TypeReference<List<Evidence>>() {
         });
-        return new Item(item.getCode(), label, item.getVerdict(), evidences, note(inspection.getBasis(), item));
-    }
-
-    /** 감각 항목은 리뷰에서 찾으므로 안심이면 언급이 없었다고 알림 (docs/api.md 1-4). */
-    private static String note(JudgeBasis basis, InspectionItem item) {
-        boolean unmentionedSensation = basis == JudgeBasis.PROFILE
-                && item.getVerdict() == Verdict.SAFE
-                && TriggerCode.valueOf(item.getCode()).type() == TriggerType.SENSATION;
-        return unmentionedSensation ? NO_MENTION_NOTE : null;
+        String note = SafeNotes.of(
+                inspection.getBasis(), inspection.getSource(), item.getVerdict(), item.getCode(), hasMaterials);
+        return new Item(item.getCode(), label, item.getVerdict(), evidences, note);
     }
 
     private String write(Object value) {
