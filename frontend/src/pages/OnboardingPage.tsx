@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import type { TriggerCode } from '../api/types'
 import ErrorNotice from '../components/ErrorNotice'
@@ -80,6 +80,10 @@ export default function OnboardingPage() {
                 </button>
               ))}
             </div>
+            {/* 다른 기기에서 이미 가입한 사람은 온보딩 없이 로그인한다 */}
+            <p className="auth-switch">
+              이미 계정이 있나요? <Link to="/login">로그인</Link>
+            </p>
           </>
         )}
         {step === 1 && (

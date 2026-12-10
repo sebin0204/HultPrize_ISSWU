@@ -26,6 +26,7 @@ export type BodyPart =
 
 export type ErrorCode =
   | 'INVALID_INPUT' | 'UNSUPPORTED_SHOP' | 'NOT_FOUND' | 'CRAWL_FAILED' | 'ANALYSIS_FAILED'
+  | 'UNAUTHORIZED' | 'INVALID_CREDENTIALS' | 'EMAIL_DUPLICATED'
 
 // ---- docs/api.md 1-1 감각 프로필
 export interface Profile {
@@ -115,6 +116,29 @@ export interface WearReviewResponse {
 }
 
 // ---- 0-3 에러 응답
+// ---- docs/api.md 1-8 회원가입·로그인
+// 비밀번호 확인 칸은 FE에서만 비교하고 서버로 보내지 않는다
+export interface SignupRequest {
+  nickname: string
+  email: string
+  password: string
+}
+
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
+export interface AuthUser {
+  nickname: string
+  email: string
+}
+
+export interface AuthResponse {
+  accessToken: string
+  user: AuthUser
+}
+
 export interface ErrorBody {
   code: ErrorCode
   message: string

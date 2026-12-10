@@ -22,4 +22,9 @@ export const realApi: Api = {
       method: 'POST',
       body: JSON.stringify(review),
     }),
+  signup: (request) =>
+    apiFetch('/api/auth/signup', { method: 'POST', body: JSON.stringify(request), authRequest: true }),
+  login: (request) =>
+    apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify(request), authRequest: true }),
+  getMe: () => apiFetch('/api/me'),
 }

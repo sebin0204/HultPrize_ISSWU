@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
-// 온보딩·검사 진행·후기 쓰기는 화면 전체를 쓰므로 하단 탭을 숨긴다
-const FULL_SCREEN_PREFIXES = ['/onboarding', '/inspect', '/review']
+// 온보딩·검사 진행·후기 쓰기·로그인·가입은 화면 전체를 쓰므로 하단 탭을 숨긴다
+const FULL_SCREEN_PREFIXES = ['/onboarding', '/inspect', '/review', '/login', '/signup']
 
 export default function Layout() {
   const { pathname } = useLocation()
