@@ -174,6 +174,21 @@ class AnalyzeEndpointTests(unittest.TestCase):
         transcribe.assert_awaited_once_with(["abc"])
         analyze.assert_awaited_once_with(["입으면 목이 까슬해요"], capture.product_text)
 
+    def test_capture_without_name_line_has_null_name_and_category_from_text(self):
+        # 상품명 없이 설명 + 소재만 있는 캡처 (리허설에서 나온 경우)
+        capture = CaptureText(
+            product_text="버튼의 온,오프 방식에 따라 터틀넥부터 세일러카라 등\n다양하게 연출할 수 있어요.\n"
+            + "가" * 300 + "\n부드러운 니트 소재\n소재: 울 30%, 아크릴 70%",
+        )
+        transcribe = AsyncMock(return_value=capture)
+        analyze = AsyncMock(return_value=[])
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(
+            capture_analyzer, "transcribe_images", new=transcribe
+        ), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+            body = client.post("/analyze", json={"images": ["abc"]}).json()
+        self.assertIsNone(body["productName"])
+        self.assertEqual(body["category"], "니트")
+
     def test_request_text_and_image_text_are_combined(self):
         capture = CaptureText(product_text="소재: 울 40%", reviews=["이미지 후기"])
         transcribe = AsyncMock(return_value=capture)

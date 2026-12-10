@@ -218,6 +218,13 @@ class ProductNameTests(unittest.TestCase):
     def test_empty_labeled_name_is_none(self):
         self.assertIsNone(extract_product_name("상품명: \n소재: 울 30%"))
 
+    def test_first_line_not_used_when_disallowed(self):
+        # 캡처에서 옮긴 글: '상품명:' 줄이 없으면 설명 첫 줄을 이름으로 쓰지 않음
+        text = "버튼의 온,오프 방식에 따라 터틀넥부터 세일러카라 등\n소재: 울 30%"
+        self.assertEqual(extract_product_name(text), "버튼의 온,오프 방식에 따라 터틀넥부터 세일러카라 등")
+        self.assertIsNone(extract_product_name(text, allow_first_line=False))
+        self.assertEqual(extract_product_name("상품명: 알파카 니트\n" + text, allow_first_line=False), "알파카 니트")
+
     def test_long_name_is_cut(self):
         self.assertEqual(len(extract_product_name("상품명: " + "가" * 300)), 100)
 
@@ -238,8 +245,16 @@ class CategoryTests(unittest.TestCase):
     def test_falls_back_to_start_of_text(self):
         self.assertEqual(extract_category("부드러운 가디건이에요\n소재: 울 30%", None), "가디건")
 
+    def test_front_of_text_wins_over_later_mentions(self):
+        # 앞부분에 옷 종류가 있으면 뒤쪽 코디 추천의 다른 옷 종류는 보지 않음
+        self.assertEqual(extract_category("부드러운 가디건이에요\n" + "가" * 400 + " 슬랙스와 코디", None), "가디건")
+
+    def test_falls_back_to_whole_text_when_front_has_none(self):
+        # 캡처에서 상품명 없이 설명만 옮긴 경우: 설명 뒤쪽의 "니트"라도 씀
+        self.assertEqual(extract_category("소재: 울 30%\n" + "가" * 400 + " 니트", None), "니트")
+
     def test_not_found_is_none(self):
-        self.assertIsNone(extract_category("소재: 울 30%\n" + "가" * 400 + " 니트", None))
+        self.assertIsNone(extract_category("소재: 울 30%\n" + "가" * 400, None))
         self.assertIsNone(extract_category("", None))
 
     def test_analysis_includes_category(self):

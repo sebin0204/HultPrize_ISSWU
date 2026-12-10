@@ -8,7 +8,7 @@
   리뷰 분석(F-07)으로 detected의 REVIEW 항목을, 규칙 기반 상품 분석(product_analyzer)으로
   상품명·소재·PRODUCT 근거를 채움. 요청의 productText·reviews에 이미지에서 옮긴 글을 합쳐서 씀.
   상품 글자가 하나도 없으면 productName·category는 null, materials·PRODUCT 근거는 빈 목록.
-  productName은 이름이 분명할 때만(`상품명:` 줄, 또는 짧은 첫 줄) 주고 아니면 null. category는 글에 적힌 옷 종류.
+  productName은 이름이 분명할 때만(`상품명:` 줄, 또는 요청 글의 짧은 첫 줄) 주고 아니면 null. category는 글에 적힌 옷 종류.
   materials는 읽은 소재를 표기 순서대로 전부 담음(codes.md에 없는 소재는 code null, 비율을 모르면 percent null).
   축 점수는 위에서 만든 materials·detected로 계산함(axis_scorer, 기준: prompts/axis_scoring.md)
 """
@@ -112,7 +112,11 @@ async def analyze(req: AnalyzeRequest):
         return _error_response(502, ErrorCode.ANALYSIS_FAILED, ANALYSIS_FAILED_MESSAGE)
 
     if product_text:
-        product = product_analyzer.analyze_product_text(product_text)
+        # 첫 줄을 이름으로 보는 규칙은 요청 글(BE가 보낸 상품 글)에만 씀. 글이 캡처에서 옮긴 것뿐이면
+        # 이름이 분명할 때만 있는 '상품명:' 줄로만 이름을 정함 (설명 문장 일부가 이름이 되는 것 막기)
+        product = product_analyzer.analyze_product_text(
+            product_text, allow_first_line_name=bool(req.productText.strip())
+        )
         product_name, category = product.product_name, product.category
         materials, product_detected = product.materials, product.detected
     else:
