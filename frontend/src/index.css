@@ -172,3 +172,12 @@ input.field { color: var(--gray-900); }
 .touch-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .row { display: flex; gap: 8px; margin-top: 12px; }
 .analyzing-body h1 { white-space: pre-line; }
+
+/* 결과: 원단 라이브러리 */
+.fabrics { margin: 24px 0 8px; display: grid; gap: 8px; }
+.fabric-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+.fabric-card { flex: 0 0 148px; scroll-snap-align: start; display: grid; gap: 2px; align-content: start; }
+.fabric-img { width: 148px; height: 148px; border-radius: 10px; object-fit: cover; background: var(--gray-100); display: block; }
+.fabric-empty { display: flex; align-items: center; justify-content: center; color: var(--gray-500); font-size: 14px; }
+.fabric-card b { margin-top: 6px; font-size: 15px; font-weight: 600; }
+.fabric-card span { font-size: 13px; color: var(--gray-700); }
