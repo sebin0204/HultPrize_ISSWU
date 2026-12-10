@@ -20,7 +20,8 @@ export default function HomePage() {
   }, [])
 
   // 처음 오는 사람은 온보딩부터
-  if (!isOnboarded()) return <Navigate to="/onboarding" replace />
+  // 첫 방문(로그인 전)은 로그인·회원가입이 있는 첫 화면으로, 방금 가입해 온보딩 전이면 온보딩으로 보낸다
+  if (!isOnboarded()) return <Navigate to={getToken() ? '/onboarding' : '/welcome'} replace />
 
   return (
     <div>

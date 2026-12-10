@@ -239,3 +239,11 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .thumb { position: relative; }
 .thumb button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #333; color: #fff; font-size: 13px; line-height: 22px; padding: 0; cursor: pointer; }
 .capture-tips { margin: 16px 0 0; padding-left: 18px; color: var(--gray-700); font-size: 14px; line-height: 1.7; }
+
+/* 첫 화면: 파란 배경 가운데 앱 이름, 아래에 로그인·회원가입 */
+.welcome { flex: 1; display: flex; flex-direction: column; background: var(--blue); color: #fff; padding: 0 20px 32px; }
+.welcome-name { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; font-size: 22px; font-weight: 700; }
+.welcome-actions { display: grid; gap: 10px; }
+.welcome-actions .btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.welcome-login { background: #fff; color: var(--blue-dark); }
+.welcome-signup { background: transparent; color: #fff; border: 1px solid #fff; }
