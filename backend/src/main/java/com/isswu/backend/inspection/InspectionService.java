@@ -11,6 +11,7 @@ import com.isswu.backend.crawl.ShopLinks;
 import com.isswu.backend.profile.ProfileService;
 import com.isswu.backend.user.User;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -24,6 +25,7 @@ public class InspectionService {
     private final ProfileService profileService;
     private final InspectionRepository inspectionRepository;
     private final InspectionMapper mapper;
+    private final WearReviewRepository wearReviewRepository;
 
     InspectionService(
             AiClient aiClient,
@@ -31,13 +33,15 @@ public class InspectionService {
             ProductAnalyzer productAnalyzer,
             ProfileService profileService,
             InspectionRepository inspectionRepository,
-            InspectionMapper mapper) {
+            InspectionMapper mapper,
+            WearReviewRepository wearReviewRepository) {
         this.aiClient = aiClient;
         this.shopLinks = shopLinks;
         this.productAnalyzer = productAnalyzer;
         this.profileService = profileService;
         this.inspectionRepository = inspectionRepository;
         this.mapper = mapper;
+        this.wearReviewRepository = wearReviewRepository;
     }
 
     /** 상품을 수집해 분석함 (F-06). 상품명과 이미지는 수집한 값을 씀. */
@@ -87,8 +91,9 @@ public class InspectionService {
     /** 내 검사 기록 (F-15). */
     @Transactional(readOnly = true)
     public InspectionListResponse list(User user) {
+        Set<Long> reviewed = wearReviewRepository.findReviewedInspectionIds(user.getId());
         return new InspectionListResponse(inspectionRepository.findHistory(user.getId()).stream()
-                .map(mapper::toListEntry)
+                .map(inspection -> mapper.toListEntry(inspection, reviewed.contains(inspection.getId())))
                 .toList());
     }
 

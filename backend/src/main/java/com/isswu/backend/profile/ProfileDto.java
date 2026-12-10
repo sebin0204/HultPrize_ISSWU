@@ -2,6 +2,7 @@ package com.isswu.backend.profile;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.isswu.backend.code.TriggerCode;
+import com.isswu.backend.common.json.StrictIntegerDeserializer;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;

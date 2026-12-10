@@ -93,7 +93,7 @@ class InspectionMapper {
                 inspection.isPurchased());
     }
 
-    InspectionListResponse.Entry toListEntry(Inspection inspection) {
+    InspectionListResponse.Entry toListEntry(Inspection inspection, boolean wearReviewed) {
         int cautionCount = (int) inspection.getItems().stream()
                 .filter(item -> item.getVerdict() == Verdict.CAUTION)
                 .count();
@@ -104,7 +104,7 @@ class InspectionMapper {
                 inspection.getItems().size() - cautionCount,
                 cautionCount,
                 inspection.isPurchased(),
-                false, // 착용 후기(F-17)가 아직 없음
+                wearReviewed,
                 inspection.getCreatedAt());
     }
 

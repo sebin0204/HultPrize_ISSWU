@@ -24,9 +24,11 @@ import org.springframework.web.multipart.MultipartFile;
 public class InspectionController {
 
     private final InspectionService inspectionService;
+    private final WearReviewService wearReviewService;
 
-    public InspectionController(InspectionService inspectionService) {
+    public InspectionController(InspectionService inspectionService, WearReviewService wearReviewService) {
         this.inspectionService = inspectionService;
+        this.wearReviewService = wearReviewService;
     }
 
     @Operation(summary = "링크로 검사 (F-06, F-08)")
@@ -59,6 +61,15 @@ public class InspectionController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void purchase(@CurrentUser User user, @PathVariable("id") long id) {
         inspectionService.markPurchased(user, id);
+    }
+
+    @Operation(summary = "착용 후기 (F-17~F-19)",
+            description = "검사당 한 번만 남길 수 있음. COMFORTABLE은 단독으로 보냄. 제안이 없으면 빈 배열")
+    @PostMapping("/{id}/wear-review")
+    @ResponseStatus(HttpStatus.CREATED)
+    public WearReviewResponse review(
+            @CurrentUser User user, @PathVariable("id") long id, @Valid @RequestBody WearReviewRequest request) {
+        return wearReviewService.review(user, id, request);
     }
 
     @Operation(summary = "검사 결과 조회")

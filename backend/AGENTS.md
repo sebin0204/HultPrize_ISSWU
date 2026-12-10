@@ -43,7 +43,7 @@
 | `profile_triggers` | id, user_id, trigger_code, weight(default 1.0) |
 | `inspections` | id, user_id, source, product_name, product_url, image_url, materials_json, axis_scores_json, basis, purchased, created_at |
 | `inspection_items` | id, inspection_id, code, verdict, evidences_json, sort_order |
-| `wear_reviews` | id, inspection_id, feedbacks, body_parts, memo, created_at |
+| `wear_reviews` | id, inspection_id(unique), feedbacks, body_parts, memo, rating, created_at |
 | `analysis_cache` | id, product_url(unique), analysis_json, created_at |
 
 ## 시연 안정성
@@ -110,6 +110,9 @@
 - "3번 이상 탐지"는 불편 후기가 남은 검사 중 해당 항목이 `detected`에 있었던 검사 수로 셈
 - 이 횟수가 3의 배수(3, 6, 9...)가 되는 순간에만 `profileSuggestions`에 넣음
 - 거절 기록용 API나 컬럼은 만들지 않음
+- 후기는 검사당 한 번. 구매 표시를 하지 않은 검사에도 남길 수 있음
+- `memo`는 앞뒤 공백을 잘라 저장하고 남는 글이 없으면 `null`. 500자 제한은 자른 뒤에 적용함
+- 제안은 이번 후기의 검사에서 탐지됐고 지금 프로필에 없는 코드만 넣음. `DEFAULT` 검사는 weight를 올리지 않지만 횟수에는 들어감
 
 ### 탐지 결과 저장
 - `inspection_items`는 판정 결과만 담으므로, AI가 탐지한 항목 전체를 검사마다 아래 테이블에 따로 저장함
