@@ -45,6 +45,10 @@ export default function ResultPage() {
       {/* 화면 순서는 감각 점수 게이지 → 주의 항목 → 안심 항목 (디자인 합의 4번). 항목 카드에는 게이지 없이 근거만 보여 준다 */}
       <h2 className="h2" style={{ marginTop: 24 }}>감각 점수</h2>
       <AxisGauge scores={result.axisScores} highlightAxes={result.highlightAxes} />
+      {/* 점수(소재+리뷰)와 항목별 주의(불편 리뷰·구조 정보)가 기준이 달라 생기는 오해를 막는 안내 */}
+      <p className="muted" style={{ marginTop: 8 }}>
+        점수는 소재와 리뷰를 모두 반영해요. 주의는 실제 불편을 말한 리뷰나 구조 정보가 있을 때 떠요.
+      </p>
 
       {cautions.length > 0 && <h2 className="h2" style={{ marginTop: 24 }}>주의 항목</h2>}
       {cautions.map((item) => <ItemCard key={item.code} item={item} />)}
