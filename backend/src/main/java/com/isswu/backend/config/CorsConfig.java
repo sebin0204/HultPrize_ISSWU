@@ -18,7 +18,8 @@ public class CorsConfig {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(properties.allowedOrigins());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT"));
-        cors.setAllowedHeaders(List.of(HttpHeaders.CONTENT_TYPE, CurrentUserArgumentResolver.HEADER));
+        cors.setAllowedHeaders(List.of(
+                HttpHeaders.CONTENT_TYPE, HttpHeaders.AUTHORIZATION, CurrentUserArgumentResolver.HEADER));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);

@@ -1,4 +1,6 @@
 # 테스트는 Docker 없이 돌 수 있도록 메모리 DB를 사용함
+# 테스트에서만 쓰는 값. 서버에는 쓰지 않음
+JWT_SECRET: test-only-jwt-secret-not-for-real-use-0123456789
 app:
   ai:
     health-check-on-start: false
