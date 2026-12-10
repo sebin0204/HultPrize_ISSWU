@@ -19,6 +19,7 @@ const wait = (signal?: AbortSignal, ms = DELAY_MS) =>
 
 let profile: Profile = { triggers: [], customNote: null, dailyImpact: null }
 let purchased = false
+const reviewed = new Set<number>()
 
 // 백엔드 없이 화면을 만들기 위한 가짜 API. 응답 모양은 docs/api.md 예시 그대로다.
 export const mockApi: Api = {
@@ -56,9 +57,13 @@ export const mockApi: Api = {
     await wait()
     purchased = true
   },
-  async submitWearReview() {
+  async submitWearReview(id, review) {
     await wait()
-    return mockSuggestions
+    // 같은 검사에 후기를 두 번 보내면 서버처럼 400을 돌려 FE 에러 표시를 시험할 수 있다 (api.md 1-7)
+    if (reviewed.has(id)) throw new ApiError('INVALID_INPUT', '이미 후기를 남긴 검사예요', 400)
+    reviewed.add(id)
+    // '잘 입음'만 고르면 프로필 제안이 없고, 불편했다고 하면 제안 팝업을 시험할 수 있다
+    return review.feedbacks.includes('COMFORTABLE') ? { profileSuggestions: [] } : mockSuggestions
   },
 }
 

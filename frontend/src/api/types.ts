@@ -94,10 +94,14 @@ export interface HistoryItem {
 }
 
 // ---- 1-7 착용 후기
+// feedbacks는 1개 이상 필수, COMFORTABLE은 다른 느낌과 같이 보낼 수 없다 (api.md 1-7). 나머지는 선택
 export interface WearReviewRequest {
   feedbacks: WearFeedback[]
-  bodyParts: BodyPart[]
-  memo: string
+  bodyParts?: BodyPart[]
+  // 최대 500자
+  memo?: string
+  // 1~5
+  rating?: number
 }
 
 export interface ProfileSuggestion {

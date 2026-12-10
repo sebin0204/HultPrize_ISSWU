@@ -7,9 +7,8 @@ import Hangers from '../components/Hangers'
 import { LinkIcon } from '../components/icons'
 import { useInspectRun } from '../useInspectRun'
 
-// "10초 정도"는 와이어프레임 문구. 실제로는 2.5~54초라 디자인팀·세빈 님과 확인 필요.
-const ESTIMATE_NOTE = '10초 정도 소요돼요'
-const STEPS = ['상품 정보 읽기', '상품 리뷰에서 감각 표현 찾는중', '내 프로필과 비교']
+// 실제 소요 시간이 2.5~54초로 달라서 '10초 정도' 같은 시간 안내 문구는 두지 않는다 (디자인 합의)
+const STEPS = ['상품 정보 확인 중', '리뷰 분석 중', '내 프로필과 비교 중']
 
 // F-06 상품 링크로 자세히보기 (와이어프레임 '상품 링크로 자세히보기 1~3')
 export default function LinkInspectPage() {
@@ -33,7 +32,6 @@ export default function LinkInspectPage() {
     return (
       <AnalyzingScreen
         title="상품 정보를 확인하고 있어요"
-        note={ESTIMATE_NOTE}
         steps={STEPS}
         activeStep={activeStep}
         done={phase === 'done'}
