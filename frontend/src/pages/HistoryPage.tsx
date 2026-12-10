@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { api } from '../api'
 import type { HistoryItem } from '../api/types'
 import ErrorNotice from '../components/ErrorNotice'
@@ -16,6 +17,15 @@ export default function HistoryPage() {
   useEffect(() => {
     api.listInspections().then((r) => setItems(r.inspections)).catch(setError)
   }, [])
+
+  // 후기 저장 후 넘어오면 '기록했어요' 같은 짧은 안내를 잠깐 띄운다 (ReviewPage가 state로 넘김)
+  const location = useLocation()
+  const [toast, setToast] = useState<string | null>((location.state as { toast?: string } | null)?.toast ?? null)
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), 2000)
+    return () => clearTimeout(timer)
+  }, [toast])
 
   const shown = useMemo(() => {
     const list = (items ?? []).filter((i) => tab === 'ALL' || i.purchased)
@@ -49,6 +59,7 @@ export default function HistoryPage() {
           {shown.map((item) => <HistoryRow key={item.inspectionId} item={item} />)}
         </>
       )}
+      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   )
 }

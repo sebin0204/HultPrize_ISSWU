@@ -106,7 +106,8 @@ export default function OnboardingPage() {
         {step === 2 && (
           <>
             <h1 className="h1">나만의 불편 기준이<br />있다면 적어주세요</h1>
-            <p className="muted" style={{ marginTop: 12 }}>위 항목에 없는 불편함도 괜찮아요. 판정에는 쓰이지 않고 나만의 기록으로 남아요.</p>
+            {/* 적은 내용은 검사에 바로 반영되지 않고 다음 업데이트(코드 추가)에 참고한다 (디자인 합의 2번) */}
+            <p className="muted" style={{ marginTop: 12 }}>목록에 없는 불편함이 있다면 알려 주세요. 다음 업데이트에 참고할게요.</p>
             <textarea
               className="note-input"
               value={note}
