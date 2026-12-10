@@ -39,7 +39,7 @@
 ## DB 테이블 (초안)
 | 테이블 | 주요 컬럼 |
 |---|---|
-| `users` | id, guest_id(UUID, unique), created_at |
+| `users` | id, guest_id(UUID, unique), nickname, email(unique), password_hash, custom_note, daily_impact, created_at (계정 정보는 게스트면 null) |
 | `profile_triggers` | id, user_id, trigger_code, weight(default 1.0) |
 | `inspections` | id, user_id, source, product_name, product_url, image_url, materials_json, axis_scores_json, basis, purchased, created_at |
 | `inspection_items` | id, inspection_id, code, verdict, evidences_json, sort_order |
@@ -90,6 +90,12 @@
 - 캡처 검사의 `inspections.image_url`은 `null`
 - AI의 `productName`이 40자를 넘거나 마침표로 끝나면 설명 문장으로 보고 이름으로 쓰지 않음 (`CaptureProductName`)
 - 안심 항목의 안내 문구는 `SafeNotes`에서만 관리함
+
+### 회원가입·로그인
+- Spring Security 필터는 쓰지 않음. `CurrentUserArgumentResolver`에서 토큰과 `X-Guest-Id`를 처리함
+- 가입하면 게스트 행을 그대로 계정으로 바꾸고 `guest_id`는 새 무작위 UUID로 덮어씀 (`ddl-auto`가 `NOT NULL`을 풀지 못함). 게스트 조회는 `email is null`인 행만 봄
+- `JWT_SECRET`은 기본값을 두지 않음. 비밀번호, 토큰, 비밀키는 로그에 남기지 않음
+- 요청 검증은 `AuthRules`에서 직접 함 (검증 애너테이션은 거절한 값을 예외 메시지에 남김)
 
 ### 프로필 (F-03)
 - `PUT /api/profile`로 전체 교체할 때 기존 항목의 weight는 유지함

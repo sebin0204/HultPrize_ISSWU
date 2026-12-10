@@ -15,7 +15,8 @@
 | 9 | `feat/F-15-history-purchase` | ✅ 완료 |
 | - | `feat/F-24-design-codes` | ✅ 완료 |
 | - | `fix/F-08-note-name-materials` | ✅ 완료 |
-| 10 | `feat/F-17-wear-review` | 진행 중 |
+| 10 | `feat/F-17-wear-review` | ✅ 완료 |
+| 12 | `feat/F-24-auth` | 진행 중 |
 | 11 | `chore/be-demo-hardening` | 대기 |
 
 ## 1. [chore] 백엔드 프로젝트 세팅 — 완료
@@ -72,8 +73,12 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 
 - 후기는 검사당 한 번, 메모는 500자, 제안 문구 규칙은 api.md 1-7 (docs PR #35)
 
+## 12. [F-24] 회원가입·로그인 (PR 11보다 먼저 함)
+`POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/me`, JWT(7일)와 게스트 방식 함께 지원, 가입할 때 게스트 데이터 이어 붙이기 (api.md 0-2, 1-8)
+
 ## 11. [chore] 시연 안정화
 시연 상품 캐시 seed, 에러 메시지·CORS 정리, Swagger와 api.md 일치 점검, 전체 흐름 통합 테스트
 
+- [ ] 데모 계정을 미리 만듦. 비밀번호는 환경 변수로 받고 저장소에 올리지 않음
 - [ ] 비율 없는 소재(예: "울 소재 니트")가 `CAUTION`으로 나오는지 확인. 판정은 AI의 `detected` 기준이므로 AI가 넣어 줘야 함
 - 시연 리허설 후에는 `AI_CACHE_VERSION`을 올리지 않음. 다시 분석하면 같은 상품도 결과가 달라질 수 있음

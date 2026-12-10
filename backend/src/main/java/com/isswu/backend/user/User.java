@@ -34,6 +34,16 @@ public class User {
     @Column(name = "daily_impact")
     private Integer dailyImpact;
 
+    /** 계정 정보. 게스트는 셋 다 null임. */
+    @Column(length = 40)
+    private String nickname;
+
+    @Column(unique = true, length = 254)
+    private String email;
+
+    @Column(name = "password_hash", length = 100)
+    private String passwordHash;
+
     protected User() {
     }
 
@@ -53,6 +63,28 @@ public class User {
 
     public Integer getDailyImpact() {
         return dailyImpact;
+    }
+
+    /**
+     * 계정으로 바꿈. 프로필·검사 기록은 그대로 남고, 게스트 ID는 아무에게도 알려주지 않는 값으로 바꿔 끊음.
+     */
+    public void register(String nickname, String email, String passwordHash) {
+        this.nickname = nickname;
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.guestId = UUID.randomUUID();
+    }
+
+    public String getNickname() {
+        return nickname;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
     }
 
     public Long getId() {
