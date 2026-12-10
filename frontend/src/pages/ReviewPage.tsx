@@ -65,8 +65,9 @@ export default function ReviewPage() {
         ...(trimmed ? { memo: trimmed } : {}),
         ...(rating ? { rating } : {}),
       })
+      // 추천할 기준이 없으면 팝업 없이 '기록했어요' 토스트만 띄운다 (디자인 합의 1번)
       if (res.profileSuggestions.length > 0) setSuggestions(res.profileSuggestions)
-      else navigate('/history', { replace: true })
+      else navigate('/history', { replace: true, state: { toast: '기록했어요' } })
     } catch (e) {
       // 같은 검사에 두 번째 후기를 보내면 서버 message("이미 후기를 남긴 검사예요")가 그대로 보인다
       setError(e)
@@ -193,11 +194,14 @@ function SuggestionSheet({ suggestions, onClose }: { suggestions: ProfileSuggest
     }
   }
 
+  // "울을 내 기준에 추가할까요?" (디자인 합의 1번). 여러 개면 "울, 아크릴을 …"
+  const title = `${withObjectParticle(suggestions.map((s) => s.label).join(', '))} 내 기준에 추가할까요?`
+
   return (
-    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="프로필에 추가할까요?">
+    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label={title}>
       <div className="sheet">
-        <h2 className="h2">내 프로필에 추가할까요?</h2>
-        <p className="muted" style={{ marginTop: 6 }}>후기를 바탕으로 이런 항목을 제안해요.</p>
+        <h2 className="h2">{title}</h2>
+        <p className="muted" style={{ marginTop: 6 }}>같은 불편이 여러 번 기록되어 제안해요.</p>
         <ul className="suggest-list">
           {suggestions.map((s) => (
             <li key={s.code}>
@@ -218,4 +222,11 @@ function SuggestionSheet({ suggestions, onClose }: { suggestions: ProfileSuggest
       </div>
     </div>
   )
+}
+
+// 마지막 글자 받침에 따라 '을'/'를'을 붙인다. 한글이 아니면 '을(를)'
+function withObjectParticle(word: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00
+  if (code < 0 || code > 11171) return `${word}을(를)`
+  return `${word}${code % 28 === 0 ? '를' : '을'}`
 }
