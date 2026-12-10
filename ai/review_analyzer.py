@@ -13,12 +13,12 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import List
+from typing import List, Set
 
 from dotenv import load_dotenv
 from pydantic import BaseModel, ValidationError
 
-from codes import EvidenceSource, TriggerCode
+from codes import MATERIAL_CODES, EvidenceSource, TriggerCode
 from schemas import Detected
 
 ENV_FILE = Path(__file__).parent / ".env"
@@ -146,6 +146,16 @@ async def _call_llm(system_prompt: str, user_content: str) -> str:
     if choice.finish_reason == "length":
         raise ReviewAnalysisError("LLM 출력이 길이 제한에서 잘림")
     return choice.message.content or ""
+
+
+def keep_materials_in_product(detected: List[Detected], product_materials: Set[TriggerCode]) -> List[Detected]:
+    """리뷰 근거 중 소재 코드는 상품 정보에 그 소재가 있을 때만 남김 (docs/codes.md 1장 탐지 규칙).
+
+    예: 기모 제품이 아닌데 "털이 많이 빠지네요"가 BRUSHED로 잡히거나, 아크릴이 없는 옷의 "까끌해요"가
+    ACRYLIC으로 잡히는 것을 막음. 같은 문장의 감각 코드(ROUGH_TEXTURE 등)는 그대로 둠.
+    프롬프트에도 같은 규칙이 있지만 LLM이 어길 수 있어 코드에서 한 번 더 거름.
+    """
+    return [d for d in detected if d.code not in MATERIAL_CODES or d.code in product_materials]
 
 
 def split_reviews(reviews: List[str], size: int = REVIEW_CHUNK_SIZE) -> List[List[str]]:

@@ -37,6 +37,7 @@ AI_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(AI_DIR))
 
 from codes import TriggerCode  # noqa: E402
+import product_analyzer  # noqa: E402
 import review_analyzer  # noqa: E402
 
 DEFAULT_DATA = AI_DIR / "eval" / "data" / "reviews_sample.json"
@@ -60,6 +61,11 @@ def _ratio(a: int, b: int) -> float:
 
 async def _predict(item: EvalItem) -> set:
     detected = await review_analyzer.analyze_reviews([item.review], item.productText)
+    # main.py와 같게: 리뷰의 소재 코드는 상품 정보에 있는 소재만 남김
+    product = product_analyzer.analyze_product_text(item.productText)
+    detected = review_analyzer.keep_materials_in_product(
+        detected, product_analyzer.material_codes(product.materials, product.detected)
+    )
     return {d.code.value for d in detected}
 
 

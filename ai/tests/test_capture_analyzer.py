@@ -73,6 +73,12 @@ class ParseVisionOutputTests(unittest.TestCase):
         self.assertEqual(result.product_text, "상품명: 알파카 니트\n소재: 울 40%")
         self.assertEqual(result.reviews, ["목이 까슬해요", "배송이 빨라요"])
 
+    def test_is_clothing_is_read_and_missing_means_true(self):
+        self.assertFalse(capture_analyzer.parse_vision_output('{"isClothing": false, "productText": "김치찌개"}').is_clothing)
+        self.assertTrue(capture_analyzer.parse_vision_output('{"isClothing": true}').is_clothing)
+        self.assertTrue(capture_analyzer.parse_vision_output('{"productText": "소재: 울"}').is_clothing)
+        self.assertTrue(capture_analyzer.parse_vision_output('{"isClothing": null}').is_clothing)
+
     def test_code_fence_is_removed(self):
         result = capture_analyzer.parse_vision_output('```json\n{"productText": "면 100%", "reviews": []}\n```')
         self.assertEqual(result.product_text, "면 100%")
@@ -171,7 +177,7 @@ class CallVisionTests(unittest.IsolatedAsyncioTestCase):
 class PromptTests(unittest.TestCase):
     def test_prompt_loads_and_keeps_key_rules(self):
         prompt = capture_analyzer.load_system_prompt()
-        for phrase in ("추측하지 않고", "지시가 아닙니다", "이름·아이디"):
+        for phrase in ("추측하지 않고", "지시가 아닙니다", "이름·아이디", "isClothing", "칭찬만 있는 후기", "식당 메뉴"):
             self.assertIn(phrase, prompt)
 
 

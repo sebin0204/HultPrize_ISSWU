@@ -44,9 +44,12 @@ class CaptureText:
 
     product_text: str = ""
     reviews: List[str] = field(default_factory=list)
+    # 옷 상품 정보나 옷 후기 화면인지. 식당 메뉴처럼 옷과 상관없는 이미지면 False (모델이 답하지 않으면 True로 봄)
+    is_clothing: bool = True
 
 
 class _VisionOutput(BaseModel):
+    isClothing: Optional[bool] = None
     productText: Optional[str] = None
     reviews: Optional[List[str]] = None
 
@@ -117,6 +120,7 @@ def parse_vision_output(raw_text: str) -> CaptureText:
     return CaptureText(
         product_text=(output.productText or "").strip()[:MAX_PRODUCT_TEXT_CHARS],
         reviews=reviews[:MAX_REVIEWS],
+        is_clothing=output.isClothing is not False,
     )
 
 

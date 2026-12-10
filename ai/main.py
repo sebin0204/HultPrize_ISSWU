@@ -48,7 +48,9 @@ MOCK_RESPONSE = AnalyzeResponse.model_validate(
 
 ANALYSIS_FAILED_MESSAGE = "분석에 실패했어요. 잠시 후 다시 시도해 주세요."
 # 프론트가 message를 그대로 보여 주므로 사용자에게 읽히는 문장으로 씀
-NO_TEXT_FOUND_MESSAGE = "이미지에서 글자를 찾지 못했어요. 상품 정보나 후기가 보이는 캡처를 올려 주세요."
+# docs/api.md 1-3: 글자를 못 읽은 캡처와 옷과 무관한 캡처는 같은 문구
+NO_TEXT_FOUND_MESSAGE = "옷 상품 정보나 후기가 보이는 화면을 올려 주세요"
+NOT_CLOTHING_MESSAGE = NO_TEXT_FOUND_MESSAGE
 
 
 def _error_response(status_code: int, code: ErrorCode, message: str) -> JSONResponse:
@@ -90,6 +92,12 @@ async def analyze(req: AnalyzeRequest):
     except capture_analyzer.CaptureAnalysisError:
         return _error_response(502, ErrorCode.ANALYSIS_FAILED, ANALYSIS_FAILED_MESSAGE)
 
+    # 식당 메뉴처럼 옷과 상관없는 캡처는 "전부 안심"이 되지 않게 돌려보냄.
+    # 칭찬만 있는 옷 후기, 소재가 안 보이는 옷 상품 화면은 옷 화면이라 정상으로 받음.
+    # 요청에 BE가 보낸 글이 따로 있으면 그것으로 분석함
+    if not capture.is_clothing and not req.productText.strip() and not any(r.strip() for r in req.reviews):
+        return _error_response(400, ErrorCode.INVALID_INPUT, NOT_CLOTHING_MESSAGE)
+
     # 요청의 글과 이미지에서 옮긴 글을 합쳐서 분석함
     product_text = "\n".join(text for text in (req.productText.strip(), capture.product_text) if text)
     reviews = req.reviews + capture.reviews
@@ -110,6 +118,10 @@ async def analyze(req: AnalyzeRequest):
     else:
         product_name, category, materials, product_detected = None, None, [], []
 
+    # 리뷰의 소재 코드는 상품 정보에서 찾은 소재일 때만 남김 (기모 아닌 옷의 "털 빠짐" → BRUSHED 막기)
+    review_detected = review_analyzer.keep_materials_in_product(
+        review_detected, product_analyzer.material_codes(materials, product_detected)
+    )
     detected = product_detected + review_detected
     return AnalyzeResponse(
         productName=product_name,

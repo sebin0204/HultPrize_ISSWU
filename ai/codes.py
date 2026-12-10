@@ -34,6 +34,13 @@ class TriggerCode(str, Enum):
     WARM_FABRIC = "WARM_FABRIC"
 
 
+# 소재(MATERIAL) 코드. 리뷰의 소재 코드는 상품 정보에 그 소재가 있을 때만 근거로 씀 (docs/codes.md 1장 탐지 규칙)
+MATERIAL_CODES = frozenset({
+    TriggerCode.WOOL, TriggerCode.ANGORA, TriggerCode.ACRYLIC, TriggerCode.POLYESTER, TriggerCode.NYLON,
+    TriggerCode.LINEN, TriggerCode.SPANDEX, TriggerCode.BRUSHED, TriggerCode.RAYON,
+})
+
+
 class AxisCode(str, Enum):
     ROUGHNESS = "ROUGHNESS"
     PRESSURE = "PRESSURE"

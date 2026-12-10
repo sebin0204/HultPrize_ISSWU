@@ -19,9 +19,9 @@ LLM을 쓰지 않아 키가 없어도 돌아가고, 같은 입력이면 항상 �
 
 import re
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
-from codes import EvidenceSource, TriggerCode
+from codes import MATERIAL_CODES, EvidenceSource, TriggerCode
 from schemas import Detected, Material
 
 def _alt(names: List[str]) -> str:
@@ -134,7 +134,8 @@ _STRUCTURE_NAMES: Dict[TriggerCode, List[str]] = {
     ],
     TriggerCode.EMBELLISHMENT: [r"큐빅", r"비즈(?!니스)", r"스팽글"],
     TriggerCode.PATCH_TRIM: [r"자수", r"와펜", r"패치(?!\s*워크)", r"레이스(?!\s*업)", r"embroider\w*"],
-    TriggerCode.HEAVY_FABRIC: [r"헤비", r"(?<![a-z])heavy"],
+    # 원단 중량 표기: 헤비, 고중량, "9온스"·"12oz" 같은 무게
+    TriggerCode.HEAVY_FABRIC: [r"헤비", r"(?<![a-z])heavy", r"고중량", r"\d+(?:\.\d+)?\s*(?:온스|oz)(?![a-z])"],
     TriggerCode.THICK_FABRIC: [_THICK_LEVEL, r"두꺼운\s*(?:원단|소재)"],
     TriggerCode.WARM_FABRIC: [_BRUSHED, r"보온", _THICK_LEVEL],
 }
@@ -267,6 +268,13 @@ def extract_category(text: str, product_name: Optional[str]) -> Optional[str]:
         if best:
             return best[1]
     return None
+
+
+def material_codes(materials: List[Material], detected: List[Detected]) -> Set[TriggerCode]:
+    """상품 정보에서 찾은 소재 코드 (혼용률의 소재 + 기모 같은 상품 글 표기). 리뷰의 소재 코드를 거를 때 씀."""
+    found = {m.code for m in materials if m.code is not None}
+    found |= {d.code for d in detected if d.code in MATERIAL_CODES}
+    return found
 
 
 def analyze_product_text(text: str) -> ProductAnalysis:
