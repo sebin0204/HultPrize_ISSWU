@@ -148,7 +148,8 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
   ],
   "axisScores": { "ROUGHNESS": 4, "PRESSURE": 1, "WEIGHT": 2, "SEAM": 1, "TAG": 3, "HEAT": 2 },
   "highlightAxes": ["ROUGHNESS", "PRESSURE", "TAG", "HEAT"],
-  "purchased": false
+  "purchased": false,
+  "wearReview": null
 }
 ```
 - `items` 순서: 프로필 항목 `CAUTION`(내부 weight 큰 순, F-11) → 관련 `CAUTION`(`codes.md` 순서, 아래 "내 기준 축 관련 주의") → `SAFE`
@@ -162,6 +163,23 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 - 안심/주의 판정에는 `code`가 있는 소재만 씀. 비율이 없어도 그대로 씀 (예: "울 소재 니트"면 `WOOL`은 `CAUTION` 대상)
 - 상품 이름 규칙과 "소재 정보를 찾지 못했어요" 판단에는 `code`가 `null`이거나 `percent`가 `null`인 소재까지 전부 씀
 - `evidences`는 원문만 담는 칸이므로 `note`의 문구를 `evidences`에 넣지 않음
+
+**`wearReview`** (객체, 후기를 안 썼으면 `null`)
+
+이 검사에 사용자가 남긴 착용 후기(1-7). 링크·캡처 검사(1-2, 1-3) 응답에도 같은 필드가 있고 `null`임
+
+```json
+"wearReview": {
+  "feedbacks": ["PRICKLY"],
+  "bodyParts": ["NECK"],
+  "memo": "목 뒤가 따갑다고 함",
+  "rating": 2,
+  "createdAt": "2026-12-11T10:00:00"
+}
+```
+- `feedbacks`, `bodyParts`, `memo`, `rating`은 후기를 보낼 때(1-7)와 같은 값이고, `createdAt`(후기를 남긴 시각)만 더함
+- `memo`, `rating`은 안 썼으면 `null`, `bodyParts`는 안 골랐으면 빈 배열
+- 검사 기록 목록(1-5)에는 넣지 않고 지금처럼 `wearReviewed`만 줌
 
 **내 기준 축 관련 주의** (`basis = PROFILE`일 때만)
 
