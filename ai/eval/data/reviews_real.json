@@ -7,8 +7,8 @@
     { "id": "real-004", "synthetic": false, "productText": "소재: 면 100%", "review": "너무 타이트하게 붙는 스타일이 아니라 활동하기에도 괜찮고", "labels": [] },
     { "id": "real-005", "synthetic": false, "productText": "소재: 면 97%, 폴리우레탄 3%", "review": "확실히 너무 작아요", "labels": [] },
     { "id": "real-006", "synthetic": false, "productText": "소재: 면 97%, 폴리우레탄 3%", "review": "속에 입으면 꽤 따뜻할듯요", "labels": [] },
-    { "id": "real-adult-002", "synthetic": false, "productText": "소재: Acrylic / Nylon / Alpaca / wool", "review": "색은 예쁜데 엄청 까슬거려요", "labels": ["WOOL", "ACRYLIC"] },
-    { "id": "real-adult-003", "synthetic": false, "productText": "소재: Acrylic / Nylon / Alpaca / wool", "review": "근데 옷에서 냄새가 너무 심하고 입으면 까칠까칠해요", "labels": ["WOOL", "ACRYLIC"] },
+    { "id": "real-adult-002", "synthetic": false, "productText": "소재: Acrylic / Nylon / Alpaca / wool", "review": "색은 예쁜데 엄청 까슬거려요", "labels": ["WOOL", "ACRYLIC", "ROUGH_TEXTURE"] },
+    { "id": "real-adult-003", "synthetic": false, "productText": "소재: Acrylic / Nylon / Alpaca / wool", "review": "근데 옷에서 냄새가 너무 심하고 입으면 까칠까칠해요", "labels": ["WOOL", "ACRYLIC", "ROUGH_TEXTURE"] },
     { "id": "real-adult-001", "synthetic": false, "productText": "소재: Acrylic / Nylon / Alpaca / wool", "review": "한번 세탁하고 나니까 털빠짐, 날림이 너무 심해요", "labels": [] }
   ]
 }

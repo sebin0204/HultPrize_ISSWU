@@ -8,8 +8,9 @@ LLM을 쓰지 않아 키가 없어도 돌아가고, 같은 입력이면 항상 �
 - 코드마다 근거를 하나만 남김 (혼용률 표기가 있으면 그것을 우선)
 - 혼용률 숫자가 없는 소재(예: "Acrylic / Nylon")는 detected에만 넣고 materials에는 넣지 않음.
   materials.percent가 정수 필수라 숫자를 지어내지 않기 위함
-- 확신이 낮으면 넣지 않음. 아직 다루지 않는 코드: NECK_TAG, THICK_SEAM, BACK_PRINT, HEAVY_FABRIC
+- 확신이 낮으면 넣지 않음. 아직 다루지 않는 코드: NECK_TAG, THICK_SEAM, BACK_PRINT
   (상품 글만으로 오탐 없이 잡기 어려워 실제 상품 글을 더 본 뒤 정함)
+- 감각(SENSATION) 코드는 리뷰에서만 찾음. 단 WARM_FABRIC만 docs/codes.md에 상품 정보 근거(기모, 보온, 두께감 두꺼움)가 있어 여기서도 잡음
 """
 
 import re
@@ -59,16 +60,31 @@ _OTHER_NAMES: List[str] = [
     r"큐프라", r"cupro", r"폴리아미드", r"polyamide",
 ]
 
+_BRUSHED = r"(?<![비무노])기모"
+# 상품 정보의 "두께감: 두꺼움" 표기. 선택지를 나열한 줄("두께감 두꺼움 보통 얇음")은 제외함
+_THICK_LEVEL = r"두께감\s*[:：]?\s*(?:매우\s*)?(?:두꺼움|두툼|도톰)(?!\s*[/,·]?\s*(?:보통|중간|얇))"
+
 # 혼용률이 없는 구조·부위 키워드. 잘못 넣는 것보다 놓치는 편이 낫도록 뜻이 분명한 것만 둠
 _STRUCTURE_NAMES: Dict[TriggerCode, List[str]] = {
-    TriggerCode.BRUSHED: [r"(?<![비무노])기모"],
+    TriggerCode.BRUSHED: [_BRUSHED],
     TriggerCode.WAIST_BAND: [
         r"허리\s*(?:밴딩|밴드|고무줄)",
         r"(?:밴딩|고무줄)\s*(?:허리|팬츠|바지|스커트)",
         r"고무줄",
     ],
     TriggerCode.CUFF_TIGHT: [r"소매\s*(?:시보리|립|밴딩)", r"(?:시보리|립)\s*소매"],
+    TriggerCode.NECK_TIGHT: [
+        r"터틀\s*넥",
+        r"폴라(?!\s*(?:플리스|리스|폴리스|로이드))",  # 폴라 플리스는 목 모양이 아니라 원단 이름
+        r"하이\s*넥",
+        r"turtle\s*neck",
+        r"high\s*neck",
+    ],
     TriggerCode.EMBELLISHMENT: [r"큐빅", r"비즈(?!니스)", r"스팽글"],
+    TriggerCode.PATCH_TRIM: [r"자수", r"와펜", r"패치(?!\s*워크)", r"레이스(?!\s*업)", r"embroider\w*"],
+    TriggerCode.HEAVY_FABRIC: [r"헤비", r"(?<![a-z])heavy"],
+    TriggerCode.THICK_FABRIC: [_THICK_LEVEL, r"두꺼운\s*(?:원단|소재)"],
+    TriggerCode.WARM_FABRIC: [_BRUSHED, r"보온", _THICK_LEVEL],
 }
 
 

@@ -61,6 +61,7 @@ def _material_level(axis: AxisCode, percent_by_code: dict, product_codes: set) -
 
 
 def _has_structure(axis: AxisCode, product_codes: set) -> bool:
+    # 소재가 아닌 코드(구조·부위, 감각). 감각 코드는 WARM_FABRIC만 상품 정보에서 잡힘
     return any(code not in MATERIAL_CODES and axis in RELATED_AXES[code] for code in product_codes)
 
 

@@ -59,6 +59,25 @@ class AnalyzeEndpointTests(unittest.TestCase):
             {"ROUGHNESS": 4, "PRESSURE": 0, "WEIGHT": 0, "SEAM": 0, "TAG": 0, "HEAT": 4},
         )
 
+    def test_one_review_sentence_can_be_evidence_for_several_codes_with_new_codes(self):
+        sentence = "울이라 그런지 터틀넥이 따가워요"
+        reviews = [
+            Detected(code=code, source=EvidenceSource.REVIEW, evidence=sentence)
+            for code in (TriggerCode.WOOL, TriggerCode.NECK_TIGHT, TriggerCode.PRICKLY_TEXTURE)
+        ]
+        analyze = AsyncMock(return_value=reviews)
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+            res = client.post("/analyze", json={"productText": "면 100% 터틀넥", "reviews": [sentence]})
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(
+            [(d["code"], d["source"]) for d in body["detected"]],
+            [("NECK_TIGHT", "PRODUCT"), ("WOOL", "REVIEW"), ("NECK_TIGHT", "REVIEW"), ("PRICKLY_TEXTURE", "REVIEW")],
+        )
+        # 같은 문장이라 ROUGHNESS는 후기 1건(2점). PRESSURE는 상품 정보(터틀넥 2점)와 후기(1건 2점)가 겹쳐 2 + 1 = 3
+        self.assertEqual(body["axisScores"]["ROUGHNESS"], 2)
+        self.assertEqual(body["axisScores"]["PRESSURE"], 3)
+
     def test_product_text_without_known_material_has_no_product_detection(self):
         analyze = AsyncMock(return_value=[])
         with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):

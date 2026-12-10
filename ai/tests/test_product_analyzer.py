@@ -101,7 +101,8 @@ class FalsePositiveGuardTests(unittest.TestCase):
                 self.assertEqual(analyze_product_text(text).detected, [])
 
     def test_brushed(self):
-        self.assertEqual(_evidence("기모 맨투맨"), [(BR, "기모")])
+        # 기모는 소재(BRUSHED)이면서 열감(WARM_FABRIC)의 상품 정보 근거이기도 함
+        self.assertEqual(_evidence("기모 맨투맨"), [(BR, "기모"), (TriggerCode.WARM_FABRIC, "기모")])
         for text in ["비기모 맨투맨", "무기모 티셔츠", "기모 없음"]:
             with self.subTest(text=text):
                 self.assertEqual(analyze_product_text(text).detected, [])
@@ -112,6 +113,36 @@ class FalsePositiveGuardTests(unittest.TestCase):
             [c.value for c, _ in _evidence(text)],
             ["WAIST_BAND", "CUFF_TIGHT", "EMBELLISHMENT"],
         )
+
+    def test_new_structure_codes(self):
+        cases = [
+            ("울 30% 터틀넥 니트", TriggerCode.NECK_TIGHT, "터틀넥"),
+            ("목폴라 티셔츠 폴라 넥", TriggerCode.NECK_TIGHT, "폴라"),
+            ("하이넥 가디건", TriggerCode.NECK_TIGHT, "하이넥"),
+            ("꽃 자수 포인트 니트", TriggerCode.PATCH_TRIM, "자수"),
+            ("와펜 패치 맨투맨", TriggerCode.PATCH_TRIM, "와펜"),
+            ("레이스 트리밍 블라우스", TriggerCode.PATCH_TRIM, "레이스"),
+            ("헤비 코튼 후드", TriggerCode.HEAVY_FABRIC, "헤비"),
+            ("두께감: 두꺼움", TriggerCode.THICK_FABRIC, "두께감: 두꺼움"),
+            ("두꺼운 소재라 따뜻해요", TriggerCode.THICK_FABRIC, "두꺼운 소재"),
+            ("보온성이 좋은 니트", TriggerCode.WARM_FABRIC, "보온"),
+        ]
+        for text, code, evidence in cases:
+            with self.subTest(text=text):
+                self.assertIn((code, evidence), _evidence(text))
+
+    def test_new_structure_codes_do_not_overreach(self):
+        for text in ["폴라 플리스 자켓 면 100%", "레이스업 슈즈", "패치워크 데님", "두께감 두꺼움 보통 얇음", "자수 없음", "보온 없음"]:
+            with self.subTest(text=text):
+                codes = {c for c, _ in _evidence(text)}
+                self.assertFalse(
+                    codes & {TriggerCode.NECK_TIGHT, TriggerCode.PATCH_TRIM, TriggerCode.THICK_FABRIC, TriggerCode.WARM_FABRIC},
+                    codes,
+                )
+
+    def test_thick_and_heavy_are_separate_codes(self):
+        self.assertEqual({c for c, _ in _evidence("헤비 코튼 후드")}, {TriggerCode.HEAVY_FABRIC})
+        self.assertEqual({c for c, _ in _evidence("두께감: 두꺼움")}, {TriggerCode.THICK_FABRIC, TriggerCode.WARM_FABRIC})
 
     def test_negated_material(self):
         self.assertEqual(analyze_product_text("아크릴 무함유 순면 100%").detected, [])

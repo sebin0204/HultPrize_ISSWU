@@ -106,6 +106,13 @@ python eval/try_capture.py 캡처1.png 캡처2.jpg
 ```
 옮겨 적은 글을 이미지와 눈으로 비교함.
 
+시연 상품 몇 개를 실제 분석 흐름(상품 글 → 후기 → 축 점수)으로 돌려 보고 탐지 결과를 눈으로 확인하려면:
+```
+python eval/try_demo.py                          # 기본: eval/data/demo_products.json (임시 상품 5개)
+python eval/try_demo.py --data eval/data/my_products.json
+```
+`demo_products.json`은 형식 예시용 가상 데이터이므로 실제 시연 상품의 상품 글과 후기로 바꿔서 씀.
+
 ## 폴더 구성
 
 ```

@@ -19,7 +19,8 @@
    | 30~59% | 2 |
    | 1~29% | 1 |
    | 혼용률 숫자 없이 소재 표기만 있음 | 1 |
-2. 구조·부위: 그 축과 연결된 구조 코드(NECK_TAG, THICK_SEAM 등)가 상품 정보(PRODUCT)에서 탐지되면 2
+2. 구조·부위·감각: 소재가 아닌 코드(NECK_TAG, THICK_SEAM, NECK_TIGHT, THICK_FABRIC, WARM_FABRIC 등)가 그 축과 연결되어 상품 정보(PRODUCT)에서 탐지되면 2
+   (감각 코드는 대부분 리뷰에서만 찾고, 상품 정보에서는 WARM_FABRIC만 기모·보온·두께감 두꺼움으로 잡음)
 
 ### 후기 점수
 그 축과 연결된 코드로 탐지된 REVIEW 근거의 **서로 다른 문장 수**(같은 문장은 코드가 여러 개 붙어도 1건)
@@ -54,3 +55,4 @@
 | 날짜 | 내용 |
 |---|---|
 | 2026-12-04 | 최초 작성 |
+| 2026-12-10 | 새 코드 9개(NECK_TIGHT, PATCH_TRIM, THICK_FABRIC, ROUGH_TEXTURE, PRICKLY_TEXTURE, CHAFING, STATIC, STIFF, WARM_FABRIC)를 `docs/codes.md`의 관련 축대로 연결. 계산식은 그대로이며, 후기 점수는 한 문장에 소재·구조·감각 코드가 여러 개 붙어도 그 축에서 1건으로 셈 |

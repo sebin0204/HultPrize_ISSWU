@@ -4,6 +4,7 @@
 """
 
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -22,6 +23,19 @@ def _env(**values):
     base = {k: v for k, v in os.environ.items() if k not in (review_analyzer.LLM_API_KEY_ENV, review_analyzer.LLM_MODEL_ENV)}
     base.update(values)
     return mock.patch.dict(os.environ, base, clear=True)
+
+
+class PromptTests(unittest.TestCase):
+    """리뷰 분석 프롬프트가 허용 코드 표에 TriggerCode를 빠짐없이 싣고 있는지 확인함."""
+
+    def test_prompt_lists_every_trigger_code(self):
+        prompt = review_analyzer.load_system_prompt()
+        listed = re.findall(r"^\|\s*([A-Z_]+)\s*\|", prompt, re.M)
+        self.assertEqual(listed, [c.value for c in TriggerCode])
+
+    def test_prompt_has_opposite_meaning_rule_for_static(self):
+        prompt = review_analyzer.load_system_prompt()
+        self.assertIn("정전기 방지", prompt)
 
 
 class ParseLlmOutputTests(unittest.TestCase):
@@ -52,6 +66,32 @@ class ParseLlmOutputTests(unittest.TestCase):
         raw = '{"detected": [{"code": "WOOL", "evidence": "까슬해요"}, {"code": "ACRYLIC", "evidence": "까슬해요"}]}'
         codes = [d.code for d in review_analyzer.parse_llm_output(raw, REVIEWS)]
         self.assertEqual(codes, [TriggerCode.WOOL, TriggerCode.ACRYLIC])
+
+    def test_one_sentence_can_be_evidence_for_material_structure_and_sensation(self):
+        reviews = ["울이라 그런지 목 뒤 태그가 따가워요"]
+        raw = (
+            '{"detected": ['
+            '{"code": "WOOL", "evidence": "목 뒤 태그가 따가워요"},'
+            '{"code": "NECK_TAG", "evidence": "목 뒤 태그가 따가워요"},'
+            '{"code": "PRICKLY_TEXTURE", "evidence": "목 뒤 태그가 따가워요"}]}'
+        )
+        result = review_analyzer.parse_llm_output(raw, reviews)
+        self.assertEqual(
+            [d.code for d in result],
+            [TriggerCode.WOOL, TriggerCode.NECK_TAG, TriggerCode.PRICKLY_TEXTURE],
+        )
+        self.assertEqual({d.evidence for d in result}, {"목 뒤 태그가 따가워요"})
+
+    def test_new_codes_are_accepted(self):
+        new_codes = [
+            "NECK_TIGHT", "PATCH_TRIM", "THICK_FABRIC", "ROUGH_TEXTURE", "PRICKLY_TEXTURE",
+            "CHAFING", "STATIC", "STIFF", "WARM_FABRIC",
+        ]
+        reviews = ["겨드랑이가 쓸려요"]
+        for code in new_codes:
+            with self.subTest(code=code):
+                raw = '{"detected": [{"code": "%s", "evidence": "쓸려요"}]}' % code
+                self.assertEqual([d.code.value for d in review_analyzer.parse_llm_output(raw, reviews)], [code])
 
     def test_code_fence_is_removed(self):
         raw = '```json\n{"detected": []}\n```'
