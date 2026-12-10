@@ -98,7 +98,12 @@ class RestAiClientTests {
 
         AnalysisResult result = client(Duration.ofSeconds(5)).analyze(REQUEST);
 
-        assertThat(result.materials()).containsExactly(new AnalysisResult.Material(TriggerCode.WOOL, 30));
+        // 이름 없는 모르는 코드는 버리고, 비율 없는 소재는 남김
+        assertThat(result.materials()).containsExactly(
+                new AnalysisResult.Material(TriggerCode.WOOL, "울", 30),
+                new AnalysisResult.Material(TriggerCode.NYLON, "나일론", null));
+        assertThat(result.productName()).isNull();
+        assertThat(result.category()).isNull();
         assertThat(result.detected()).containsExactly(
                 new AnalysisResult.Detection(TriggerCode.WOOL, EvidenceSource.REVIEW, "까슬해요"));
         assertThat(result.axisScores())
@@ -107,6 +112,24 @@ class RestAiClientTests {
                 .containsEntry(AxisCode.TAG, 3)
                 .containsEntry(AxisCode.SEAM, 0)
                 .hasSize(AxisCode.values().length);
+    }
+
+    @Test
+    void keepsMaterialsWithoutCodeOrPercent() {
+        response = """
+                {"productName":null,"category":"니트",
+                 "materials":[{"code":null,"name":"면","percent":null},
+                              {"code":"SILK","name":"실크","percent":20}],
+                 "detected":[],"axisScores":{}}
+                """;
+
+        AnalysisResult result = client(Duration.ofSeconds(5)).analyze(REQUEST);
+
+        assertThat(result.productName()).isNull();
+        assertThat(result.category()).isEqualTo("니트");
+        assertThat(result.materials()).containsExactly(
+                new AnalysisResult.Material(null, "면", null),
+                new AnalysisResult.Material(null, "실크", 20));
     }
 
     @ParameterizedTest
@@ -160,7 +183,7 @@ class RestAiClientTests {
         delayMillis = 1000;
         RestAiClient client = client(Duration.ofMillis(300));
 
-        assertThat(client.analyze(new AnalysisRequest("", List.of("aW1n"), List.of())).materials()).hasSize(2);
+        assertThat(client.analyze(new AnalysisRequest("", List.of("aW1n"), List.of())).materials()).hasSize(3);
         assertAnalysisFailed(client);
     }
 

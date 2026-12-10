@@ -11,9 +11,11 @@ public class MockAiClient implements AiClient {
 
     private static final AnalysisResult RESULT = new AnalysisResult(
             "울 혼방 라운드 니트",
+            "니트",
             List.of(
-                    new AnalysisResult.Material(TriggerCode.WOOL, 30),
-                    new AnalysisResult.Material(TriggerCode.ACRYLIC, 70)),
+                    new AnalysisResult.Material(TriggerCode.WOOL, "울", 30),
+                    new AnalysisResult.Material(TriggerCode.ACRYLIC, "아크릴", 60),
+                    new AnalysisResult.Material(null, "면", 10)),
             List.of(
                     new AnalysisResult.Detection(TriggerCode.WOOL, EvidenceSource.PRODUCT, "울 30%"),
                     new AnalysisResult.Detection(TriggerCode.WOOL, EvidenceSource.REVIEW, "입으면 목이 까슬해요"),

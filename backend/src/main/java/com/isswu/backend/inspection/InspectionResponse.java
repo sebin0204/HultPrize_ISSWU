@@ -26,7 +26,8 @@ public record InspectionResponse(
     public record Product(String name, String url, String imageUrl, String shopName, List<Material> materials) {
     }
 
-    public record Material(TriggerCode code, String label, int percent) {
+    /** codes.md에 없는 소재는 {@code code}가, 비율을 모르는 소재는 {@code percent}가 null임. */
+    public record Material(TriggerCode code, String label, Integer percent) {
     }
 
     public record Summary(JudgeBasis basis, int safeCount, int cautionCount, Integer reviewCount) {

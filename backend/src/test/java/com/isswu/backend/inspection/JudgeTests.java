@@ -124,7 +124,7 @@ class JudgeTests {
     }
 
     private static AnalysisResult analysis(Map<AxisCode, Integer> axisScores, Detection... detected) {
-        return new AnalysisResult("상품", List.of(), List.of(detected), axisScores);
+        return new AnalysisResult("상품", null, List.of(), List.of(detected), axisScores);
     }
 
     private static List<String> evidenceTexts(Judge.Result result, String code) {

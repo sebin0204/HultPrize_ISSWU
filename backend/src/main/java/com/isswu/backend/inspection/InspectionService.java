@@ -56,7 +56,7 @@ public class InspectionService {
     }
 
     /**
-     * 캡처 이미지를 분석함 (F-05). 사용자가 입력한 상품명이 있으면 그것을 씀.
+     * 캡처 이미지를 분석함 (F-05).
      *
      * @param images base64 이미지
      */
@@ -65,8 +65,8 @@ public class InspectionService {
         if (isUnreadable(analysis)) {
             throw new ApiException(ErrorCode.INVALID_INPUT, AiClient.UNREADABLE_CAPTURE_MESSAGE);
         }
-        String name = StringUtils.hasText(productName) ? productName : analysis.productName();
-        return save(user, InspectionSource.CAPTURE, StringUtils.hasText(name) ? name : null, null, null, null, analysis);
+        String name = CaptureProductName.decide(productName, analysis);
+        return save(user, InspectionSource.CAPTURE, name, null, null, null, analysis);
     }
 
     /**
@@ -74,6 +74,7 @@ public class InspectionService {
      */
     private static boolean isUnreadable(AnalysisResult analysis) {
         return !StringUtils.hasText(analysis.productName())
+                && !StringUtils.hasText(analysis.category())
                 && analysis.materials().isEmpty()
                 && analysis.detected().isEmpty();
     }
