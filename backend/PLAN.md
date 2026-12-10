@@ -16,8 +16,8 @@
 | - | `feat/F-24-design-codes` | ✅ 완료 |
 | - | `fix/F-08-note-name-materials` | ✅ 완료 |
 | 10 | `feat/F-17-wear-review` | ✅ 완료 |
-| 12 | `feat/F-24-auth` | 진행 중 |
-| 11 | `chore/be-demo-hardening` | 대기 |
+| 12 | `feat/F-24-auth` | ✅ 완료 |
+| 11 | `chore/be-demo-hardening` | 진행 중 |
 
 ## 1. [chore] 백엔드 프로젝트 세팅 — 완료
 Spring Boot 3 / Java 17 / Gradle, Docker MySQL, application.yml, .env 처리, springdoc(`/swagger-ui`)
@@ -82,3 +82,8 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 - [ ] 데모 계정을 미리 만듦. 비밀번호는 환경 변수로 받고 저장소에 올리지 않음
 - [ ] 비율 없는 소재(예: "울 소재 니트")가 `CAUTION`으로 나오는지 확인. 판정은 AI의 `detected` 기준이므로 AI가 넣어 줘야 함
 - 시연 리허설 후에는 `AI_CACHE_VERSION`을 올리지 않음. 다시 분석하면 같은 상품도 결과가 달라질 수 있음
+
+### 데모 프로필 (후보, 미확정)
+- A안: `WOOL`, `PRICKLY_TEXTURE`, `NECK_TIGHT`
+- AI 프롬프트를 수정한 뒤 `AI_CACHE_VERSION`을 올려 시연 상품을 다시 분석하고 확정함
+- [ ] AI의 LLM 제한 30초로는 2245061 분석이 실패함 (제한을 90초로 늘려 실행하니 33초에 성공). AI 팀에 제한 연장을 요청해야 함
