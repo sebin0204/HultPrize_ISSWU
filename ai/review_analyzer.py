@@ -8,6 +8,7 @@
 - LLM 출력은 JSON으로 받아 Pydantic 검증을 통과한 것만 돌려줌
 """
 
+import asyncio
 import json
 import os
 import re
@@ -39,6 +40,11 @@ LLM_MODEL_ENV = "LLM_MODEL"
 # 호출 한 번의 제한 시간(초)과 재시도 횟수. 시간이 지나면 ANALYSIS_FAILED(502)로 끝냄
 LLM_TIMEOUT_SECONDS = 30
 LLM_MAX_RETRIES = 1
+
+# 리뷰가 많으면 한 번에 보내지 않고 REVIEW_CHUNK_SIZE개씩 나눠 동시에 보냄 (100개를 한 번에 보내면 30초를 넘김).
+# 한 번에 동시에 보내는 호출은 MAX_PARALLEL_CALLS개까지
+REVIEW_CHUNK_SIZE = 25
+MAX_PARALLEL_CALLS = 6
 
 PROMPT_PATH = Path(__file__).parent / "prompts" / "review_analysis.md"
 _PROMPT_RE = re.compile(r"<!-- PROMPT START -->\s*(.*?)\s*<!-- PROMPT END -->", re.S)
@@ -142,16 +148,52 @@ async def _call_llm(system_prompt: str, user_content: str) -> str:
     return choice.message.content or ""
 
 
+def split_reviews(reviews: List[str], size: int = REVIEW_CHUNK_SIZE) -> List[List[str]]:
+    """리뷰를 size개씩 순서대로 나눔."""
+    return [reviews[i : i + size] for i in range(0, len(reviews), size)]
+
+
+async def _analyze_chunk(
+    system_prompt: str, product_text: str, chunk: List[str], limiter: asyncio.Semaphore
+) -> List[Detected]:
+    user_content = json.dumps({"productText": product_text, "reviews": chunk}, ensure_ascii=False)
+    async with limiter:
+        raw_text = await _call_llm(system_prompt, user_content)
+    return parse_llm_output(raw_text, chunk)
+
+
 async def analyze_reviews(reviews: List[str], product_text: str = "") -> List[Detected]:
-    """리뷰 목록을 분석해 source=REVIEW인 Detected 목록을 돌려줌. LLM_API_KEY, LLM_MODEL이 있어야 함."""
+    """리뷰 목록을 분석해 source=REVIEW인 Detected 목록을 돌려줌. LLM_API_KEY, LLM_MODEL이 있어야 함.
+
+    리뷰가 REVIEW_CHUNK_SIZE개를 넘으면 나눠서 동시에 분석하고 결과를 이어 붙임 (순서는 리뷰 순서).
+    한 조각이라도 실패하면 나머지를 멈추고 전체가 실패함(ReviewAnalysisError).
+    """
     reviews = [r for r in reviews if r and r.strip()]
     if not reviews:
         return []
     if not llm_enabled():
         raise ReviewAnalysisError(f"{LLM_API_KEY_ENV} 또는 {LLM_MODEL_ENV} 환경변수가 없음")
 
-    user_content = json.dumps(
-        {"productText": product_text, "reviews": reviews}, ensure_ascii=False
-    )
-    raw_text = await _call_llm(load_system_prompt(), user_content)
-    return parse_llm_output(raw_text, reviews)
+    system_prompt = load_system_prompt()
+    limiter = asyncio.Semaphore(MAX_PARALLEL_CALLS)
+    tasks = [
+        asyncio.create_task(_analyze_chunk(system_prompt, product_text, chunk, limiter))
+        for chunk in split_reviews(reviews)
+    ]
+    try:
+        chunk_results = await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
+
+    result: List[Detected] = []
+    seen = set()
+    for detected in chunk_results:
+        for item in detected:
+            key = (item.code, item.evidence)
+            if key not in seen:
+                seen.add(key)
+                result.append(item)
+    return result
