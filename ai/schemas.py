@@ -1,6 +1,6 @@
 """docs/api.md 2. BE ↔ AI 요청·응답 모델."""
 
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -18,8 +18,11 @@ class AnalyzeRequest(BaseModel):
 
 
 class Material(BaseModel):
-    code: TriggerCode
-    percent: int = Field(ge=0, le=100)
+    """읽은 소재 하나. codes.md에 없는 소재(면 등)는 code가 None이고, 비율을 모르면 percent가 None."""
+
+    code: Optional[TriggerCode] = None
+    name: str
+    percent: Optional[int] = Field(default=None, ge=0, le=100)
 
 
 class Detected(BaseModel):
@@ -42,7 +45,8 @@ class AxisScores(BaseModel):
 class AnalyzeResponse(BaseModel):
     """2-2. 분석 응답."""
 
-    productName: str
+    productName: Optional[str] = Field(default=None, description="이름이 분명할 때만. 없으면 null")
+    category: Optional[str] = Field(default=None, description="글에 적힌 옷 종류(니트, 가디건 등). 없으면 null")
     materials: List[Material]
     detected: List[Detected]
     axisScores: AxisScores

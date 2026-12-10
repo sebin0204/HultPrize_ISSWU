@@ -46,15 +46,20 @@ async def analyze(item: DemoItem) -> dict:
     detected = product.detected + review_detected
     return {
         "productName": product.product_name,
-        "materials": [(m.code.value, m.percent) for m in product.materials],
+        "category": product.category,
+        "materials": [(m.code.value if m.code else "-", m.name, m.percent) for m in product.materials],
         "detected": [(d.code.value, d.source.value, d.evidence) for d in detected],
         "axisScores": axis_scorer.compute_axis_scores(product.materials, detected).model_dump(),
     }
 
 
 def print_result(item: DemoItem, result: dict) -> None:
-    print(f"\n=== {item.id}: {result['productName'] or '(상품명 없음)'}")
-    print("소재:", ", ".join(f"{code} {pct}%" for code, pct in result["materials"]) or "-")
+    print(f"\n=== {item.id}: {result['productName'] or '(상품명 없음)'} / 종류: {result['category'] or '-'}")
+    print(
+        "소재:",
+        ", ".join(f"{name}({code}) {pct if pct is not None else '비율 없음'}{'%' if pct is not None else ''}" for code, name, pct in result["materials"])
+        or "-",
+    )
     print("축 점수:", " ".join(f"{axis}={score}" for axis, score in result["axisScores"].items()))
     print("탐지:")
     if not result["detected"]:

@@ -24,9 +24,11 @@ def compute_axis_scores(materials: Iterable[Material], detected: Iterable[Detect
     materials = list(materials)
     detected = list(detected)
 
+    # 코드가 없는 소재(면 등)와 비율을 모르는 소재는 합산에서 빼고, 비율 모름은 product_codes로 처리함
     percent_by_code = {}
     for material in materials:
-        percent_by_code[material.code] = max(percent_by_code.get(material.code, 0), material.percent)
+        if material.code is not None and material.percent is not None:
+            percent_by_code[material.code] = max(percent_by_code.get(material.code, 0), material.percent)
     product_codes = {d.code for d in detected if d.source == EvidenceSource.PRODUCT}
 
     scores = {}

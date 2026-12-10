@@ -27,6 +27,16 @@ def scores(materials=(), detected=()):
 
 
 class AxisScoreTests(unittest.TestCase):
+    def test_materials_without_code_or_percent(self):
+        # 면처럼 코드가 없는 소재는 점수에 영향이 없고, 비율을 모르는 코드 소재는 '비율 모름'(1점)으로 셈
+        materials = [
+            Material(name="면", code=None, percent=100),
+            Material(name="울", code=TriggerCode.WOOL, percent=None),
+        ]
+        result = scores(materials, [product(TriggerCode.WOOL, "울")])
+        self.assertEqual(result["ROUGHNESS"], 1)
+        self.assertEqual(scores([Material(name="면", code=None, percent=100)])["ROUGHNESS"], 0)
+
     def test_nothing_detected_gives_all_zero(self):
         self.assertEqual(set(scores().values()), {0})
 
@@ -34,20 +44,20 @@ class AxisScoreTests(unittest.TestCase):
         cases = [(0, 0), (1, 1), (29, 1), (30, 2), (59, 2), (60, 3), (100, 3)]
         for percent, expected in cases:
             with self.subTest(percent=percent):
-                result = scores([Material(code=TriggerCode.ANGORA, percent=percent)])
+                result = scores([Material(name="소재", code=TriggerCode.ANGORA, percent=percent)])
                 self.assertEqual(result["ROUGHNESS"], expected)
                 self.assertEqual(result["HEAT"], 0)
 
     def test_material_connected_to_two_axes_raises_both(self):
-        result = scores([Material(code=TriggerCode.WOOL, percent=70)])
+        result = scores([Material(name="소재", code=TriggerCode.WOOL, percent=70)])
         self.assertEqual((result["ROUGHNESS"], result["HEAT"]), (3, 3))
 
     def test_percents_of_materials_on_same_axis_are_summed(self):
-        result = scores([Material(code=TriggerCode.WOOL, percent=20), Material(code=TriggerCode.LINEN, percent=20)])
+        result = scores([Material(name="소재", code=TriggerCode.WOOL, percent=20), Material(name="소재", code=TriggerCode.LINEN, percent=20)])
         self.assertEqual(result["ROUGHNESS"], 2)  # 합 40%
 
     def test_percent_sum_is_capped_at_100(self):
-        result = scores([Material(code=TriggerCode.WOOL, percent=80), Material(code=TriggerCode.ACRYLIC, percent=80)])
+        result = scores([Material(name="소재", code=TriggerCode.WOOL, percent=80), Material(name="소재", code=TriggerCode.ACRYLIC, percent=80)])
         self.assertEqual(result["ROUGHNESS"], 3)
 
     def test_material_without_percent_counts_as_level_one(self):
@@ -55,7 +65,7 @@ class AxisScoreTests(unittest.TestCase):
         self.assertEqual(result["ROUGHNESS"], 1)
 
     def test_material_percent_wins_over_unknown_percent_marker(self):
-        result = scores([Material(code=TriggerCode.WOOL, percent=40)], [product(TriggerCode.WOOL, "울 40%")])
+        result = scores([Material(name="소재", code=TriggerCode.WOOL, percent=40)], [product(TriggerCode.WOOL, "울 40%")])
         self.assertEqual(result["ROUGHNESS"], 2)
 
     def test_structure_in_product_text_is_level_two(self):
@@ -116,24 +126,24 @@ class AxisScoreTests(unittest.TestCase):
     def test_product_and_review_on_same_axis_add_one_level(self):
         # 울 30% + 아크릴 70% (합 100 → 3), 울 후기 1건 (2) → 3 + 1
         result = scores(
-            [Material(code=TriggerCode.WOOL, percent=30), Material(code=TriggerCode.ACRYLIC, percent=70)],
+            [Material(name="소재", code=TriggerCode.WOOL, percent=30), Material(name="소재", code=TriggerCode.ACRYLIC, percent=70)],
             [review(TriggerCode.WOOL, "입으면 목이 까슬해요")],
         )
         self.assertEqual(result["ROUGHNESS"], 4)
 
     def test_score_never_exceeds_five(self):
         detected = [review(TriggerCode.WOOL, f"까슬해요 {i}") for i in range(10)]
-        result = scores([Material(code=TriggerCode.WOOL, percent=100)], detected)
+        result = scores([Material(name="소재", code=TriggerCode.WOOL, percent=100)], detected)
         self.assertEqual(result["ROUGHNESS"], 5)
 
     def test_unrelated_axes_stay_zero(self):
-        result = scores([Material(code=TriggerCode.POLYESTER, percent=100)])
+        result = scores([Material(name="소재", code=TriggerCode.POLYESTER, percent=100)])
         self.assertEqual(result["HEAT"], 3)
         for axis in ("ROUGHNESS", "PRESSURE", "WEIGHT", "SEAM", "TAG"):
             self.assertEqual(result[axis], 0)
 
     def test_result_has_all_six_axes_as_ints_in_range(self):
-        result = scores([Material(code=TriggerCode.WOOL, percent=50)])
+        result = scores([Material(name="소재", code=TriggerCode.WOOL, percent=50)])
         self.assertEqual(set(result), {axis.value for axis in AxisCode})
         for value in result.values():
             self.assertIsInstance(value, int)

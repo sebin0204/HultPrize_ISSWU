@@ -6,8 +6,12 @@ LLM을 쓰지 않아 키가 없어도 돌아가고, 같은 입력이면 항상 �
 - 키워드는 docs/codes.md 1장의 '상품 정보 탐지 근거' 열을 옮긴 것
 - evidence는 productText에서 잘라 낸 원문 그대로 (요약·수정 없음)
 - 코드마다 근거를 하나만 남김 (혼용률 표기가 있으면 그것을 우선)
-- 혼용률 숫자가 없는 소재(예: "Acrylic / Nylon")는 detected에만 넣고 materials에는 넣지 않음.
-  materials.percent가 정수 필수라 숫자를 지어내지 않기 위함
+- materials에는 읽은 소재를 글에 나온 순서대로 담음 (docs/api.md 2-2)
+  · 혼용률 숫자가 붙은 소재는 우리 코드에 없는 것(면·알파카 등)도 code=None, name=표기로 담음
+  · 숫자가 없는 코드 소재(예: "Acrylic / Nylon")는 percent=None으로 담음. 숫자를 지어내지 않음
+  · 숫자도 코드도 없는 소재(면만 언급)와 기모 같은 가공 표기는 materials에 넣지 않음
+- 상품명은 '상품명:' 줄이나 짧은 첫 줄처럼 이름이 분명할 때만 주고 아니면 None. 설명 문장은 이름으로 쓰지 않음
+- 옷 종류(category)는 상품명(없으면 글 앞부분)에서 키워드로 찾음
 - 확신이 낮으면 넣지 않음. 아직 다루지 않는 코드: NECK_TAG, THICK_SEAM, BACK_PRINT
   (상품 글만으로 오탐 없이 잡기 어려워 실제 상품 글을 더 본 뒤 정함)
 - 감각(SENSATION) 코드는 리뷰에서만 찾음. 단 WARM_FABRIC만 docs/codes.md에 상품 정보 근거(기모, 보온, 두께감 두꺼움)가 있어 여기서도 잡음
@@ -15,10 +19,14 @@ LLM을 쓰지 않아 키가 없어도 돌아가고, 같은 입력이면 항상 �
 
 import re
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from codes import EvidenceSource, TriggerCode
 from schemas import Detected, Material
+
+def _alt(names: List[str]) -> str:
+    return "|".join(names)
+
 
 # 한 글자 이름(울·모·마·면·견)은 앞뒤에 한글이 붙으면 다른 낱말의 일부로 보고 제외함 (예: 서울, 모자)
 _SOLO = r"(?<![가-힣A-Za-z])"
@@ -51,14 +59,58 @@ _MATERIAL_NAMES: Dict[TriggerCode, List[str]] = {
     TriggerCode.RAYON: [r"레이온", r"비스코스", r"rayon", r"viscose"],
 }
 
-# 우리 코드에는 없지만 혼용률에 같이 나오는 소재. 숫자를 엉뚱한 소재에 붙이지 않기 위해 필요함
-_OTHER_NAMES: List[str] = [
-    _SOLO + r"면" + _NOT_HANGUL_AFTER,
-    _SOLO + r"견" + _NOT_HANGUL_AFTER,
-    r"코튼", r"cotton", r"실크", r"silk", r"알파카", r"alpaca", r"캐시미어", r"cashmere",
-    r"모달", r"modal", r"텐셀", r"tencel", r"리오셀", r"lyocell", r"아세테이트", r"acetate",
-    r"큐프라", r"cupro", r"폴리아미드", r"polyamide",
+# 소재 코드별 화면 이름 (materials[].name에 씀)
+_MATERIAL_LABELS: Dict[TriggerCode, str] = {
+    TriggerCode.WOOL: "울",
+    TriggerCode.ANGORA: "앙고라",
+    TriggerCode.ACRYLIC: "아크릴",
+    TriggerCode.POLYESTER: "폴리에스터",
+    TriggerCode.NYLON: "나일론",
+    TriggerCode.LINEN: "린넨",
+    TriggerCode.SPANDEX: "스판덱스",
+    TriggerCode.RAYON: "레이온",
+}
+
+# 우리 코드에는 없지만 혼용률에 같이 나오는 소재: (표기 패턴들, 화면 이름).
+# 숫자를 엉뚱한 소재에 붙이지 않기 위해 필요하고, 숫자가 붙어 있으면 materials에도 담음
+_OTHER_MATERIALS: List[Tuple[List[str], str]] = [
+    ([_SOLO + r"면" + _NOT_HANGUL_AFTER, r"코튼", r"cotton"], "면"),
+    ([_SOLO + r"견" + _NOT_HANGUL_AFTER, r"실크", r"silk"], "실크"),
+    ([r"알파카", r"alpaca"], "알파카"),
+    ([r"캐시미어", r"cashmere"], "캐시미어"),
+    ([r"모달", r"modal"], "모달"),
+    ([r"텐셀", r"tencel"], "텐셀"),
+    ([r"리오셀", r"lyocell"], "리오셀"),
+    ([r"아세테이트", r"acetate"], "아세테이트"),
+    ([r"큐프라", r"cupro"], "큐프라"),
+    ([r"폴리아미드", r"polyamide"], "폴리아미드"),
 ]
+_OTHER_NAMES: List[str] = [name for names, _ in _OTHER_MATERIALS for name in names]
+_OTHER_RES = [(re.compile(_alt(names), re.I), label) for names, label in _OTHER_MATERIALS]
+
+# 옷 종류 키워드. 뜻이 겹치면 위쪽(구체적인 것)이 우선하고, 같은 글에서는 먼저 나온 것을 씀
+_CATEGORIES: List[Tuple[str, str]] = [
+    ("가디건", r"가디건|카디건|cardigan"),
+    ("맨투맨", r"맨투맨|스웨트\s*셔츠|sweatshirt"),
+    ("후드티", r"후드|후디|hoodie"),
+    ("니트", r"니트|스웨터|knit|sweater"),
+    ("플리스", r"플리스|후리스|fleece"),
+    ("티셔츠", r"티셔츠|반팔티|긴팔티|t-?shirt"),
+    ("블라우스", r"블라우스|blouse"),
+    ("셔츠", r"셔츠|남방|shirt"),
+    ("원피스", r"원피스|dress"),
+    ("점프슈트", r"점프\s*슈트|jumpsuit"),
+    ("청바지", r"청바지|데님\s*팬츠|jeans"),
+    ("레깅스", r"레깅스|leggings"),
+    ("팬츠", r"슬랙스|조거|팬츠|바지|pants|trousers"),
+    ("스커트", r"스커트|치마|skirt"),
+    ("코트", r"코트|coat"),
+    ("패딩", r"패딩|padding"),
+    ("자켓", r"자켓|재킷|jacket|점퍼|바람막이"),
+    ("조끼", r"조끼|베스트|vest"),
+]
+_CATEGORY_RES = [(label, re.compile(pattern, re.I)) for label, pattern in _CATEGORIES]
+_CATEGORY_FALLBACK_CHARS = 300  # 상품명이 없을 때 글 앞부분만 봄 (뒤쪽 설명의 코디 추천 등은 제외)
 
 _BRUSHED = r"(?<![비무노])기모"
 # 상품 정보의 "두께감: 두꺼움" 표기. 선택지를 나열한 줄("두께감 두꺼움 보통 얇음")은 제외함
@@ -88,10 +140,6 @@ _STRUCTURE_NAMES: Dict[TriggerCode, List[str]] = {
 }
 
 
-def _alt(names: List[str]) -> str:
-    return "|".join(names)
-
-
 _ALL_MATERIAL_NAMES = _alt([n for names in _MATERIAL_NAMES.values() for n in names] + _OTHER_NAMES)
 _PCT = r"(?P<pct>\d{1,3}(?:\.\d+)?)\s*%"
 # "울 30%" 형태와 "30% 울" 형태. 한 상품 글은 보통 한 가지 형태로 쓰므로 하나만 고름
@@ -110,14 +158,15 @@ for _code in TriggerCode:
 # "기모 없음"처럼 뒤에서 부정하는 경우는 근거로 쓰지 않음
 _NEGATION_AFTER = re.compile(r"\s*(?:없|미포함|불포함|제외|무첨가|무함유|미사용|사용하지|들어가지)")
 
-_LABELED_NAME = re.compile(r"^\s*(?:상품명|제품명)\s*[:：]\s*(?P<name>.+?)\s*$", re.M)
+_LABELED_NAME = re.compile(r"^[ \t]*(?:상품명|제품명)[ \t]*[:：][ \t]*(?P<name>.+?)[ \t]*$", re.M)  # 값이 비면 다음 줄을 읽지 않음
 _FIELD_LINE = re.compile(r"^\s*(?:소재|재질|혼용률|원단|색상|사이즈|제조|원산지)\s*[:：]")
 _MAX_NAME_LEN = 100
 
 
 @dataclass(frozen=True)
 class ProductAnalysis:
-    product_name: str
+    product_name: Optional[str]
+    category: Optional[str]
     materials: List[Material]
     detected: List[Detected]
 
@@ -125,14 +174,20 @@ class ProductAnalysis:
 @dataclass(frozen=True)
 class _PercentHit:
     code: Optional[TriggerCode]  # 우리 코드에 없는 소재(면 등)는 None
+    name: str  # 화면 이름 (울, 면 ...)
     percent: float
     evidence: str
+    pos: int  # 글 안에서의 위치. 표기 순서를 지키기 위함
 
 
-def _code_of(name: str) -> Optional[TriggerCode]:
+def _resolve(name: str) -> Optional[Tuple[Optional[TriggerCode], str]]:
+    """표기 → (코드 또는 None, 화면 이름). 아는 소재가 아니면 None."""
     for code, regex in _NAME_RES.items():
         if regex.fullmatch(name):
-            return code
+            return code, _MATERIAL_LABELS[code]
+    for regex, label in _OTHER_RES:
+        if regex.fullmatch(name):
+            return None, label
     return None
 
 
@@ -142,8 +197,9 @@ def _percent_hits(text: str) -> List[_PercentHit]:
         hits = []
         for m in pattern.finditer(text):
             percent = float(m.group("pct"))
-            if 0 < percent <= 100:
-                hits.append(_PercentHit(_code_of(m.group("name")), percent, m.group(0)))
+            resolved = _resolve(m.group("name"))
+            if 0 < percent <= 100 and resolved:
+                hits.append(_PercentHit(resolved[0], resolved[1], percent, m.group(0), m.start()))
         if _is_better(hits, best):
             best = hits
     return best
@@ -158,51 +214,96 @@ def _is_better(hits: List[_PercentHit], best: List[_PercentHit]) -> bool:
     return abs(sum(h.percent for h in hits) - 100) < abs(sum(h.percent for h in best) - 100)
 
 
-def _first_mention(text: str, regex: "re.Pattern[str]") -> Optional[str]:
+def _first_mention_match(text: str, regex: "re.Pattern[str]") -> Optional["re.Match[str]"]:
     for m in regex.finditer(text):
         if _NEGATION_AFTER.match(text, m.end()):
             continue
-        return m.group(0)
+        return m
     return None
+
+
+def _first_mention(text: str, regex: "re.Pattern[str]") -> Optional[str]:
+    m = _first_mention_match(text, regex)
+    return m.group(0) if m else None
 
 
 def _clean_name(raw: str) -> str:
     return re.sub(r"\s+", " ", raw).strip()[:_MAX_NAME_LEN]
 
 
-def extract_product_name(text: str) -> str:
-    """'상품명:' 줄이 있으면 그 값, 없으면 첫 줄. 첫 줄이 '소재:' 같은 항목 줄이면 모른다고 보고 빈 문자열."""
+_SENTENCE_END = re.compile(r"(?:[.!?。]|[다요죠])$")
+_MAX_LOOKS_LIKE_NAME_LEN = 60
+
+
+def _looks_like_name(line: str) -> bool:
+    """첫 줄이 상품명 같은지. 길거나 문장처럼 끝나거나 혼용률 숫자가 있으면 설명으로 보고 이름으로 쓰지 않음."""
+    return len(line) <= _MAX_LOOKS_LIKE_NAME_LEN and "%" not in line and not _SENTENCE_END.search(line)
+
+
+def extract_product_name(text: str) -> Optional[str]:
+    """'상품명:' 줄이 있으면 그 값. 없으면 짧은 첫 줄만 이름으로 봄.
+    첫 줄이 '소재:' 같은 항목 줄이거나 설명 문장이면 이름을 모른다고 보고 None."""
     labeled = _LABELED_NAME.search(text)
     if labeled:
-        return _clean_name(labeled.group("name"))
+        return _clean_name(labeled.group("name")) or None
     for line in text.splitlines():
         line = line.strip()
         if not line:
             continue
-        return "" if _FIELD_LINE.match(line) else _clean_name(line)
-    return ""
+        if _FIELD_LINE.match(line) or not _looks_like_name(line):
+            return None
+        return _clean_name(line) or None
+    return None
+
+
+def extract_category(text: str, product_name: Optional[str]) -> Optional[str]:
+    """옷 종류. 상품명에서 먼저 찾고, 없으면 글 앞부분에서 가장 먼저 나오는 키워드를 씀."""
+    for source in (product_name or "", text[:_CATEGORY_FALLBACK_CHARS]):
+        best: Optional[Tuple[int, str]] = None
+        for label, regex in _CATEGORY_RES:
+            m = regex.search(source)
+            if m and (best is None or m.start() < best[0]):
+                best = (m.start(), label)
+        if best:
+            return best[1]
+    return None
 
 
 def analyze_product_text(text: str) -> ProductAnalysis:
     text = text or ""
-    materials: List[Material] = []
+    positioned: List[Tuple[int, Material]] = []
+    seen_keys = set()
     evidence_by_code: Dict[TriggerCode, str] = {}
 
     for hit in _percent_hits(text):
-        if hit.code is None or hit.code in evidence_by_code:
+        key = hit.code or hit.name
+        if key in seen_keys:
             continue
-        evidence_by_code[hit.code] = hit.evidence
-        materials.append(Material(code=hit.code, percent=int(hit.percent + 0.5)))
+        seen_keys.add(key)
+        positioned.append((hit.pos, Material(code=hit.code, name=hit.name, percent=int(hit.percent + 0.5))))
+        if hit.code is not None:
+            evidence_by_code[hit.code] = hit.evidence
 
     for code, regex in _MENTION_RES.items():
         if code in evidence_by_code:
             continue
-        evidence = _first_mention(text, regex)
-        if evidence:
-            evidence_by_code[code] = evidence
+        match = _first_mention_match(text, regex)
+        if not match:
+            continue
+        evidence_by_code[code] = match.group(0)
+        # 숫자 없이 이름만 나온 소재도 materials에 담음. 기모 같은 가공·구조 표기는 소재가 아니라 제외
+        if code in _MATERIAL_LABELS and code not in seen_keys:
+            seen_keys.add(code)
+            positioned.append((match.start(), Material(code=code, name=_MATERIAL_LABELS[code], percent=None)))
 
     detected = [
         Detected(code=code, source=EvidenceSource.PRODUCT, evidence=evidence)
         for code, evidence in evidence_by_code.items()
     ]
-    return ProductAnalysis(product_name=extract_product_name(text), materials=materials, detected=detected)
+    product_name = extract_product_name(text)
+    return ProductAnalysis(
+        product_name=product_name,
+        category=extract_category(text, product_name),
+        materials=[material for _, material in sorted(positioned, key=lambda item: item[0])],
+        detected=detected,
+    )

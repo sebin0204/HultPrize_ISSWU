@@ -6,7 +6,8 @@
 
 ## 쓰는 값
 - 코드 → 축 연결: `docs/codes.md`의 "관련 축" 열 (`codes.py`의 `RELATED_AXES`, 테스트로 일치 확인)
-- 입력: 응답의 `materials`(소재 코드·혼용률)와 `detected`(코드·출처·근거)
+- 입력: 응답의 `materials`(소재 코드·이름·혼용률)와 `detected`(코드·출처·근거)
+- `materials`에서 코드가 없는 소재(면 등)는 점수에 쓰지 않음. 혼용률이 null인 코드 소재는 '혼용률 숫자 없이 소재 표기만 있음'으로 셈
 
 ## 계산 방식
 축마다 **상품 정보 점수**와 **후기 점수**를 따로 구한 뒤 합침.
@@ -56,3 +57,4 @@
 |---|---|
 | 2026-12-04 | 최초 작성 |
 | 2026-12-10 | 새 코드 9개(NECK_TIGHT, PATCH_TRIM, THICK_FABRIC, ROUGH_TEXTURE, PRICKLY_TEXTURE, CHAFING, STATIC, STIFF, WARM_FABRIC)를 `docs/codes.md`의 관련 축대로 연결. 계산식은 그대로이며, 후기 점수는 한 문장에 소재·구조·감각 코드가 여러 개 붙어도 그 축에서 1건으로 셈 |
+| 2026-12-10 | `materials`가 코드 없는 소재(code null)와 비율 없는 소재(percent null)를 담도록 바뀐 것(docs/api.md 2-2)에 맞춰 입력 설명을 고침. 계산식은 그대로 |
