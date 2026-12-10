@@ -16,3 +16,12 @@ export function markOnboarded(): void {
     // 저장소를 못 쓰는 환경이면 다음 방문 때 온보딩이 다시 뜰 뿐이다
   }
 }
+
+// 로그아웃하면 새 게스트로 시작하므로 온보딩도 다시 하게 한다
+export function clearOnboarded(): void {
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    // 무시
+  }
+}

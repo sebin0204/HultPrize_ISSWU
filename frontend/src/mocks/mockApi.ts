@@ -1,4 +1,4 @@
-import { ApiError } from '../api/client'
+import { ApiError, getToken } from '../api/client'
 import type { Api } from '../api/index'
 import type { AxisCode, InspectionResult, Profile, ResultItem } from '../api/types'
 import { AXIS_LABEL, AXIS_ORDER } from '../constants/codes'
@@ -20,6 +20,13 @@ const wait = (signal?: AbortSignal, ms = DELAY_MS) =>
 let profile: Profile = { triggers: [], customNote: null, dailyImpact: null }
 let purchased = false
 const reviewed = new Set<number>()
+
+// 가짜 계정. 처음부터 demo@itchless.kr / demo1234 (닉네임 잇슈)로 로그인할 수 있다.
+// 가입한 계정은 새로고침하면 사라진다
+const users = new Map<string, { nickname: string; password: string }>([
+  ['demo@itchless.kr', { nickname: '잇슈', password: 'demo1234' }],
+])
+const MOCK_TOKEN_PREFIX = 'mock-token:'
 
 // 백엔드 없이 화면을 만들기 위한 가짜 API. 응답 모양은 docs/api.md 예시 그대로다.
 export const mockApi: Api = {
@@ -64,6 +71,28 @@ export const mockApi: Api = {
     reviewed.add(id)
     // '잘 입음'만 고르면 프로필 제안이 없고, 불편했다고 하면 제안 팝업을 시험할 수 있다
     return review.feedbacks.includes('COMFORTABLE') ? { profileSuggestions: [] } : mockSuggestions
+  },
+  async signup({ nickname, email, password }) {
+    await wait()
+    const key = email.trim().toLowerCase()
+    if (users.has(key)) throw new ApiError('EMAIL_DUPLICATED', '이미 가입된 이메일이에요', 409)
+    users.set(key, { nickname: nickname.trim(), password })
+    return { accessToken: MOCK_TOKEN_PREFIX + key, user: { nickname: nickname.trim(), email: key } }
+  },
+  async login({ email, password }) {
+    await wait()
+    const key = email.trim().toLowerCase()
+    const user = users.get(key)
+    if (!user || user.password !== password)
+      throw new ApiError('INVALID_CREDENTIALS', '이메일 또는 비밀번호가 맞지 않아요', 401)
+    return { accessToken: MOCK_TOKEN_PREFIX + key, user: { nickname: user.nickname, email: key } }
+  },
+  async getMe() {
+    await wait(undefined, 200)
+    const key = getToken()?.replace(MOCK_TOKEN_PREFIX, '') ?? ''
+    const user = users.get(key)
+    if (!user) throw new ApiError('UNAUTHORIZED', '', 401)
+    return { nickname: user.nickname, email: key }
   },
 }
 

@@ -1,16 +1,26 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { setUnauthorizedHandler } from './api/client'
 import Layout from './components/Layout'
 import CaptureInspectPage from './pages/CaptureInspectPage'
 import HistoryPage from './pages/HistoryPage'
 import HomePage from './pages/HomePage'
 import LinkInspectPage from './pages/LinkInspectPage'
+import LoginPage from './pages/LoginPage'
 import MyPage from './pages/MyPage'
 import OnboardingPage from './pages/OnboardingPage'
 import ResultPage from './pages/ResultPage'
 import ReviewPage from './pages/ReviewPage'
+import SignupPage from './pages/SignupPage'
 
 // 화면 경로. 기능 ID는 frontend/AGENTS.md의 담당 기능 표 기준.
 export default function App() {
+  const navigate = useNavigate()
+  // 토큰이 만료되면(일반 API의 401 UNAUTHORIZED) 로그인 화면으로 보낸다 (api.md 0-2)
+  useEffect(() => {
+    setUnauthorizedHandler(() => navigate('/login', { replace: true }))
+  }, [navigate])
+
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -22,6 +32,8 @@ export default function App() {
         <Route path="/history" element={<HistoryPage />} /> {/* F-15 */}
         <Route path="/review/:id" element={<ReviewPage />} /> {/* F-17 */}
         <Route path="/mypage" element={<MyPage />} /> {/* F-04 */}
+        <Route path="/login" element={<LoginPage />} /> {/* F-24 */}
+        <Route path="/signup" element={<SignupPage />} /> {/* F-24 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

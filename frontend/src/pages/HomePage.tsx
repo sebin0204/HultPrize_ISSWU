@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { getToken } from '../api/client'
 import type { HistoryItem } from '../api/types'
 import HistoryRow from '../components/HistoryRow'
 import { ImageIcon, LinkIcon, SearchIcon } from '../components/icons'
@@ -10,9 +11,12 @@ import { isOnboarded } from '../onboarding'
 export default function HomePage() {
   const navigate = useNavigate()
   const [recent, setRecent] = useState<HistoryItem[] | null>(null)
+  const [nickname, setNickname] = useState<string | null>(null)
 
   useEffect(() => {
     api.listInspections().then((r) => setRecent(r.inspections.slice(0, 3))).catch(() => setRecent([]))
+    // 로그인했으면 닉네임을 가져온다 (api.md 1-8 GET /api/me). 게스트는 닉네임 없이 인사한다
+    if (getToken()) api.getMe().then((me) => setNickname(me.nickname)).catch(() => setNickname(null))
   }, [])
 
   // 처음 오는 사람은 온보딩부터
@@ -21,7 +25,7 @@ export default function HomePage() {
   return (
     <div>
       <header className="home-head">
-        <h1>안녕하세요<br />자세히 보고 싶은 옷이 있으신가요?</h1>
+        <h1>안녕하세요{nickname ? ` ${nickname}님` : ''}<br />자세히 보고 싶은 옷이 있으신가요?</h1>
         {/* 시안의 검색창: 링크 검사로 연결 (직접 검색 기능은 정해지지 않음) */}
         <button type="button" className="home-search" onClick={() => navigate('/inspect/link')}>
           소재 확인을 원하는 제품을 검색하세요

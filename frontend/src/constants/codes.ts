@@ -15,7 +15,7 @@ export interface TriggerInfo {
 export const MATERIALS: TriggerInfo[] = [
   { code: 'WOOL', label: '울', type: 'MATERIAL', touch: '까슬하고 따가움' },
   { code: 'LINEN', label: '린넨', type: 'MATERIAL', touch: '뻣뻣함' },
-  { code: 'ACRYLIC', label: '아크릴', type: 'MATERIAL', touch: '보풀·정전기' },
+  { code: 'ACRYLIC', label: '아크릴', type: 'MATERIAL', touch: '까끌함·정전기' },
   { code: 'SPANDEX', label: '스판덱스', type: 'MATERIAL', touch: '압박감' },
   { code: 'ANGORA', label: '앙고라', type: 'MATERIAL', touch: '털 날림' },
   { code: 'BRUSHED', label: '기모', type: 'MATERIAL', touch: '털 빠짐·더움' },
@@ -95,6 +95,9 @@ export const ERROR_FALLBACK: Record<ErrorCode | 'NETWORK', string> = {
   NOT_FOUND: '찾을 수 없어요.',
   CRAWL_FAILED: '상품 페이지를 가져오지 못했어요. 캡처로 검사해 주세요.',
   ANALYSIS_FAILED: '분석에 실패했어요. 잠시 후 다시 시도해 주세요.',
+  UNAUTHORIZED: '로그인이 만료되었어요. 다시 로그인해 주세요.',
+  INVALID_CREDENTIALS: '이메일 또는 비밀번호가 맞지 않아요',
+  EMAIL_DUPLICATED: '이미 가입된 이메일이에요',
   NETWORK: '서버에 연결하지 못했어요.',
 }
 

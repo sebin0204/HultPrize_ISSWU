@@ -218,3 +218,16 @@ input.field { color: var(--gray-900); }
 .sheet { width: 100%; max-width: 390px; background: #fff; border-radius: 16px 16px 0 0; padding: 24px 20px 28px; }
 .suggest-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; }
 .suggest-list li { display: grid; gap: 6px; justify-items: start; }
+
+/* F-24 로그인·회원가입 */
+.auth-form { display: flex; flex-direction: column; gap: 18px; }
+.auth-form label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 500; }
+.auth-form .error { margin: 0; }
+.field-error { color: var(--red); font-size: 13px; font-weight: 400; }
+.auth-switch { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--gray-700); }
+.auth-switch a { color: var(--blue); }
+.account { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 8px; padding: 16px; border-radius: 10px; background: var(--gray-100); }
+.account b { display: block; font-size: 16px; }
+.account .muted { font-size: 13px; }
+.account-actions { display: flex; gap: 8px; flex-shrink: 0; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

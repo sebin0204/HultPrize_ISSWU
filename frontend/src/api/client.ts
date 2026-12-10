@@ -8,7 +8,9 @@ const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:
 export const USE_MOCK: boolean = import.meta.env.VITE_USE_MOCK !== 'false'
 
 const GUEST_ID_KEY = 'itchless.guestId'
+const TOKEN_KEY = 'itchless.accessToken'
 let memoryGuestId: string | null = null
+let memoryToken: string | null | undefined
 
 // 첫 실행 때 UUID를 만들어 저장하고, 모든 요청의 X-Guest-Id 헤더에 보낸다 (docs/api.md 0-2).
 // 저장소를 못 쓰는 환경에서는 이 탭이 열려 있는 동안만 같은 값을 쓴다.
@@ -33,6 +35,44 @@ export function getGuestId(): string {
   return id
 }
 
+// 게스트 UUID를 새로 만든다. 로그아웃할 때와, 가입으로 지금 게스트가 계정에 이어 붙었을 때 쓴다 (api.md 0-2)
+export function resetGuestId(): void {
+  memoryGuestId = null
+  try {
+    localStorage.removeItem(GUEST_ID_KEY)
+  } catch {
+    // 저장소 접근 불가: 다음 getGuestId에서 새로 만든다
+  }
+  getGuestId()
+}
+
+// 로그인·가입으로 받은 JWT (api.md 1-8). 리프레시 토큰은 없고, 만료되면 일반 API가 401을 준다
+export function getToken(): string | null {
+  if (memoryToken !== undefined) return memoryToken
+  try {
+    memoryToken = localStorage.getItem(TOKEN_KEY)
+  } catch {
+    memoryToken = null
+  }
+  return memoryToken
+}
+
+export function setToken(token: string | null): void {
+  memoryToken = token
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // 저장 실패는 무시 (이 탭이 열려 있는 동안만 로그인 유지)
+  }
+}
+
+// 일반 API가 401 UNAUTHORIZED를 주면 토큰을 지우고 이 함수를 부른다. App이 로그인 화면으로 보내는 함수를 넣는다
+let onUnauthorized: () => void = () => {}
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler
+}
+
 export class ApiError extends Error {
   code: ErrorCode | 'NETWORK'
   status: number
@@ -45,9 +85,19 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+interface FetchOptions extends RequestInit {
+  // 가입·로그인 요청: 토큰을 붙이지 않고 X-Guest-Id를 보낸다. 401은 로그인 실패라 로그인 화면으로 보내지 않는다
+  authRequest?: boolean
+}
+
+export async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T> {
+  const { authRequest = false, ...init } = options
   const headers = new Headers(init.headers)
-  headers.set('X-Guest-Id', getGuestId())
+  // 토큰이 있으면 토큰 기준, 없으면 X-Guest-Id 기준으로 사용자를 정한다 (api.md 0-2).
+  // 가입할 때 X-Guest-Id를 같이 보내야 가입 전 온보딩·검사 기록이 새 계정으로 옮겨 간다
+  const token = authRequest ? null : getToken()
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  else headers.set('X-Guest-Id', getGuestId())
   // FormData(캡처 업로드)는 브라우저가 Content-Type을 직접 정해야 한다
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -69,8 +119,13 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     } catch {
       // 본문이 JSON이 아니면 기본 문구를 쓴다
     }
-    const code = body.code ?? 'INVALID_INPUT'
-    throw new ApiError(code, body.message ?? ERROR_FALLBACK[code], res.status)
+    const code = body.code ?? (res.status === 401 ? 'UNAUTHORIZED' : 'INVALID_INPUT')
+    // 만료·위조된 토큰: 토큰을 지우고 로그인 화면으로 (api.md 0-2)
+    if (res.status === 401 && code === 'UNAUTHORIZED' && !authRequest) {
+      setToken(null)
+      onUnauthorized()
+    }
+    throw new ApiError(code, body.message || ERROR_FALLBACK[code] || ERROR_FALLBACK.INVALID_INPUT, res.status)
   }
 
   if (res.status === 204) return undefined as T
