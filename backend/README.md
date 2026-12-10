@@ -36,5 +36,46 @@ AI 서비스에 LLM 키가 없으면 mock 결과가 옴. 키를 설정한 뒤에
 `.env`에 `CRAWL_PRECACHE=true`를 넣고 서버를 실행하면 `application.yml`의 시연 상품을 미리 캐싱함.
 이미 캐시에 있는 상품은 쇼핑몰에 다시 요청하지 않음. 새로 수집하려면 `analysis_cache`의 해당 행을 삭제함.
 
+## 데모 계정
+`scripts/seed-demo.ps1`이 실제 API를 호출해 데모 계정(닉네임 잇슈), 프로필(`WOOL`, `PRICKLY_TEXTURE`, `NECK_TIGHT`), 미리 넣는 검사·후기 2건(2803591, 2752452)을 만듦. 여러 번 실행해도 이미 있는 것은 건너뜀.
+
+서버를 실행한 상태에서 `backend/`의 PowerShell에서 실행함. 이메일과 비밀번호(8자 이상, 영문과 숫자 포함)는 직접 정하고 저장소에 적지 않음.
+
+```powershell
+$env:DEMO_EMAIL = Read-Host "데모 이메일"
+$env:DEMO_PASSWORD = Read-Host "데모 비밀번호"
+powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
+```
+- 서버 주소가 다르면 끝에 `-BaseUrl http://localhost:8090`처럼 붙임
+- 상품이 `analysis_cache`에 없으면 AI 서비스와 29CM 요청이 필요함
+
+### 시연·리허설 뒤 되돌리기
+시연에서는 2245061을 검사 → 구매 표시 → 후기(따가움, 목)를 하고, 거친 소재(`ROUGH_TEXTURE`) 제안이 나옴.
+기록을 지우는 API가 없으므로 DB에서 되돌림. 같은 PowerShell에서(`DEMO_EMAIL`이 설정된 상태) 실행함.
+
+```powershell
+@("SET @email = '$env:DEMO_EMAIL';") + (Get-Content scripts/reset-demo.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) |
+    docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
+```
+
+## 분석 캐시 백업
+시연 상품의 분석 결과는 `analysis_cache`에만 있고, 다시 분석하면 결과가 달라질 수 있으므로 백업해 둠.
+
+**백업 파일은 저장소 밖에 둠. 29CM 리뷰 원문이 들어 있으므로 커밋하거나 올리지 않음.** 내 문서 폴더는 OneDrive로 동기화되는 PC가 있으므로, 아래는 홈 폴더의 `isswu-backup`을 씀.
+
+백업 (`backend/`의 PowerShell):
+```powershell
+docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysqldump -u$MYSQL_USER --no-tablespaces --default-character-set=utf8mb4 --result-file=/tmp/analysis_cache.sql $MYSQL_DATABASE analysis_cache'
+New-Item -ItemType Directory -Force "$HOME\isswu-backup" | Out-Null
+docker compose cp mysql:/tmp/analysis_cache.sql "$HOME\isswu-backup\analysis_cache.sql"
+```
+
+되살리기 (**지금 `analysis_cache`를 백업 내용으로 통째로 바꿈**):
+```powershell
+docker compose cp "$HOME\isswu-backup\analysis_cache.sql" mysql:/tmp/analysis_cache.sql
+docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER --default-character-set=utf8mb4 $MYSQL_DATABASE -e \"source /tmp/analysis_cache.sql\"'
+```
+되살린 결과를 쓰려면 `AI_CACHE_VERSION`이 백업할 때와 같아야 함 (지금은 `ai-6`).
+
 ## 테스트
 `./gradlew test` (메모리 DB를 쓰므로 Docker가 필요 없음)
