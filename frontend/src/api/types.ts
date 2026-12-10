@@ -42,9 +42,11 @@ export interface Evidence {
 }
 
 export interface Material {
-  code: MaterialCode
+  // codes.md에 없는 소재(예: 면)는 code가 null이고 label은 AI가 읽은 이름이다 (api.md 1-4)
+  code: MaterialCode | null
   label: string
-  percent: number
+  // 비율을 모르는 소재는 null
+  percent: number | null
 }
 
 export interface ResultItem {
@@ -53,6 +55,8 @@ export interface ResultItem {
   label: string
   verdict: Verdict
   evidences: Evidence[]
+  // PROFILE 판정의 안심 항목에서 '안심이 문제없음이 아니라 찾지 못함'일 때의 안내 문구. 그 외에는 null (api.md 1-4)
+  note: string | null
 }
 
 export interface InspectionResult {
@@ -65,9 +69,12 @@ export interface InspectionResult {
     // 캡처 검사에서는 없을 수 있음 (api.md에 명시 없음, 백엔드 확인 필요)
     url: string | null
     imageUrl: string | null
+    // 링크가 29CM이면 "29CM", 캡처 검사는 null
+    shopName: string | null
     materials: Material[]
   }
-  summary: { basis: JudgeBasis; safeCount: number; cautionCount: number }
+  // reviewCount: 수집한 리뷰 수. 캡처 검사는 null
+  summary: { basis: JudgeBasis; safeCount: number; cautionCount: number; reviewCount: number | null }
   items: ResultItem[]
   axisScores: Record<AxisCode, number>
   highlightAxes: AxisCode[]

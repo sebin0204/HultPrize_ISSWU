@@ -1,6 +1,7 @@
 import type { HistoryItem, InspectionResult, WearReviewResponse } from '../api/types'
 
 // docs/api.md 1-4, 1-5, 1-7의 예시 JSON을 그대로 옮긴 mock 데이터 (실제 분석 결과가 아님)
+const NOT_FOUND_STRUCTURE = '상품 정보와 리뷰에서 관련 내용을 찾지 못했어요'
 export const mockInspection: InspectionResult = {
   inspectionId: 12,
   source: 'URL',
@@ -9,18 +10,22 @@ export const mockInspection: InspectionResult = {
     name: '울 혼방 라운드 니트',
     url: 'https://example.com/product/123',
     imageUrl: null,
+    shopName: '29CM',
+    // 면은 codes.md에 없는 소재라 code가 null이다
     materials: [
       { code: 'WOOL', label: '울', percent: 30 },
-      { code: 'ACRYLIC', label: '아크릴', percent: 70 },
+      { code: 'ACRYLIC', label: '아크릴', percent: 60 },
+      { code: null, label: '면', percent: 10 },
     ],
   },
-  summary: { basis: 'PROFILE', safeCount: 3, cautionCount: 2 },
+  summary: { basis: 'PROFILE', safeCount: 4, cautionCount: 2, reviewCount: 100 },
   items: [
     {
       code: 'NECK_TAG',
-      label: '목 뒤 태그',
+      label: '제품 태그',
       verdict: 'CAUTION',
       evidences: [{ source: 'REVIEW', text: '목 뒤 태그가 따가워서 잘랐어요' }],
+      note: null,
     },
     {
       code: 'WOOL',
@@ -30,10 +35,12 @@ export const mockInspection: InspectionResult = {
         { source: 'PRODUCT', text: '울 30%' },
         { source: 'REVIEW', text: '입으면 목이 까슬해요' },
       ],
+      note: null,
     },
-    { code: 'WAIST_BAND', label: '허리 고무줄', verdict: 'SAFE', evidences: [] },
-    { code: 'CUFF_TIGHT', label: '소매 조임', verdict: 'SAFE', evidences: [] },
-    { code: 'BACK_PRINT', label: '프린트 뒷면', verdict: 'SAFE', evidences: [] },
+    { code: 'WAIST_BAND', label: '허리 고무줄', verdict: 'SAFE', evidences: [], note: NOT_FOUND_STRUCTURE },
+    { code: 'CUFF_TIGHT', label: '소매 조임', verdict: 'SAFE', evidences: [], note: NOT_FOUND_STRUCTURE },
+    { code: 'BACK_PRINT', label: '프린트 뒷면', verdict: 'SAFE', evidences: [], note: NOT_FOUND_STRUCTURE },
+    { code: 'STATIC', label: '정전기 나는 소재', verdict: 'SAFE', evidences: [], note: '리뷰에서 관련 언급을 찾지 못했어요' },
   ],
   axisScores: { ROUGHNESS: 4, PRESSURE: 1, WEIGHT: 2, SEAM: 1, TAG: 3, HEAT: 2 },
   highlightAxes: ['ROUGHNESS', 'PRESSURE', 'TAG', 'HEAT'],
