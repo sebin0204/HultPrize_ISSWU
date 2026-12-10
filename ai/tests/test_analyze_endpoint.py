@@ -136,6 +136,40 @@ class AnalyzeEndpointTests(unittest.TestCase):
         self.assertEqual(res.json()["code"], "ANALYSIS_FAILED")
         analyze.assert_not_called()
 
+    def test_image_without_any_text_is_400_and_skips_review_analysis(self):
+        for capture in (CaptureText(), CaptureText(product_text="", reviews=[" "])):
+            with self.subTest(capture=capture):
+                transcribe = AsyncMock(return_value=capture)
+                analyze = AsyncMock(return_value=[])
+                with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(
+                    capture_analyzer, "transcribe_images", new=transcribe
+                ), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+                    res = client.post("/analyze", json={"images": ["abc"]})
+                self.assertEqual(res.status_code, 400)
+                self.assertEqual(res.json(), {"code": "INVALID_INPUT", "message": main.NO_TEXT_FOUND_MESSAGE})
+                analyze.assert_not_called()
+
+    def test_image_with_text_but_nothing_found_is_normal_safe_result(self):
+        transcribe = AsyncMock(return_value=CaptureText(product_text="소재: 면 100%"))
+        analyze = AsyncMock(return_value=[])
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(
+            capture_analyzer, "transcribe_images", new=transcribe
+        ), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+            res = client.post("/analyze", json={"images": ["abc"]})
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["detected"], [])
+        self.assertEqual(set(body["axisScores"].values()), {0})
+
+    def test_empty_image_text_is_fine_when_request_has_its_own_text(self):
+        transcribe = AsyncMock(return_value=CaptureText())
+        analyze = AsyncMock(return_value=[])
+        with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.object(
+            capture_analyzer, "transcribe_images", new=transcribe
+        ), mock.patch.object(review_analyzer, "analyze_reviews", new=analyze):
+            res = client.post("/analyze", json={"productText": "알파카 니트", "images": ["abc"]})
+        self.assertEqual(res.status_code, 200)
+
     def test_images_are_ignored_without_llm_env(self):
         with _env():
             body = client.post("/analyze", json={"images": ["abc"]}).json()

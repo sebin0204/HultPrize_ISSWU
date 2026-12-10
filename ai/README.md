@@ -64,6 +64,7 @@ $env:LLM_MODEL = "<사용할 모델 이름>"
 | 상황 | HTTP | code |
 |---|---|---|
 | 요청 형식 오류, `productText`·`images`·`reviews`가 모두 비어 있음, 이미지가 base64가 아니거나 PNG/JPEG/WEBP가 아님, 5장 초과, 장당 8MB 초과 | 400 | `INVALID_INPUT` |
+| 이미지에서 글자를 하나도 못 읽었고(`productText`·`reviews` 모두 없음) 요청에도 글이 없음 | 400 | `INVALID_INPUT` (message를 그대로 보여 주면 됨) |
 | LLM 호출 실패, 제한 시간 초과, 출력 형식 오류 | 502 | `ANALYSIS_FAILED` |
 
 LLM 호출은 한 번에 30초까지 기다리고, 실패하면 1번 더 시도함 (`review_analyzer.py`의 `LLM_TIMEOUT_SECONDS`,
