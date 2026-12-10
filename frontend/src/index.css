@@ -247,3 +247,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .welcome-actions .btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .welcome-login { background: #fff; color: var(--blue-dark); }
 .welcome-signup { background: transparent; color: #fff; border: 1px solid #fff; }
+
+/* 기록 줄의 '구매했어요': '후기 쓰기'(파란 버튼)보다 한 단계 약하게 테두리만 */
+.btn.small.ghost-outline { background: #fff; color: var(--blue-dark); border: 1px solid var(--blue); }
+.hist-error { font-size: 12px; color: var(--red, #e5484d); }

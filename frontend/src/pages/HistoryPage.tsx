@@ -56,7 +56,14 @@ export default function HistoryPage() {
           {shown.length === 0 && (
             <p className="muted page-pad">{tab === 'ALL' ? '아직 검사한 상품이 없어요.' : '구매 완료로 표시한 상품이 없어요.'}</p>
           )}
-          {shown.map((item) => <HistoryRow key={item.inspectionId} item={item} />)}
+          {shown.map((item) => (
+            <HistoryRow
+              key={item.inspectionId}
+              item={item}
+              // 구매 표시하면 '구매 완료' 탭에도 바로 보이게 목록 값도 바꾼다
+              onPurchased={(id) => setItems((prev) => prev?.map((i) => (i.inspectionId === id ? { ...i, purchased: true } : i)) ?? prev)}
+            />
+          ))}
         </>
       )}
       {toast && <div className="toast" role="status">{toast}</div>}

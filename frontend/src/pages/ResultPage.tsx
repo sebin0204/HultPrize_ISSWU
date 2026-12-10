@@ -55,21 +55,7 @@ export default function ResultPage() {
 
       <div className="result-actions">
         {product.url && (
-          // F-16: 이 버튼이 구매 표시다. 새 탭은 기본 동작으로 바로 열고(팝업 차단 방지), 구매 표시는 함께 보낸다.
-          // 구매 표시된 검사에만 기록 화면의 '후기 쓰기'가 나오므로, 실패해도 링크 이동은 막지 않고 다음 클릭에 다시 보낸다
-          <a
-            className="btn"
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}
-            href={product.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => {
-              if (result.purchased) return
-              api.markPurchased(result.inspectionId)
-                .then(() => setResult((r) => (r ? { ...r, purchased: true } : r)))
-                .catch(() => {})
-            }}
-          >
+          <a className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }} href={product.url} target="_blank" rel="noopener noreferrer">
             저장 후 링크로 이동
           </a>
         )}
@@ -97,3 +83,4 @@ function ItemCard({ item }: { item: ResultItem }) {
     </div>
   )
 }
+
