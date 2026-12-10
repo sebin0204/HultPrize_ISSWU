@@ -34,16 +34,24 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 
 **`GET /api/profile`**
 ```json
-{ "triggers": ["WOOL", "NECK_TAG", "WAIST_BAND"] }
+{ "triggers": ["WOOL", "NECK_TAG", "WAIST_BAND"], "customNote": "목에 닿는 옷은 오래 못 입어요", "dailyImpact": 4 }
 ```
-- 건너뛰기한 사용자는 `{ "triggers": [] }`
+- `customNote`, `dailyImpact`는 값이 없어도 필드를 빼지 않고 `null`로 줌
+- 건너뛰기한 사용자는 `{ "triggers": [], "customNote": null, "dailyImpact": null }`
 
 **`PUT /api/profile`** — 요청 본문은 GET 응답과 같은 형식, 전체 교체
 ```json
-{ "triggers": ["WOOL", "NECK_TAG"] }
+{ "triggers": ["WOOL", "NECK_TAG"], "customNote": "목에 닿는 옷은 오래 못 입어요", "dailyImpact": 4 }
 ```
 - 응답: `200` + 저장된 프로필
-- 건너뛰기 = `{ "triggers": [] }`로 저장
+- 건너뛰기 = `{ "triggers": [] }`로 저장 (전체 교체이므로 `customNote`, `dailyImpact`는 `null`이 됨)
+- FE는 GET으로 받은 값에 바뀐 부분을 합쳐서 모든 필드를 보냄. 1-7 팝업에서 항목을 추가할 때도 마찬가지
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `triggers` | string[] | O | TriggerCode 목록 |
+| `customNote` | string | X | 온보딩 '나만의 기준', 최대 200자. 판정에는 쓰지 않음 |
+| `dailyImpact` | integer | X | 온보딩 '일상 영향', 1~5. 판정에는 쓰지 않음 |
 
 ### 1-2. 링크로 검사 (F-06)
 
@@ -79,20 +87,22 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
     "name": "울 혼방 라운드 니트",
     "url": "https://example.com/product/123",
     "imageUrl": "https://example.com/img.jpg",
+    "shopName": "29CM",
     "materials": [
       { "code": "WOOL", "label": "울", "percent": 30 },
       { "code": "ACRYLIC", "label": "아크릴", "percent": 70 }
     ]
   },
-  "summary": { "basis": "PROFILE", "safeCount": 3, "cautionCount": 2 },
+  "summary": { "basis": "PROFILE", "safeCount": 4, "cautionCount": 2, "reviewCount": 100 },
   "items": [
     {
       "code": "NECK_TAG",
-      "label": "목 뒤 태그",
+      "label": "제품 태그",
       "verdict": "CAUTION",
       "evidences": [
         { "source": "REVIEW", "text": "목 뒤 태그가 따가워서 잘랐어요" }
-      ]
+      ],
+      "note": null
     },
     {
       "code": "WOOL",
@@ -101,11 +111,13 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
       "evidences": [
         { "source": "PRODUCT", "text": "울 30%" },
         { "source": "REVIEW", "text": "입으면 목이 까슬해요" }
-      ]
+      ],
+      "note": null
     },
-    { "code": "WAIST_BAND", "label": "허리 고무줄", "verdict": "SAFE", "evidences": [] },
-    { "code": "CUFF_TIGHT", "label": "소매 조임", "verdict": "SAFE", "evidences": [] },
-    { "code": "BACK_PRINT", "label": "프린트 뒷면", "verdict": "SAFE", "evidences": [] }
+    { "code": "WAIST_BAND", "label": "허리 고무줄", "verdict": "SAFE", "evidences": [], "note": null },
+    { "code": "CUFF_TIGHT", "label": "소매 조임", "verdict": "SAFE", "evidences": [], "note": null },
+    { "code": "BACK_PRINT", "label": "프린트 뒷면", "verdict": "SAFE", "evidences": [], "note": null },
+    { "code": "STATIC", "label": "정전기 나는 소재", "verdict": "SAFE", "evidences": [], "note": "리뷰에서 관련 언급을 찾지 못했어요" }
   ],
   "axisScores": { "ROUGHNESS": 4, "PRESSURE": 1, "WEIGHT": 2, "SEAM": 1, "TAG": 3, "HEAT": 2 },
   "highlightAxes": ["ROUGHNESS", "PRESSURE", "TAG", "HEAT"],
@@ -116,6 +128,10 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 - `basis = DEFAULT`이면 `items`의 `code`는 축 코드(`ROUGHNESS` 등)이고, 축 점수 3 이상이면 `CAUTION`
 - `highlightAxes`: 프로필에 체크한 항목과 관련된 축 (F-14 겹쳐 보기용). `DEFAULT`이면 빈 배열
 - `safeCount + cautionCount` = `items` 개수
+- `product.shopName`: 링크가 29CM이면 `"29CM"`. 캡처 검사는 `null`
+- `summary.reviewCount`: 수집한 리뷰 수(정수). 캡처 검사는 `null`
+- `items[].note`(문자열, 선택): `basis = PROFILE`이고 `SENSATION` 코드가 `SAFE`이면 `"리뷰에서 관련 언급을 찾지 못했어요"`, 그 외에는 `null`
+- `evidences`는 원문만 담는 칸이므로 `note`의 문구를 `evidences`에 넣지 않음
 
 ### 1-5. 검사 기록 (F-15)
 
@@ -148,8 +164,12 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 
 **`POST /api/inspections/{id}/wear-review`**
 ```json
-{ "feedbacks": ["PRICKLY"], "bodyParts": ["NECK"], "memo": "목 뒤가 따갑다고 함" }
+{ "feedbacks": ["PRICKLY"], "bodyParts": ["NECK"], "memo": "목 뒤가 따갑다고 함", "rating": 2 }
 ```
+- `feedbacks`: 1개 이상 필수. `bodyParts`, `memo`, `rating`은 선택
+- `COMFORTABLE`은 다른 느낌과 같이 보낼 수 없음
+- `feedbacks`가 없거나 비어 있거나, `COMFORTABLE`이 다른 느낌과 같이 오면 `400 INVALID_INPUT`
+- `rating`: 1~5 정수
 - 응답: `201`
 ```json
 {
@@ -159,7 +179,7 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 }
 ```
 - `profileSuggestions`가 있으면 FE는 "프로필에 추가할까요?" 팝업을 보여 줌 (F-19)
-- 사용자가 수락하면 FE는 `PUT /api/profile`로 항목을 추가해 저장함
+- 사용자가 수락하면 FE는 `PUT /api/profile`로 항목을 추가해 저장함 (1-1처럼 모든 필드를 보냄)
 
 ---
 
@@ -201,6 +221,8 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 }
 ```
 - `code`는 반드시 `codes.md`의 TriggerCode만 사용 (모르는 코드는 버림)
+- `detected`에는 `SENSATION` 코드와 새로 추가된 `STRUCTURE` 코드(`NECK_TIGHT`, `PATCH_TRIM`, `THICK_FABRIC`)도 올 수 있음
+- 리뷰 한 문장이 여러 코드의 근거가 될 수 있음. 이때 같은 `evidence`를 코드마다 하나씩 넣음
 - `evidence`는 **원문 그대로** (요약·수정 금지). 상품 정보는 해당 표기 그대로
 - 같은 항목이 여러 근거로 나오면 `detected`에 여러 개 넣음
 - 탐지된 게 없으면 `detected: []`
