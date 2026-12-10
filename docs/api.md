@@ -70,7 +70,7 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `images` | file[] | O | 소재란·상세페이지·리뷰 캡처, 최대 5장, 장당 8MB, PNG/JPEG/WEBP |
-| `productName` | string | X | 사용자가 입력한 상품명 |
+| `productName` | string | X | 선택, 현재 FE는 보내지 않음 (입력칸을 만들지 않음). 보내면 `product.name`에 1순위로 씀 |
 
 - 응답: `201` + **검사 결과 객체**
 - 캡처에서 상품 정보나 리뷰 글자를 읽지 못하면 `400 INVALID_INPUT` (`message`로 다시 올려 달라고 안내)
@@ -90,7 +90,8 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
     "shopName": "29CM",
     "materials": [
       { "code": "WOOL", "label": "울", "percent": 30 },
-      { "code": "ACRYLIC", "label": "아크릴", "percent": 70 }
+      { "code": "ACRYLIC", "label": "아크릴", "percent": 60 },
+      { "code": null, "label": "면", "percent": 10 }
     ]
   },
   "summary": { "basis": "PROFILE", "safeCount": 4, "cautionCount": 2, "reviewCount": 100 },
@@ -114,9 +115,9 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
       ],
       "note": null
     },
-    { "code": "WAIST_BAND", "label": "허리 고무줄", "verdict": "SAFE", "evidences": [], "note": null },
-    { "code": "CUFF_TIGHT", "label": "소매 조임", "verdict": "SAFE", "evidences": [], "note": null },
-    { "code": "BACK_PRINT", "label": "프린트 뒷면", "verdict": "SAFE", "evidences": [], "note": null },
+    { "code": "WAIST_BAND", "label": "허리 고무줄", "verdict": "SAFE", "evidences": [], "note": "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요" },
+    { "code": "CUFF_TIGHT", "label": "소매 조임", "verdict": "SAFE", "evidences": [], "note": "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요" },
+    { "code": "BACK_PRINT", "label": "프린트 뒷면", "verdict": "SAFE", "evidences": [], "note": "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요" },
     { "code": "STATIC", "label": "정전기 나는 소재", "verdict": "SAFE", "evidences": [], "note": "리뷰에서 관련 언급을 찾지 못했어요" }
   ],
   "axisScores": { "ROUGHNESS": 4, "PRESSURE": 1, "WEIGHT": 2, "SEAM": 1, "TAG": 3, "HEAT": 2 },
@@ -130,8 +131,34 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 - `safeCount + cautionCount` = `items` 개수
 - `product.shopName`: 링크가 29CM이면 `"29CM"`. 캡처 검사는 `null`
 - `summary.reviewCount`: 수집한 리뷰 수(정수). 캡처 검사는 `null`
-- `items[].note`(문자열, 선택): `basis = PROFILE`이고 `SENSATION` 코드가 `SAFE`이면 `"리뷰에서 관련 언급을 찾지 못했어요"`, 그 외에는 `null`
+- `product.materials`: 읽은 소재를 전부 담음. `codes.md`에 없는 소재는 `code`가 `null`이고 `label`은 AI가 준 `name`. 순서는 AI 응답을 따름. 비율을 모르는 소재는 `percent`가 `null`
+- FE 참고: `percent`가 `null`인 소재는 소재 막대에서 빼고 목록에 "비율 정보 없음"으로 표시
+- 안심/주의 판정에는 `code`가 있는 소재만 씀. 비율이 없어도 그대로 씀 (예: "울 소재 니트"면 `WOOL`은 `CAUTION` 대상)
+- 상품 이름 규칙과 "소재 정보를 찾지 못했어요" 판단에는 `code`가 `null`이거나 `percent`가 `null`인 소재까지 전부 씀
 - `evidences`는 원문만 담는 칸이므로 `note`의 문구를 `evidences`에 넣지 않음
+
+**`items[].note`** (문자열, 선택)
+
+`basis = PROFILE`이고 `verdict = SAFE`일 때만 아래 문구를 주고, 그 외에는 `null`. 안심이 "문제없음"이 아니라 "찾지 못함"인 경우를 구분해, 사용자가 근거 없이 안심하지 않게 함
+
+| 항목 종류 | `source = URL` | `source = CAPTURE` |
+|---|---|---|
+| `MATERIAL` | `null`. 단 `product.materials`가 비어 있으면(`code`가 `null`인 소재도 없으면) "소재 정보를 찾지 못했어요" | URL과 같음 |
+| `STRUCTURE` | "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요" | "캡처에서 관련 내용을 찾지 못했어요" |
+| `SENSATION` | "리뷰에서 관련 언급을 찾지 못했어요" | "캡처에서 관련 언급을 찾지 못했어요" |
+
+**`product.name` 결정 규칙**
+
+링크 검사는 수집한 상품명을 씀. 캡처 검사는 요청의 `productName`(1-3)이 있으면 그것을 쓰고, 없으면 아래 순서를 따름
+
+1. AI의 `productName`(2-2)
+2. 없으면 `가장 비율 높은 소재의 label` + (소재가 2개 이상이면 ` 혼방`) + ` ` + `category`. `category`가 없으면 `옷`
+   - `code`가 `null`인 소재도 포함해서 고르고 셈
+   - 비율이 있는 소재를 우선함. 모두 비율이 없으면 먼저 적힌 소재를 씀
+   - 비율이 같으면 AI가 먼저 준 소재(표기 순서)를 씀
+3. 소재도 없으면 `null` (FE가 대체 문구 "이름을 확인하지 못한 상품"을 보여 줌)
+
+예: `폴리에스터 혼방 니트`, `울 니트`, `폴리에스터 혼방 옷`, 면 100% → `면 니트`, 면 80% + 폴리에스터 20% → `면 혼방 니트`
 
 ### 1-5. 검사 기록 (F-15)
 
@@ -208,9 +235,11 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
 ```json
 {
   "productName": "울 혼방 라운드 니트",
+  "category": "니트",
   "materials": [
-    { "code": "WOOL", "percent": 30 },
-    { "code": "ACRYLIC", "percent": 70 }
+    { "code": "WOOL", "name": "울", "percent": 30 },
+    { "code": "ACRYLIC", "name": "아크릴", "percent": 60 },
+    { "code": null, "name": "면", "percent": 10 }
   ],
   "detected": [
     { "code": "WOOL", "source": "PRODUCT", "evidence": "울 30%" },
@@ -220,7 +249,11 @@ FE는 BE만 호출함. AI 분석 서비스는 BE만 호출함.
   "axisScores": { "ROUGHNESS": 4, "PRESSURE": 1, "WEIGHT": 2, "SEAM": 1, "TAG": 3, "HEAT": 2 }
 }
 ```
-- `code`는 반드시 `codes.md`의 TriggerCode만 사용 (모르는 코드는 버림)
+- `productName`: 상품 이름이 분명하게 보일 때만 주고, 없으면 `null`. 설명 문장을 이름으로 쓰지 않음
+- `category`(문자열, 선택): 글에 적힌 옷 종류(니트, 가디건, 티셔츠 등). 없으면 `null`
+- `materials`: 읽은 소재를 전부 표기 순서대로 넣음. `name`은 소재 이름(예: 면). `codes.md`에 없는 소재는 `code`를 `null`로 줌
+- `materials[].percent`: 비율이 적혀 있지 않으면 `null`. 비율이 없어도 `code`가 있는 소재는 `detected`에 넣음
+- `code`는 반드시 `codes.md`의 TriggerCode만 사용 (모르는 코드는 버림. 단 `materials`는 위처럼 `code: null`로 남김)
 - `detected`에는 `SENSATION` 코드와 새로 추가된 `STRUCTURE` 코드(`NECK_TIGHT`, `PATCH_TRIM`, `THICK_FABRIC`)도 올 수 있음
 - 리뷰 한 문장이 여러 코드의 근거가 될 수 있음. 이때 같은 `evidence`를 코드마다 하나씩 넣음
 - `evidence`는 **원문 그대로** (요약·수정 금지). 상품 정보는 해당 표기 그대로
