@@ -54,7 +54,8 @@ export interface InspectionResult {
   source: InspectionSource
   createdAt: string
   product: {
-    name: string
+    // 캡처에서 상품명을 못 읽고 입력한 이름도 없으면 null (빈 문자열일 수도 있음). 화면에는 displayProductName으로 보여 준다
+    name: string | null
     // 캡처 검사에서는 없을 수 있음 (api.md에 명시 없음, 백엔드 확인 필요)
     url: string | null
     imageUrl: string | null
@@ -70,7 +71,7 @@ export interface InspectionResult {
 // ---- 1-5 검사 기록
 export interface HistoryItem {
   inspectionId: number
-  productName: string
+  productName: string | null
   imageUrl: string | null
   safeCount: number
   cautionCount: number

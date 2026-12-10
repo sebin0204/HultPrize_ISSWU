@@ -5,6 +5,7 @@ import type { InspectionResult } from '../api/types'
 import AxisRadar from '../components/AxisRadar'
 import ErrorNotice from '../components/ErrorNotice'
 import { AXIS_LABEL, VERDICT_LABEL } from '../constants/codes'
+import { displayProductName } from '../productName'
 
 // F-08, F-09 요약과 근거 카드, F-13 육각형 차트. 화면 구성은 와이어프레임 이후에 다듬는다.
 export default function ResultPage() {
@@ -22,7 +23,7 @@ export default function ResultPage() {
   const { summary, items, product } = result
   return (
     <div className="page-pad">
-      <h1 className="h1">{product.name}</h1>
+      <h1 className="h1">{displayProductName(product.name)}</h1>
       <p>
         <b>안심 {summary.safeCount}개</b> / <b>주의 {summary.cautionCount}개</b>
       </p>
