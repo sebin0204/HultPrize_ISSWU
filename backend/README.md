@@ -51,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
 
 ### 시연·리허설 뒤 되돌리기
 시연에서는 2245061을 검사 → 구매 표시 → 후기(따가움, 목)를 하고, 거친 소재(`ROUGH_TEXTURE`) 제안이 나옴.
-기록을 지우는 API가 없으므로 DB에서 되돌림. 데모 계정의 기록 중 seed가 처음 넣은 2803591, 2752452 검사와 후기만 남기고, 리허설에서 만든 검사·후기·구매 표시는 모두 지움(같은 상품을 다시 검사한 것 포함). 프로필 항목과 weight도 미리 넣은 상태로 되돌림. 같은 PowerShell에서(`DEMO_EMAIL`이 설정된 상태) 실행함.
+기록을 지우는 API가 없으므로 DB에서 되돌림. 데모 계정의 기록 중 seed가 처음 넣은 2803591, 2752452 검사와 후기만 남기고, 리허설에서 만든 검사·후기·구매 표시는 모두 지움(같은 상품을 다시 검사한 것 포함). 프로필도 seed 직후와 같게 되돌림(항목은 A안만, weight, `dailyImpact` 4, `customNote` 없음). 같은 PowerShell에서(`DEMO_EMAIL`이 설정된 상태) 실행함.
 
 ```powershell
 @("SET @email = '$env:DEMO_EMAIL';") + (Get-Content scripts/reset-demo.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) |

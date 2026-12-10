@@ -20,10 +20,13 @@ DELETE FROM inspections WHERE id IN (SELECT id FROM scene);
 DROP TEMPORARY TABLE scene;
 DROP TEMPORARY TABLE seeded;
 
--- 시연 중에 수락한 제안 항목을 빼고, 올라간 weight를 미리 넣은 후기 2개만큼으로 되돌림
-DELETE FROM profile_triggers
-    WHERE user_id = @user_id AND trigger_code NOT IN ('WOOL', 'PRICKLY_TEXTURE', 'NECK_TIGHT');
-UPDATE profile_triggers
-    SET weight = IF(trigger_code = 'NECK_TIGHT', 1.0, 2.0)
-    WHERE user_id = @user_id;
+-- 프로필을 seed 직후 상태로 되돌림. 항목은 A안만 남기고(뺀 것은 다시 넣음), weight는 미리 넣은 후기 2개만큼
+DELETE FROM profile_triggers WHERE user_id = @user_id;
+INSERT INTO profile_triggers (user_id, trigger_code, weight)
+    SELECT id, 'WOOL', 2.0 FROM users WHERE id = @user_id;
+INSERT INTO profile_triggers (user_id, trigger_code, weight)
+    SELECT id, 'NECK_TIGHT', 1.0 FROM users WHERE id = @user_id;
+INSERT INTO profile_triggers (user_id, trigger_code, weight)
+    SELECT id, 'PRICKLY_TEXTURE', 2.0 FROM users WHERE id = @user_id;
+UPDATE users SET daily_impact = 4, custom_note = NULL WHERE id = @user_id;
 COMMIT;
