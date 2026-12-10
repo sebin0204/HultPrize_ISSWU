@@ -108,7 +108,7 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
       { "code": null, "label": "면", "percent": 10 }
     ]
   },
-  "summary": { "basis": "PROFILE", "safeCount": 4, "cautionCount": 2, "reviewCount": 100 },
+  "summary": { "basis": "PROFILE", "safeCount": 4, "cautionCount": 3, "reviewCount": 100 },
   "items": [
     {
       "code": "NECK_TAG",
@@ -117,7 +117,8 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
       "evidences": [
         { "source": "REVIEW", "text": "목 뒤 태그가 따가워서 잘랐어요" }
       ],
-      "note": null
+      "note": null,
+      "relatedAxis": null
     },
     {
       "code": "WOOL",
@@ -127,21 +128,32 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
         { "source": "PRODUCT", "text": "울 30%" },
         { "source": "REVIEW", "text": "입으면 목이 까슬해요" }
       ],
-      "note": null
+      "note": null,
+      "relatedAxis": null
     },
-    { "code": "WAIST_BAND", "label": "허리 고무줄", "verdict": "SAFE", "evidences": [], "note": "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요" },
-    { "code": "CUFF_TIGHT", "label": "소매 조임", "verdict": "SAFE", "evidences": [], "note": "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요" },
-    { "code": "BACK_PRINT", "label": "프린트 뒷면", "verdict": "SAFE", "evidences": [], "note": "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요" },
-    { "code": "STATIC", "label": "정전기 나는 소재", "verdict": "SAFE", "evidences": [], "note": "리뷰에서 관련 언급을 찾지 못했어요" }
+    {
+      "code": "ACRYLIC",
+      "label": "아크릴",
+      "verdict": "CAUTION",
+      "evidences": [
+        { "source": "PRODUCT", "text": "아크릴 60%" }
+      ],
+      "note": null,
+      "relatedAxis": "ROUGHNESS"
+    },
+    { "code": "WAIST_BAND", "label": "허리 고무줄", "verdict": "SAFE", "evidences": [], "note": "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요", "relatedAxis": null },
+    { "code": "CUFF_TIGHT", "label": "소매 조임", "verdict": "SAFE", "evidences": [], "note": "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요", "relatedAxis": null },
+    { "code": "BACK_PRINT", "label": "프린트 뒷면", "verdict": "SAFE", "evidences": [], "note": "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요", "relatedAxis": null },
+    { "code": "STATIC", "label": "정전기 나는 소재", "verdict": "SAFE", "evidences": [], "note": "리뷰에서 관련 언급을 찾지 못했어요", "relatedAxis": null }
   ],
   "axisScores": { "ROUGHNESS": 4, "PRESSURE": 1, "WEIGHT": 2, "SEAM": 1, "TAG": 3, "HEAT": 2 },
   "highlightAxes": ["ROUGHNESS", "PRESSURE", "TAG", "HEAT"],
   "purchased": false
 }
 ```
-- `items` 순서: `CAUTION` 먼저(내부 weight 큰 순, F-11), 그다음 `SAFE`
+- `items` 순서: 프로필 항목 `CAUTION`(내부 weight 큰 순, F-11) → 관련 `CAUTION`(`codes.md` 순서, 아래 "내 기준 축 관련 주의") → `SAFE`
 - `basis = DEFAULT`이면 `items`의 `code`는 축 코드(`ROUGHNESS` 등)이고, 축 점수 3 이상이면 `CAUTION`
-- `highlightAxes`: 프로필에 체크한 항목과 관련된 축 (F-14 겹쳐 보기용). `DEFAULT`이면 빈 배열
+- `highlightAxes`: 프로필에 체크한 항목과 관련된 축 (F-14 겹쳐 보기용). `DEFAULT`이면 빈 배열. 관련 주의로 추가한 항목의 축은 넣지 않음
 - `safeCount + cautionCount` = `items` 개수
 - `product.shopName`: 링크가 29CM이면 `"29CM"`. 캡처 검사는 `null`
 - `summary.reviewCount`: 수집한 리뷰 수(정수). 캡처 검사는 `null`
@@ -150,6 +162,20 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 - 안심/주의 판정에는 `code`가 있는 소재만 씀. 비율이 없어도 그대로 씀 (예: "울 소재 니트"면 `WOOL`은 `CAUTION` 대상)
 - 상품 이름 규칙과 "소재 정보를 찾지 못했어요" 판단에는 `code`가 `null`이거나 `percent`가 `null`인 소재까지 전부 씀
 - `evidences`는 원문만 담는 칸이므로 `note`의 문구를 `evidences`에 넣지 않음
+
+**내 기준 축 관련 주의** (`basis = PROFILE`일 때만)
+
+사용자가 고르지 않은 코드 때문에 내 기준 축 점수는 높은데 결과는 전부 안심으로 보이는 일을 막음
+
+- `highlightAxes` 중 `axisScores`가 3 이상인 축이 있으면, 그 축에 연결된 코드(`codes.md` 1장 "관련 축") 중 이번 검사에서 탐지됐고 프로필에 없는 코드를 `CAUTION` 항목으로 추가함
+- 추가한 항목의 `code`, `label`은 그 코드의 것(예: `ROUGH_TEXTURE`, "거친 소재"), `evidences`는 그 코드의 탐지 근거 전부
+- 한 코드가 여러 내 기준 축에 걸리면 한 번만 넣고, `relatedAxis`는 `codes.md` 2장 축 순서상 먼저인 축
+- `cautionCount`에 포함함
+- FE 표시 예: "주의 · 거친 소재 — 내 기준 '까슬거림'과 관련"
+
+**`items[].relatedAxis`** (문자열, 선택)
+
+위 규칙으로 추가한 항목이면 관련 축 코드(예: `ROUGHNESS`), 그 외에는 `null` (프로필 항목, `SAFE`, `DEFAULT` 판정)
 
 **`items[].note`** (문자열, 선택)
 
@@ -228,6 +254,8 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 | `MATERIAL` | `{label}이/가 들어간 옷에서 불편 기록이 N번 있었어요` (받침이 있으면 "이", 없으면 "가") | 아크릴이 들어간 옷에서 불편 기록이 3번 있었어요 |
 | `STRUCTURE`, `SENSATION` | `'{label}' 항목이 발견된 옷에서 불편 기록이 N번 있었어요` | '제품 태그' 항목이 발견된 옷에서 불편 기록이 3번 있었어요 |
 
+- 착용 후기로 올리는 weight(+0.5, F-18)는 프로필 항목에만 적용함. 관련 주의 항목(1-4)에는 적용하지 않음
+- 프로필 제안 횟수는 관련 주의와 상관없이 탐지 기록 기준으로 셈
 - `profileSuggestions`가 있으면 FE는 "프로필에 추가할까요?" 팝업을 보여 줌 (F-19)
 - 사용자가 수락하면 FE는 `PUT /api/profile`로 항목을 추가해 저장함 (1-1처럼 모든 필드를 보냄)
 
