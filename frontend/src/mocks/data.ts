@@ -56,6 +56,7 @@ export const mockInspection: InspectionResult = {
   axisScores: { ROUGHNESS: 4, PRESSURE: 1, WEIGHT: 2, SEAM: 1, TAG: 3, HEAT: 2 },
   highlightAxes: ['ROUGHNESS', 'PRESSURE', 'TAG', 'HEAT'],
   purchased: false,
+  wearReview: null,
 }
 
 export const mockHistory: HistoryItem[] = [

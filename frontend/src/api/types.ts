@@ -62,6 +62,15 @@ export interface ResultItem {
   relatedAxis: AxisCode | null
 }
 
+// 이 검사에 남긴 착용 후기 (api.md 1-4 wearReview). 보낼 때(1-7)와 같은 값에 createdAt만 더해짐
+export interface WearReview {
+  feedbacks: WearFeedback[]
+  bodyParts: BodyPart[]
+  memo: string | null
+  rating: number | null
+  createdAt: string
+}
+
 export interface InspectionResult {
   inspectionId: number
   source: InspectionSource
@@ -82,6 +91,8 @@ export interface InspectionResult {
   axisScores: Record<AxisCode, number>
   highlightAxes: AxisCode[]
   purchased: boolean
+  // 후기를 안 썼으면 null. 백엔드가 아직 이 필드를 안 주면 undefined라 화면에서는 둘 다 '없음'으로 본다
+  wearReview: WearReview | null
 }
 
 // ---- 1-5 검사 기록

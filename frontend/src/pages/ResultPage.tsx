@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { InspectionResult, ResultItem } from '../api/types'
+import type { InspectionResult, ResultItem, WearReview } from '../api/types'
 import AxisGauge from '../components/AxisGauge'
 import ErrorNotice from '../components/ErrorNotice'
 import FabricLibrary from '../components/FabricLibrary'
 import MaterialBar from '../components/MaterialBar'
-import { AXIS_LABEL, VERDICT_LABEL } from '../constants/codes'
+import { AXIS_LABEL, BODY_PART_LABEL, VERDICT_LABEL, WEAR_FEEDBACK_LABEL } from '../constants/codes'
 import { displayProductName } from '../productName'
 
 // F-08, F-09 요약과 근거 카드, F-13·F-14 6개 축 게이지, 맨 아래 원단 알아보기.
@@ -39,6 +39,9 @@ export default function ResultPage() {
       {summary.basis === 'DEFAULT' && (
         <p className="muted">프로필이 비어 있어 6개 감각 축 기준으로 판정했어요.</p>
       )}
+
+      {/* 착용 후기를 남겼으면 다시 볼 수 있게 요약 바로 아래에 보여 준다 (api.md 1-4 wearReview). 안 썼으면 null이라 숨김 */}
+      {result.wearReview && <MyWearReview review={result.wearReview} />}
 
       <MaterialBar materials={product.materials} />
 
@@ -87,6 +90,30 @@ function ItemCard({ item }: { item: ResultItem }) {
       ))}
       {item.evidences.length === 0 && item.note && <p className="muted">{item.note}</p>}
     </div>
+  )
+}
+
+// 내가 남긴 착용 후기. 고른 느낌·부위·별점·메모를 그대로 보여 준다
+function MyWearReview({ review }: { review: WearReview }) {
+  const date = new Date(review.createdAt)
+  const parts = review.bodyParts.filter((p) => p !== 'OTHER').map((p) => BODY_PART_LABEL[p])
+  return (
+    <section className="card my-review" aria-label="내 착용 후기">
+      <div className="my-review-head">
+        <h2 className="h2" style={{ margin: 0 }}>내 착용 후기</h2>
+        {!Number.isNaN(date.getTime()) && <span className="caption">{date.getMonth() + 1}월 {date.getDate()}일</span>}
+      </div>
+      <div className="chips">
+        {review.feedbacks.map((f) => <span key={f} className="chip on">{WEAR_FEEDBACK_LABEL[f]}</span>)}
+      </div>
+      {parts.length > 0 && <p className="muted">불편한 부위: {parts.join(', ')}</p>}
+      {review.rating != null && (
+        <p className="my-review-stars" aria-label={`별점 ${review.rating}점 (5점 만점)`}>
+          {'★'.repeat(review.rating)}<span>{'★'.repeat(5 - review.rating)}</span>
+        </p>
+      )}
+      {review.memo && <p className="my-review-memo">{review.memo}</p>}
+    </section>
   )
 }
 
