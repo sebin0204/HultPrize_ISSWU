@@ -341,10 +341,10 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 {
   "summary": {
     "total": 3,
+    "comfortableCount": 1,
     "feedbacks": [
       { "code": "PRICKLY", "label": "따가웠음", "count": 2 },
-      { "code": "TICKLISH", "label": "간지러웠음", "count": 1 },
-      { "code": "COMFORTABLE", "label": "잘 입음", "count": 1 }
+      { "code": "TICKLISH", "label": "간지러웠음", "count": 1 }
     ],
     "bodyParts": [
       { "code": "NECK", "label": "넥 라인", "count": 2 },
@@ -368,8 +368,8 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
       "imageUrl": null,
       "feedbacks": ["COMFORTABLE"],
       "bodyParts": [],
-      "memo": null,
-      "rating": null,
+      "memo": "하루 종일 편했음",
+      "rating": 5,
       "createdAt": "2026-12-10T18:20:00"
     },
     {
@@ -385,19 +385,26 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
   ]
 }
 ```
-- `summary.total`: 후기 개수
-- `summary.feedbacks`: 느낌 코드별 횟수. `summary.bodyParts`: 불편 부위 코드별 횟수
+- `summary.total`: 전체 후기 수 (`COMFORTABLE` 후기 포함)
+- `summary.comfortableCount`(정수): `COMFORTABLE`(잘 입음)을 고른 후기 수. 없으면 0
+- `summary.feedbacks`: 불편 느낌(`TICKLISH`, `PRICKLY`, `TIGHT`) 코드별 횟수. `COMFORTABLE`은 넣지 않음
+- `summary.bodyParts`: 불편 후기(`COMFORTABLE`이 아닌 후기)에서 고른 부위 코드별 횟수
   - `label`은 `codes.md` 4장의 값. 한 번도 고르지 않은 코드는 넣지 않음
   - 정렬: `count` 큰 순 → 같으면 `codes.md` 순서
   - `bodyParts`가 빈 배열인 후기는 부위 횟수에 들어가지 않음
 - `reviews`: 후기를 남긴 시각(`createdAt`) 최신순
   - `feedbacks`, `bodyParts`, `memo`, `rating`, `createdAt`의 값 규칙은 1-4의 `wearReview`와 같음 (`memo`·`rating`은 없으면 `null`, `bodyParts`는 없으면 빈 배열)
   - `productName`, `imageUrl`은 그 검사의 값. 없으면 `null` (캡처 검사의 `imageUrl`은 `null`)
-- 후기가 하나도 없으면 `total`은 0이고 `feedbacks`, `bodyParts`, `reviews`는 빈 배열
+- 후기가 하나도 없으면 `total`, `comfortableCount`는 0이고 `feedbacks`, `bodyParts`, `reviews`는 빈 배열
 - 페이지 나누기는 MVP에서 하지 않음
 - 다른 사용자의 후기는 절대 포함하지 않음
 - 1-5 검사 기록 목록과 1-4 검사 결과 객체는 바뀌지 않음
-- FE 참고: 마이페이지는 `summary`의 상위 2~3개만 보여 주고, 전체 보기 화면은 `reviews`를 씀. 한 줄을 누르면 `GET /api/inspections/{inspectionId}`로 이동함
+
+**FE 참고**
+- 마이페이지 "내 착용 기록" 카드: `total`, `comfortableCount`("잘 맞았던 옷"), `feedbacks`·`bodyParts` 상위 2~3개("자주 불편했던 것")
+- 전체 보기 화면: `reviews` 목록. 탭(전체 / 불편했던 옷 / 잘 맞았던 옷)은 `feedbacks`에 `COMFORTABLE`이 있는지로 FE가 거름
+- 목록의 한 줄을 누르면 결과지로 바로 가지 않고 후기 상세 창(만족도(`rating`)·느낌·부위·메모 전체)이 열리고, 거기서 "이 옷 결과지 보기"로 `GET /api/inspections/{inspectionId}` 화면으로 이동함
+- 결과지 상품명 아래 "구매함 · 착용 후기 남김" 상태 줄의 "후기 보기"를 눌러도 같은 후기 상세 창이 열림 (1-4의 `wearReview` 사용)
 
 ---
 
