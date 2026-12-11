@@ -331,6 +331,74 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 
 - 로그인 실패는 이메일이 없는 경우와 비밀번호가 틀린 경우를 구분하지 않음
 
+### 1-9. 내 착용 기록 (F-17)
+
+**`GET /api/wear-reviews`**
+
+로그인한 사용자(또는 게스트, 0-2)가 남긴 착용 후기 전체를 요약과 함께 줌. 마이페이지 "내 착용 기록"용
+
+```json
+{
+  "summary": {
+    "total": 3,
+    "feedbacks": [
+      { "code": "PRICKLY", "label": "따가웠음", "count": 2 },
+      { "code": "TICKLISH", "label": "간지러웠음", "count": 1 },
+      { "code": "COMFORTABLE", "label": "잘 입음", "count": 1 }
+    ],
+    "bodyParts": [
+      { "code": "NECK", "label": "넥 라인", "count": 2 },
+      { "code": "ARM", "label": "팔·소매", "count": 1 }
+    ]
+  },
+  "reviews": [
+    {
+      "inspectionId": 15,
+      "productName": "울 혼방 라운드 니트",
+      "imageUrl": "https://example.com/img.jpg",
+      "feedbacks": ["PRICKLY"],
+      "bodyParts": ["NECK"],
+      "memo": "목 뒤가 따갑다고 함",
+      "rating": 2,
+      "createdAt": "2026-12-11T10:00:00"
+    },
+    {
+      "inspectionId": 14,
+      "productName": null,
+      "imageUrl": null,
+      "feedbacks": ["COMFORTABLE"],
+      "bodyParts": [],
+      "memo": null,
+      "rating": null,
+      "createdAt": "2026-12-10T18:20:00"
+    },
+    {
+      "inspectionId": 12,
+      "productName": "케이블 니트",
+      "imageUrl": "https://example.com/img2.jpg",
+      "feedbacks": ["PRICKLY", "TICKLISH"],
+      "bodyParts": ["NECK", "ARM"],
+      "memo": "입자마자 벗음",
+      "rating": null,
+      "createdAt": "2026-12-09T09:10:00"
+    }
+  ]
+}
+```
+- `summary.total`: 후기 개수
+- `summary.feedbacks`: 느낌 코드별 횟수. `summary.bodyParts`: 불편 부위 코드별 횟수
+  - `label`은 `codes.md` 4장의 값. 한 번도 고르지 않은 코드는 넣지 않음
+  - 정렬: `count` 큰 순 → 같으면 `codes.md` 순서
+  - `bodyParts`가 빈 배열인 후기는 부위 횟수에 들어가지 않음
+- `reviews`: 후기를 남긴 시각(`createdAt`) 최신순
+  - `feedbacks`, `bodyParts`, `memo`, `rating`, `createdAt`의 값 규칙은 1-4의 `wearReview`와 같음 (`memo`·`rating`은 없으면 `null`, `bodyParts`는 없으면 빈 배열)
+  - `productName`, `imageUrl`은 그 검사의 값. 없으면 `null` (캡처 검사의 `imageUrl`은 `null`)
+- 후기가 하나도 없으면 `total`은 0이고 `feedbacks`, `bodyParts`, `reviews`는 빈 배열
+- 페이지 나누기는 MVP에서 하지 않음
+- 다른 사용자의 후기는 절대 포함하지 않음
+- 1-5 검사 기록 목록과 1-4 검사 결과 객체는 바뀌지 않음
+- FE 참고: 마이페이지는 `summary`의 상위 2~3개만 보여 주고, 전체 보기 화면은 `reviews`를 씀. 한 줄을 누르면 `GET /api/inspections/{inspectionId}`로 이동함
+
 ---
 
 ## 2. BE ↔ AI (분석 서비스)
