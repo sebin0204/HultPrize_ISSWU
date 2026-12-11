@@ -71,6 +71,13 @@ export interface WearReview {
   createdAt: string
 }
 
+// 내 착용 기록의 한 줄 (api.md 1-9). 후기 값 규칙은 1-4 wearReview와 같고, 상품명·사진은 그 검사의 값
+export interface WearReviewListItem extends WearReview {
+  inspectionId: number
+  productName: string | null
+  imageUrl: string | null
+}
+
 export interface InspectionResult {
   inspectionId: number
   source: InspectionSource

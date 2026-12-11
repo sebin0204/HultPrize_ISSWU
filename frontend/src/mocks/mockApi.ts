@@ -20,7 +20,10 @@ const wait = (signal?: AbortSignal, ms = DELAY_MS) =>
 let profile: Profile = { triggers: [], customNote: null, dailyImpact: null }
 let purchased = false
 // 남긴 후기. 결과를 다시 불러올 때 wearReview로 돌려준다 (api.md 1-4)
-const reviews = new Map<number, WearReview>()
+// 처음에는 기록의 '린넨 셔츠'(후기 남김)에 잘 입음 후기 하나가 있다
+const reviews = new Map<number, WearReview>([
+  [9, { feedbacks: ['COMFORTABLE'], bodyParts: [], memo: '하루 종일 편했음', rating: 5, createdAt: '2026-12-08T18:20:00' }],
+])
 
 // 가짜 계정. 처음부터 demo@itchless.kr / demo1234 (닉네임 잇슈)로 로그인할 수 있다.
 // 가입한 계정은 새로고침하면 사라진다
@@ -79,6 +82,20 @@ export const mockApi: Api = {
     })
     // '잘 입음'만 고르면 프로필 제안이 없고, 불편했다고 하면 제안 팝업을 시험할 수 있다
     return review.feedbacks.includes('COMFORTABLE') ? { profileSuggestions: [] } : mockSuggestions
+  },
+  async listWearReviews() {
+    await wait()
+    // 남긴 시각 최신순 (api.md 1-9). 상품명은 기록 목록에서 찾고, 없으면 목업 결과의 이름을 쓴다
+    const list = [...reviews].map(([inspectionId, review]) => {
+      const row = mockHistory.find((h) => h.inspectionId === inspectionId)
+      return {
+        ...review,
+        inspectionId,
+        productName: row ? row.productName : mockInspection.product.name,
+        imageUrl: row ? row.imageUrl : mockInspection.product.imageUrl,
+      }
+    })
+    return { reviews: list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }
   },
   async signup({ nickname, email, password }) {
     await wait()
