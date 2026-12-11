@@ -35,6 +35,14 @@ class CorsTests {
     }
 
     @Test
+    void allowsPreflightForDelete() throws Exception {
+        mockMvc.perform(options("/api/inspections/1")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5173")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "DELETE"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void addsHeaderToErrorResponse() throws Exception {
         mockMvc.perform(get("/api/profile").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
                 .andExpect(status().isBadRequest())

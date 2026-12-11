@@ -7,13 +7,16 @@ import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.common.error.ApiException;
 import com.isswu.backend.common.error.ErrorCode;
 import com.isswu.backend.crawl.CrawledProduct;
+import com.isswu.backend.crawl.ProductLink;
 import com.isswu.backend.crawl.ShopLinks;
 import com.isswu.backend.profile.ProfileService;
 import com.isswu.backend.user.User;
 import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class InspectionService {
@@ -25,6 +28,7 @@ public class InspectionService {
     private final InspectionRepository inspectionRepository;
     private final InspectionMapper mapper;
     private final WearReviewRepository wearReviewRepository;
+    private final TransactionTemplate transaction;
 
     InspectionService(
             AiClient aiClient,
@@ -33,7 +37,8 @@ public class InspectionService {
             ProfileService profileService,
             InspectionRepository inspectionRepository,
             InspectionMapper mapper,
-            WearReviewRepository wearReviewRepository) {
+            WearReviewRepository wearReviewRepository,
+            PlatformTransactionManager transactionManager) {
         this.aiClient = aiClient;
         this.shopLinks = shopLinks;
         this.productAnalyzer = productAnalyzer;
@@ -41,11 +46,13 @@ public class InspectionService {
         this.inspectionRepository = inspectionRepository;
         this.mapper = mapper;
         this.wearReviewRepository = wearReviewRepository;
+        this.transaction = new TransactionTemplate(transactionManager);
     }
 
     /** 상품을 수집해 분석함 (F-06). 상품명과 이미지는 수집한 값을 씀. */
     public InspectionResponse inspectUrl(User user, String url) {
-        ProductAnalyzer.Entry entry = productAnalyzer.analyze(shopLinks.parse(url));
+        ProductLink link = shopLinks.parse(url);
+        ProductAnalyzer.Entry entry = productAnalyzer.analyze(link);
         CrawledProduct product = entry.product();
         // 캐시를 재사용해도 수집한 리뷰가 함께 저장돼 있어 같은 수가 나옴
         return save(
@@ -55,7 +62,8 @@ public class InspectionService {
                 url,
                 product.imageUrl(),
                 product.reviews().size(),
-                entry.analysis());
+                entry.analysis(),
+                link);
     }
 
     /**
@@ -66,7 +74,7 @@ public class InspectionService {
     public InspectionResponse inspectCapture(User user, List<String> images, String productName) {
         AnalysisResult analysis = aiClient.analyze(new AnalysisRequest("", images, List.of()));
         String name = CaptureProductName.decide(productName, analysis);
-        return save(user, InspectionSource.CAPTURE, name, null, null, null, analysis);
+        return save(user, InspectionSource.CAPTURE, name, null, null, null, analysis, null);
     }
 
     @Transactional(readOnly = true)
@@ -87,7 +95,18 @@ public class InspectionService {
     /** 구매 표시 (F-16). 알림은 FE가 기록 화면에서 처리하므로 표시만 저장함. */
     @Transactional
     public void markPurchased(User user, long id) {
+        // 같은 때에 다시 검사해 덮어쓰는 것을 막음
+        profileService.lock(user);
         findOwn(user, id).markPurchased();
+    }
+
+    /** 검사 기록 하나를 착용 후기까지 완전히 지움 (api.md 1-5). weight와 분석 캐시는 그대로 둠. */
+    @Transactional
+    public void delete(User user, long id) {
+        profileService.lock(user);
+        Inspection inspection = findOwn(user, id);
+        wearReviewRepository.findByInspectionId(id).ifPresent(wearReviewRepository::delete);
+        inspectionRepository.delete(inspection);
     }
 
     /** 다른 사용자의 검사는 없는 것으로 봄. */
@@ -105,10 +124,37 @@ public class InspectionService {
             String url,
             String imageUrl,
             Integer reviewCount,
-            AnalysisResult analysis) {
-        Judge.Result judged = Judge.judge(profileService.getWeights(user), analysis);
-        Inspection saved = inspectionRepository.save(
-                mapper.toEntity(user, source, productName, url, imageUrl, reviewCount, analysis, judged));
-        return mapper.toResponse(saved, null); // 방금 만든 검사에는 후기가 없음
+            AnalysisResult analysis,
+            ProductLink link) {
+        return transaction.execute(status -> {
+            // 덮어쓸 기록을 고르는 동안 같은 사용자의 구매 표시, 후기, 삭제, 다른 검사를 기다리게 함
+            profileService.lock(user);
+            Judge.Result judged = Judge.judge(profileService.getWeights(user), analysis);
+            Inspection fresh =
+                    mapper.toEntity(user, source, productName, url, imageUrl, reviewCount, analysis, judged);
+            Inspection saved = link == null ? inspectionRepository.save(fresh) : saveOrOverwrite(user, link, fresh);
+            return mapper.toResponse(saved, null); // 새로 만들었거나 덮어쓴 검사에는 후기가 없음
+        });
+    }
+
+    /** 같은 상품의 덮어쓸 수 있는 기록이 있으면 가장 최근 것을 덮어쓰고, 없으면 새로 만듦 (api.md 1-2). */
+    private Inspection saveOrOverwrite(User user, ProductLink link, Inspection fresh) {
+        return inspectionRepository.findOverwritable(user.getId(), InspectionSource.URL).stream()
+                .filter(inspection -> isSameProduct(inspection.getProductUrl(), link))
+                .findFirst()
+                .map(inspection -> {
+                    inspection.overwriteWith(fresh);
+                    return inspection;
+                })
+                .orElseGet(() -> inspectionRepository.save(fresh));
+    }
+
+    /** 저장된 링크는 사용자가 넣은 글자 그대로라 상품 번호로 비교함. */
+    private boolean isSameProduct(String savedUrl, ProductLink link) {
+        try {
+            return shopLinks.parse(savedUrl).equals(link);
+        } catch (ApiException e) {
+            return false; // 지원 쇼핑몰 설정이 바뀌어 읽지 못하는 예전 링크
+        }
     }
 }

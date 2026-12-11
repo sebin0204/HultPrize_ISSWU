@@ -51,4 +51,12 @@ public class InspectionDetection {
     TriggerCode getCode() {
         return code;
     }
+
+    EvidenceSource getSource() {
+        return source;
+    }
+
+    String getEvidence() {
+        return evidence;
+    }
 }
