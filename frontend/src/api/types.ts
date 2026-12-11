@@ -58,6 +58,17 @@ export interface ResultItem {
   evidences: Evidence[]
   // PROFILE 판정의 안심 항목에서 '안심이 문제없음이 아니라 찾지 못함'일 때의 안내 문구. 그 외에는 null (api.md 1-4)
   note: string | null
+  // 프로필에 없지만 내 기준 축(점수 3 이상)에서 탐지돼 주의로 더해진 항목이면 그 축 코드. 그 외에는 null (api.md 1-4)
+  relatedAxis: AxisCode | null
+}
+
+// 이 검사에 남긴 착용 후기 (api.md 1-4 wearReview). 보낼 때(1-7)와 같은 값에 createdAt만 더해짐
+export interface WearReview {
+  feedbacks: WearFeedback[]
+  bodyParts: BodyPart[]
+  memo: string | null
+  rating: number | null
+  createdAt: string
 }
 
 export interface InspectionResult {
@@ -80,6 +91,8 @@ export interface InspectionResult {
   axisScores: Record<AxisCode, number>
   highlightAxes: AxisCode[]
   purchased: boolean
+  // 후기를 안 썼으면 null. 백엔드가 아직 이 필드를 안 주면 undefined라 화면에서는 둘 다 '없음'으로 본다
+  wearReview: WearReview | null
 }
 
 // ---- 1-5 검사 기록

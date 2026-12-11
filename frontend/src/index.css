@@ -247,3 +247,16 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .welcome-actions .btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .welcome-login { background: #fff; color: var(--blue-dark); }
 .welcome-signup { background: transparent; color: #fff; border: 1px solid #fff; }
+
+/* 기록 줄의 '구매했어요': '후기 쓰기'(파란 버튼)보다 한 단계 약하게 테두리만 */
+.btn.small.ghost-outline { background: #fff; color: var(--blue-dark); border: 1px solid var(--blue); }
+.hist-error { font-size: 12px; color: var(--red, #e5484d); }
+
+/* 결과지: 내 기준 축 관련 주의 한 줄, 내 착용 후기 */
+.related-axis { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--red); }
+.my-review { margin: 16px 0 8px; display: grid; gap: 10px; }
+.my-review-head { display: flex; align-items: baseline; justify-content: space-between; }
+.my-review .chip { cursor: default; }
+.my-review-stars { margin: 0; font-size: 18px; color: var(--yellow); letter-spacing: 2px; }
+.my-review-stars span { color: var(--gray-200); }
+.my-review-memo { margin: 0; font-size: 14px; white-space: pre-wrap; }

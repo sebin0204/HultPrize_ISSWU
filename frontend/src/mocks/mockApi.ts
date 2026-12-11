@@ -1,6 +1,6 @@
 import { ApiError, getToken } from '../api/client'
 import type { Api } from '../api/index'
-import type { AxisCode, InspectionResult, Profile, ResultItem } from '../api/types'
+import type { AxisCode, InspectionResult, Profile, ResultItem, WearReview } from '../api/types'
 import { AXIS_LABEL, AXIS_ORDER } from '../constants/codes'
 import { mockHistory, mockInspection, mockSuggestions } from './data'
 
@@ -19,7 +19,8 @@ const wait = (signal?: AbortSignal, ms = DELAY_MS) =>
 
 let profile: Profile = { triggers: [], customNote: null, dailyImpact: null }
 let purchased = false
-const reviewed = new Set<number>()
+// 남긴 후기. 결과를 다시 불러올 때 wearReview로 돌려준다 (api.md 1-4)
+const reviews = new Map<number, WearReview>()
 
 // 가짜 계정. 처음부터 demo@itchless.kr / demo1234 (닉네임 잇슈)로 로그인할 수 있다.
 // 가입한 계정은 새로고침하면 사라진다
@@ -52,9 +53,10 @@ export const mockApi: Api = {
     await wait(signal, 3000)
     return withProfile(asCapture(mockInspection))
   },
-  async getInspection() {
+  async getInspection(id) {
     await wait()
-    return withProfile({ ...mockInspection, purchased })
+    // 목업 결과는 하나뿐이라 내용은 같고, 후기는 주소의 검사 번호로 남긴 것을 돌려준다
+    return withProfile({ ...mockInspection, purchased, wearReview: reviews.get(id) ?? null })
   },
   async listInspections() {
     await wait()
@@ -67,8 +69,14 @@ export const mockApi: Api = {
   async submitWearReview(id, review) {
     await wait()
     // 같은 검사에 후기를 두 번 보내면 서버처럼 400을 돌려 FE 에러 표시를 시험할 수 있다 (api.md 1-7)
-    if (reviewed.has(id)) throw new ApiError('INVALID_INPUT', '이미 후기를 남긴 검사예요', 400)
-    reviewed.add(id)
+    if (reviews.has(id)) throw new ApiError('INVALID_INPUT', '이미 후기를 남긴 검사예요', 400)
+    reviews.set(id, {
+      feedbacks: review.feedbacks,
+      bodyParts: review.bodyParts ?? [],
+      memo: review.memo ?? null,
+      rating: review.rating ?? null,
+      createdAt: new Date().toISOString().slice(0, 19),
+    })
     // '잘 입음'만 고르면 프로필 제안이 없고, 불편했다고 하면 제안 팝업을 시험할 수 있다
     return review.feedbacks.includes('COMFORTABLE') ? { profileSuggestions: [] } : mockSuggestions
   },
@@ -129,6 +137,7 @@ function withProfile(result: InspectionResult): InspectionResult {
       verdict: caution ? 'CAUTION' : 'SAFE',
       evidences: caution ? (result.items.find((i) => i.code === from)?.evidences ?? []) : [],
       note: null,
+      relatedAxis: null,
     }
   }).sort((a, b) => Number(b.verdict === 'CAUTION') - Number(a.verdict === 'CAUTION'))
   const cautionCount = items.filter((i) => i.verdict === 'CAUTION').length
