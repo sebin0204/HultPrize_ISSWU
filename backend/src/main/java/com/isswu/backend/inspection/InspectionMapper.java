@@ -114,6 +114,20 @@ class InspectionMapper {
                 inspection.getCreatedAt());
     }
 
+    WearReviewListResponse.Entry toReviewEntry(WearReview review) {
+        Inspection inspection = review.getInspection();
+        InspectionResponse.Review values = toReview(review);
+        return new WearReviewListResponse.Entry(
+                inspection.getId(),
+                inspection.getProductName(),
+                inspection.getImageUrl(),
+                values.feedbacks(),
+                values.bodyParts(),
+                values.memo(),
+                values.rating(),
+                values.createdAt());
+    }
+
     private InspectionResponse.Review toReview(WearReview review) {
         return new InspectionResponse.Review(
                 read(review.getFeedbacksJson(), new TypeReference<List<WearFeedback>>() {

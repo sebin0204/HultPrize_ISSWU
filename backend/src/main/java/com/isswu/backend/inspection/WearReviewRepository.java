@@ -12,6 +12,12 @@ public interface WearReviewRepository extends JpaRepository<WearReview, Long> {
 
     boolean existsByInspectionId(Long inspectionId);
 
+    @Query("""
+            select r from WearReview r join fetch r.inspection i
+            where i.user.id = :userId
+            order by r.createdAt desc, r.id desc""")
+    List<WearReview> findAllByUserId(Long userId);
+
     Optional<WearReview> findByInspectionId(Long inspectionId);
 
     @Query("select r.inspection.id from WearReview r where r.inspection.user.id = :userId")

@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 착용 후기 저장, weight 상향, 프로필 추가 제안 (F-17~F-19). */
+/** 착용 후기 저장과 조회, weight 상향, 프로필 추가 제안 (F-17~F-19). */
 @Service
 public class WearReviewService {
 
@@ -32,16 +32,27 @@ public class WearReviewService {
     private final WearReviewRepository wearReviewRepository;
     private final ProfileService profileService;
     private final ObjectMapper objectMapper;
+    private final InspectionMapper mapper;
 
     WearReviewService(
             InspectionRepository inspectionRepository,
             WearReviewRepository wearReviewRepository,
             ProfileService profileService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            InspectionMapper mapper) {
         this.inspectionRepository = inspectionRepository;
         this.wearReviewRepository = wearReviewRepository;
         this.profileService = profileService;
         this.objectMapper = objectMapper;
+        this.mapper = mapper;
+    }
+
+    /** 내 착용 후기 전체, 최신순 (api.md 1-9). */
+    @Transactional(readOnly = true)
+    public WearReviewListResponse list(User user) {
+        return new WearReviewListResponse(wearReviewRepository.findAllByUserId(user.getId()).stream()
+                .map(mapper::toReviewEntry)
+                .toList());
     }
 
     @Transactional
