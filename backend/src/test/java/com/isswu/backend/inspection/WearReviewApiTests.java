@@ -231,6 +231,69 @@ class WearReviewApiTests {
     }
 
     @Test
+    void returnsEmptyListWithoutReviews() throws Exception {
+        UUID guest = UUID.randomUUID();
+        inspect(guest, TriggerCode.WOOL);
+
+        assertThat(body(send(guest, get("/api/wear-reviews")).andExpect(status().isOk())))
+                .isEqualTo(objectMapper.readTree("{\"reviews\":[]}"));
+    }
+
+    @Test
+    void listsMyReviewsNewestFirst() throws Exception {
+        UUID guest = UUID.randomUUID();
+        long older = inspect(guest, TriggerCode.WOOL);
+        long newer = inspect(guest, TriggerCode.WOOL);
+        // 나중에 검사한 것에 먼저 후기를 남기고 시각을 바꿔, 검사 순서가 아니라 후기 시각으로 정렬하는지 확인함
+        review(guest, newer, COMFORTABLE).andExpect(status().isCreated());
+        review(guest, older, "{\"feedbacks\":[\"PRICKLY\"],\"bodyParts\":[\"NECK\"],\"memo\":\"따가움\",\"rating\":2}")
+                .andExpect(status().isCreated());
+        reviewedAt(newer, "2026-12-09 09:00:00");
+        reviewedAt(older, "2026-12-10 09:00:00");
+
+        JsonNode reviews = body(send(guest, get("/api/wear-reviews"))).get("reviews");
+
+        assertThat(reviews).isEqualTo(objectMapper.readTree("""
+                [{"inspectionId":%d,"productName":"니트","imageUrl":null,"feedbacks":["PRICKLY"],
+                  "bodyParts":["NECK"],"memo":"따가움","rating":2,"createdAt":"2026-12-10T09:00:00"},
+                 {"inspectionId":%d,"productName":"니트","imageUrl":null,"feedbacks":["COMFORTABLE"],
+                  "bodyParts":[],"memo":null,"rating":null,"createdAt":"2026-12-09T09:00:00"}]"""
+                .formatted(older, newer)));
+    }
+
+    @Test
+    void listsOnlyOwnReviews() throws Exception {
+        UUID other = UUID.randomUUID();
+        review(other, inspect(other, TriggerCode.WOOL), UNCOMFORTABLE).andExpect(status().isCreated());
+        UUID guest = UUID.randomUUID();
+        long mine = inspect(guest, TriggerCode.WOOL);
+        review(guest, mine, UNCOMFORTABLE).andExpect(status().isCreated());
+
+        JsonNode reviews = body(send(guest, get("/api/wear-reviews"))).get("reviews");
+
+        assertThat(reviews.findValues("inspectionId")).extracting(JsonNode::asLong).containsExactly(mine);
+    }
+
+    @Test
+    void listsReviewsByTokenBeforeGuestId() throws Exception {
+        UUID guest = UUID.randomUUID();
+        review(guest, inspect(guest, TriggerCode.WOOL), UNCOMFORTABLE).andExpect(status().isCreated());
+        String signup = "{\"nickname\":\"잇슈\",\"email\":\"%s@example.com\",\"password\":\"passw0rd1\"}"
+                .formatted(UUID.randomUUID());
+        // 게스트 ID 없이 가입해 후기가 없는 계정을 만듦
+        String token = body(mockMvc.perform(post("/api/auth/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(signup))
+                .andExpect(status().isCreated()))
+                .get("accessToken")
+                .asText();
+
+        JsonNode response = body(send(guest, get("/api/wear-reviews").header("Authorization", "Bearer " + token)));
+
+        assertThat(response.get("reviews")).isEmpty();
+    }
+
+    @Test
     void showsRelatedItemWithoutRaisingItsWeight() throws Exception {
         UUID guest = UUID.randomUUID();
         saveProfile(guest, "WOOL");
@@ -320,6 +383,10 @@ class WearReviewApiTests {
                         .andExpect(status().isCreated()))
                 .get("inspectionId")
                 .asLong();
+    }
+
+    private void reviewedAt(long inspectionId, String time) {
+        jdbcTemplate.update("update wear_reviews set created_at = ? where inspection_id = ?", time, inspectionId);
     }
 
     private void saveProfile(UUID guest, String... codes) throws Exception {

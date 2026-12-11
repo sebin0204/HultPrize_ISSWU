@@ -51,6 +51,10 @@ public class WearReview {
         this.rating = rating;
     }
 
+    Inspection getInspection() {
+        return inspection;
+    }
+
     String getFeedbacksJson() {
         return feedbacksJson;
     }
