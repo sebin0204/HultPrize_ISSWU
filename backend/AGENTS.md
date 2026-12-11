@@ -111,6 +111,9 @@
 ### 검사 기록 (F-15, F-16)
 - 다른 사용자의 검사를 조회하면 `NOT_FOUND`
 - 구매 표시는 `purchased` 플래그만 저장함. 착용 후기 알림은 FE가 기록 화면에서 처리함
+- 같은 상품을 다시 링크 검사하면 구매 표시와 후기가 없는 가장 최근 기록을 덮어씀 (api.md 1-2). 저장된 `product_url`은 넣은 글자 그대로라 상품 번호로 비교함
+- 덮어쓰기, 구매 표시, 삭제, 후기는 사용자 행을 잠가 차례로 처리함 (`ProfileService.lock`)
+- 기록 삭제(api.md 1-5)는 후기까지 지우고, weight와 `analysis_cache`는 그대로 둠
 
 ### 착용 후기와 프로필 제안 (F-17, F-19)
 - `wear_reviews.feedbacks`, `wear_reviews.body_parts`는 JSON 문자열 컬럼으로 저장함

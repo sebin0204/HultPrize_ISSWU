@@ -67,14 +67,15 @@ public class Inspection {
     @Column(name = "review_count")
     private Integer reviewCount;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    /** 검사한 시각. 같은 상품을 다시 검사해 덮어쓰면 바뀜. */
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    @OneToMany(mappedBy = "inspection", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "inspection", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder")
     private List<InspectionItem> items = new ArrayList<>();
 
-    @OneToMany(mappedBy = "inspection", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "inspection", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<InspectionDetection> detections = new ArrayList<>();
 
     protected Inspection() {
@@ -105,6 +106,25 @@ public class Inspection {
 
     void addItem(String code, Verdict verdict, String evidencesJson, AxisCode relatedAxis) {
         items.add(new InspectionItem(this, code, verdict, evidencesJson, items.size(), relatedAxis));
+    }
+
+    /** id와 소유자는 두고 검사 결과와 검사 시각을 새 것으로 바꿈 (api.md 1-2). */
+    void overwriteWith(Inspection fresh) {
+        source = fresh.source;
+        productName = fresh.productName;
+        productUrl = fresh.productUrl;
+        imageUrl = fresh.imageUrl;
+        reviewCount = fresh.reviewCount;
+        materialsJson = fresh.materialsJson;
+        axisScoresJson = fresh.axisScoresJson;
+        basis = fresh.basis;
+        createdAt = fresh.createdAt;
+        items.clear();
+        fresh.items.forEach(item ->
+                addItem(item.getCode(), item.getVerdict(), item.getEvidencesJson(), item.getRelatedAxis()));
+        detections.clear();
+        fresh.detections.forEach(detection ->
+                addDetection(detection.getCode(), detection.getSource(), detection.getEvidence()));
     }
 
     void markPurchased() {

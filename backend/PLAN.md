@@ -19,6 +19,7 @@
 | 12 | `feat/F-24-auth` | ✅ 완료 |
 | 11 | `chore/be-demo-hardening` | 진행 중 |
 | 13 | `feat/F-17-wear-review-list` | ✅ 완료 |
+| 14 | `feat/F-15-history-overwrite-delete` | ✅ 완료 |
 
 ## 1. [chore] 백엔드 프로젝트 세팅 — 완료
 Spring Boot 3 / Java 17 / Gradle, Docker MySQL, application.yml, .env 처리, springdoc(`/swagger-ui`)
@@ -79,6 +80,9 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 
 ## 13. [F-17] 내 착용 기록 (docs PR #72)
 `GET /api/wear-reviews`: 내 착용 후기 전체를 후기 시각 최신순으로 줌 (api.md 1-9). 요약과 페이지 나누기는 없음. 검사 결과의 `wearReview`(docs PR #67)와 같은 값을 씀
+
+## 14. [F-15] 재검사 덮어쓰기·기록 삭제 (docs PR #75)
+같은 상품을 다시 링크 검사하면 구매 표시·후기가 없는 가장 최근 기록을 덮어쓰고, `DELETE /api/inspections/{id}`로 기록 하나를 지움 (api.md 1-2, 1-5). CORS에 `DELETE`를 추가함
 
 ## 11. [chore] 시연 안정화
 시연 상품 캐시 seed, 에러 메시지·CORS 정리, Swagger와 api.md 일치 점검, 전체 흐름 통합 테스트

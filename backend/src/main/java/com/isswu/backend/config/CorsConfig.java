@@ -17,7 +17,7 @@ public class CorsConfig {
     public CorsFilter corsFilter(CorsProperties properties) {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(properties.allowedOrigins());
-        cors.setAllowedMethods(List.of("GET", "POST", "PUT"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
         cors.setAllowedHeaders(List.of(
                 HttpHeaders.CONTENT_TYPE, HttpHeaders.AUTHORIZATION, CurrentUserArgumentResolver.HEADER));
 
