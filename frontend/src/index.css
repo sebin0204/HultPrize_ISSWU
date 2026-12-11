@@ -254,12 +254,45 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 
 /* 결과지: 내 기준 축 관련 주의 한 줄, 내 착용 후기 */
 .related-axis { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--red); }
-.my-review { margin: 16px 0 8px; display: grid; gap: 10px; }
-.my-review-head { display: flex; align-items: baseline; justify-content: space-between; }
-.my-review .chip { cursor: default; }
-.my-review-stars { margin: 0; font-size: 18px; color: var(--yellow); letter-spacing: 2px; }
-.my-review-stars span { color: var(--gray-200); }
-.my-review-memo { margin: 0; font-size: 14px; white-space: pre-wrap; }
+.topbar.left { justify-content: flex-start; padding-left: 52px; font-size: 18px; font-weight: 600; border-bottom: 1px solid var(--gray-100); }
+.link-btn { border: 0; background: none; padding: 0; color: var(--blue-dark); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+/* 결과지 상품명 아래 '구매함 · 착용 후기 남김' 상태 줄 */
+.result-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; font-size: 14px; color: var(--gray-700); }
+
+/* F-17 내 착용 기록: 마이페이지 카드(B-1), 목록(B-2), 후기 상세 창(B-3) */
+.wear-card { display: grid; gap: 10px; margin: 16px 0 8px; padding: 18px 16px; border: 2px solid var(--blue); border-radius: 14px; text-decoration: none; color: inherit; }
+.wear-card-head { display: flex; align-items: center; justify-content: space-between; }
+.wear-card-head b { font-size: 17px; }
+.wear-card-more { color: var(--blue-dark); font-size: 14px; font-weight: 600; }
+.pill-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.pill-tabs button { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gray-300); background: #fff; font-size: 14px; color: var(--gray-700); }
+.pill-tabs button.on { background: var(--gray-900); border-color: var(--gray-900); color: #fff; font-weight: 600; }
+.review-row { display: flex; gap: 12px; width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid var(--gray-100); background: none; text-align: left; cursor: pointer; color: inherit; }
+.review-row-main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.review-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.review-row-head b { min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-row-head .caption { flex: none; font-size: 13px; }
+.review-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.review-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--yellow); background: var(--yellow-soft); font-size: 13px; font-weight: 500; }
+.review-chip.good { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.review-stars { font-size: 16px; color: var(--yellow); letter-spacing: 1px; }
+.review-stars span { color: var(--gray-200); }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: min(100%, 480px); max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 10px 20px 24px; }
+.sheet-handle { display: block; width: 40px; height: 4px; margin: 0 auto 16px; border-radius: 2px; background: var(--gray-300); }
+.sheet-product { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.sheet-product > div { display: grid; gap: 4px; min-width: 0; }
+.sheet-product b { font-size: 16px; }
+.sheet-rows { display: grid; gap: 12px; margin: 0; }
+.sheet-rows > div { display: flex; align-items: center; gap: 12px; }
+.sheet-rows dt { width: 52px; flex: none; font-size: 14px; color: var(--gray-700); }
+.sheet-rows dd { margin: 0; }
+.sheet-label { margin: 16px 0 6px; font-size: 14px; color: var(--gray-700); }
+.sheet-memo { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--gray-50); font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1.8fr; gap: 10px; margin-top: 20px; }
+.sheet-actions .btn:only-child { grid-column: 1 / -1; }
+.btn.outline { background: #fff; color: var(--gray-900); border: 1px solid var(--gray-300); font-weight: 500; }
 
 /* 원단 사진 확대: 카드 사진은 누를 수 있는 버튼, 누르면 화면 가득 크게 */
 .fabric-zoom-btn { position: relative; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; display: block; }

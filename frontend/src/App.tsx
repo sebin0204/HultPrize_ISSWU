@@ -12,6 +12,7 @@ import OnboardingPage from './pages/OnboardingPage'
 import ResultPage from './pages/ResultPage'
 import ReviewPage from './pages/ReviewPage'
 import SignupPage from './pages/SignupPage'
+import WearReviewsPage from './pages/WearReviewsPage'
 import WelcomePage from './pages/WelcomePage'
 
 // 화면 경로. 기능 ID는 frontend/AGENTS.md의 담당 기능 표 기준.
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/history" element={<HistoryPage />} /> {/* F-15 */}
         <Route path="/review/:id" element={<ReviewPage />} /> {/* F-17 */}
         <Route path="/mypage" element={<MyPage />} /> {/* F-04 */}
+        <Route path="/mypage/wear-reviews" element={<WearReviewsPage />} /> {/* F-17 내 착용 기록 */}
         <Route path="/login" element={<LoginPage />} /> {/* F-24 */}
         <Route path="/signup" element={<SignupPage />} /> {/* F-24 */}
         <Route path="*" element={<Navigate to="/" replace />} />
