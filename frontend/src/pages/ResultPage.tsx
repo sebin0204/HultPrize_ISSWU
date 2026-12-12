@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { InspectionResult, ResultItem } from '../api/types'
 import AxisGauge from '../components/AxisGauge'
+import DeleteConfirm from '../components/DeleteConfirm'
 import ErrorNotice from '../components/ErrorNotice'
 import FabricLibrary from '../components/FabricLibrary'
 import MaterialBar from '../components/MaterialBar'
@@ -18,6 +19,23 @@ export default function ResultPage() {
   const [error, setError] = useState<unknown>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
   const closeReview = useCallback(() => setReviewOpen(false), [])
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const closeDelete = useCallback(() => setConfirmDelete(false), [])
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  // ⋯ 메뉴는 바깥을 누르거나 Esc를 누르면 닫는다
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDown = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
 
   useEffect(() => {
     api.getInspection(Number(id)).then(setResult).catch(setError)
@@ -34,6 +52,15 @@ export default function ResultPage() {
   const meta = [product.shopName, summary.reviewCount != null ? `리뷰 ${summary.reviewCount}개를 분석했어요` : null].filter(Boolean)
   return (
     <div className="page-pad">
+      {/* 오른쪽 위 ⋯ 메뉴: 기록 삭제 (api.md 1-5 DELETE) */}
+      <div className="result-top" ref={menuRef}>
+        <button type="button" className="more-btn" aria-label="더보기" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>⋯</button>
+        {menuOpen && (
+          <div className="more-menu" role="menu">
+            <button type="button" role="menuitem" className="danger" onClick={() => { setMenuOpen(false); setConfirmDelete(true) }}>기록 삭제</button>
+          </div>
+        )}
+      </div>
       <h1 className="h1">{displayProductName(product.name)}</h1>
       {meta.length > 0 && <p className="muted" style={{ marginTop: 6 }}>{meta.join(' · ')}</p>}
       {/* 산 옷인지 헷갈리지 않게 상품명 아래 상태 한 줄. 후기 내용은 '후기 보기'로 상세 창에서 본다 (api.md 1-9 FE 참고) */}
@@ -80,6 +107,15 @@ export default function ResultPage() {
         </button>
       </div>
 
+      {confirmDelete && (
+        <DeleteConfirm
+          inspectionId={result.inspectionId}
+          purchased={result.purchased}
+          onCancel={closeDelete}
+          // 지운 뒤에는 검사 기록 목록으로 돌아가 다시 불러오고 짧게 알린다
+          onDeleted={() => navigate('/history', { replace: true, state: { toast: '기록을 삭제했어요' } })}
+        />
+      )}
       {reviewOpen && result.wearReview && (
         <WearReviewSheet review={result.wearReview} productName={product.name} imageUrl={product.imageUrl} onClose={closeReview} />
       )}

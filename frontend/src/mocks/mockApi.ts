@@ -19,6 +19,8 @@ const wait = (signal?: AbortSignal, ms = DELAY_MS) =>
 
 let profile: Profile = { triggers: [], customNote: null, dailyImpact: null }
 let purchased = false
+// 기록 목록. 삭제하면 여기서 빠진다 (새로고침하면 처음으로)
+let history = [...mockHistory]
 // 남긴 후기. 결과를 다시 불러올 때 wearReview로 돌려준다 (api.md 1-4)
 // 처음에는 기록의 '린넨 셔츠'(후기 남김)에 잘 입음 후기 하나가 있다
 const reviews = new Map<number, WearReview>([
@@ -63,7 +65,14 @@ export const mockApi: Api = {
   },
   async listInspections() {
     await wait()
-    return { inspections: mockHistory }
+    return { inspections: history }
+  },
+  async deleteInspection(id) {
+    await wait()
+    // 없는 기록이면 서버처럼 404 (api.md 1-5). 구매 표시·착용 후기도 같이 지운다
+    if (!history.some((h) => h.inspectionId === id)) throw new ApiError('NOT_FOUND', '검사 기록을 찾을 수 없어요', 404)
+    history = history.filter((h) => h.inspectionId !== id)
+    reviews.delete(id)
   },
   async markPurchased() {
     await wait()
@@ -87,7 +96,7 @@ export const mockApi: Api = {
     await wait()
     // 남긴 시각 최신순 (api.md 1-9). 상품명은 기록 목록에서 찾고, 없으면 목업 결과의 이름을 쓴다
     const list = [...reviews].map(([inspectionId, review]) => {
-      const row = mockHistory.find((h) => h.inspectionId === inspectionId)
+      const row = history.find((h) => h.inspectionId === inspectionId)
       return {
         ...review,
         inspectionId,

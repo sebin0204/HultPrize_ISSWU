@@ -1,22 +1,29 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { api } from '../api'
 import type { HistoryItem } from '../api/types'
+import DeleteConfirm from '../components/DeleteConfirm'
 import ErrorNotice from '../components/ErrorNotice'
 import HistoryRow from '../components/HistoryRow'
+import SwipeRow from '../components/SwipeRow'
 
 type Tab = 'ALL' | 'PURCHASED'
 
-// F-15 검사 기록 (와이어프레임 '검사 기록'): 탭(모든 기록 / 구매 완료), 총 개수, 정렬, 후기 쓰기 버튼
+// F-15 검사 기록 (와이어프레임 '검사 기록'): 탭(모든 기록 / 구매 완료), 총 개수, 정렬, 후기 쓰기 버튼,
+// 한 줄을 왼쪽으로 밀면 '삭제' (api.md 1-5 DELETE)
 export default function HistoryPage() {
   const [items, setItems] = useState<HistoryItem[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [tab, setTab] = useState<Tab>('ALL')
   const [newestFirst, setNewestFirst] = useState(true)
+  // 밀어서 '삭제'가 드러난 줄은 하나만 둔다
+  const [openId, setOpenId] = useState<number | null>(null)
+  const [confirm, setConfirm] = useState<HistoryItem | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api.listInspections().then((r) => setItems(r.inspections)).catch(setError)
   }, [])
+  useEffect(load, [load])
 
   // 후기 저장 후 넘어오면 '기록했어요' 같은 짧은 안내를 잠깐 띄운다 (ReviewPage가 state로 넘김)
   const location = useLocation()
@@ -57,14 +64,34 @@ export default function HistoryPage() {
             <p className="muted page-pad">{tab === 'ALL' ? '아직 검사한 상품이 없어요.' : '구매 완료로 표시한 상품이 없어요.'}</p>
           )}
           {shown.map((item) => (
-            <HistoryRow
+            <SwipeRow
               key={item.inspectionId}
-              item={item}
-              // 구매 표시하면 '구매 완료' 탭에도 바로 보이게 목록 값도 바꾼다
-              onPurchased={(id) => setItems((prev) => prev?.map((i) => (i.inspectionId === id ? { ...i, purchased: true } : i)) ?? prev)}
-            />
+              open={openId === item.inspectionId}
+              onOpenChange={(open) => setOpenId(open ? item.inspectionId : null)}
+              onDelete={() => setConfirm(item)}
+            >
+              <HistoryRow
+                item={item}
+                // 구매 표시하면 '구매 완료' 탭에도 바로 보이게 목록 값도 바꾼다
+                onPurchased={(id) => setItems((prev) => prev?.map((i) => (i.inspectionId === id ? { ...i, purchased: true } : i)) ?? prev)}
+              />
+            </SwipeRow>
           ))}
         </>
+      )}
+      {confirm && (
+        <DeleteConfirm
+          inspectionId={confirm.inspectionId}
+          purchased={confirm.purchased}
+          onCancel={() => setConfirm(null)}
+          // 지운 뒤 목록을 다시 불러오고 짧게 알린다
+          onDeleted={() => {
+            setConfirm(null)
+            setOpenId(null)
+            load()
+            setToast('기록을 삭제했어요')
+          }}
+        />
       )}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>

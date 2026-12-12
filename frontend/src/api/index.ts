@@ -15,6 +15,7 @@ export interface Api {
   getInspection(id: number): Promise<InspectionResult>
   listInspections(): Promise<{ inspections: HistoryItem[] }>
   markPurchased(id: number): Promise<void>
+  deleteInspection(id: number): Promise<void>
   submitWearReview(id: number, review: WearReviewRequest): Promise<WearReviewResponse>
   listWearReviews(): Promise<{ reviews: WearReviewListItem[] }>
   signup(request: SignupRequest): Promise<AuthResponse>

@@ -17,6 +17,7 @@ export const realApi: Api = {
   getInspection: (id) => apiFetch(`/api/inspections/${id}`),
   listInspections: () => apiFetch('/api/inspections'),
   markPurchased: (id) => apiFetch(`/api/inspections/${id}/purchase`, { method: 'POST' }),
+  deleteInspection: (id) => apiFetch(`/api/inspections/${id}`, { method: 'DELETE' }),
   submitWearReview: (id, review) =>
     apiFetch(`/api/inspections/${id}/wear-review`, {
       method: 'POST',
