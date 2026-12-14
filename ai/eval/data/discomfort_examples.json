@@ -1,0 +1,20 @@
+{
+  "description": "착용 후기 직접 입력(otherText) 분류 정확도 확인용 예시 문장 (F-17, api.md 2-4). 정답은 후기 불편 항목 16개(codes.md 4-2) 중 하나 또는 null. 실행: python eval/run_discomfort_eval.py",
+  "items": [
+    { "id": "d-001", "text": "세탁하고 나니 더 까칠해졌어요", "label": "ROUGH_TEXTURE" },
+    { "id": "d-002", "text": "까칠해졌어요", "label": "ROUGH_TEXTURE" },
+    { "id": "d-003", "text": "세탁 후 줄었어요", "label": null },
+    { "id": "d-004", "text": "소매 끝 실밥이 계속 닿아요", "label": "THICK_SEAM" },
+    { "id": "d-005", "text": "목 뒤 라벨이 계속 긁어서 잘랐어요", "label": "NECK_TAG" },
+    { "id": "d-006", "text": "입고 있으면 피부가 콕콕 찔려요", "label": "PRICKLY_TEXTURE" },
+    { "id": "d-007", "text": "겨드랑이가 계속 쓸려서 빨개졌어요", "label": "CHAFING" },
+    { "id": "d-008", "text": "벗을 때마다 찌릿하고 머리카락이 달라붙어요", "label": "STATIC" },
+    { "id": "d-009", "text": "너무 빳빳해서 몸을 따라 움직이지 않아요", "label": "STIFF" },
+    { "id": "d-010", "text": "가슴에 달린 큐빅이 안쪽에서 배겨요", "label": "EMBELLISHMENT" },
+    { "id": "d-011", "text": "등 프린트 안쪽이 끈적하게 피부에 붙어요", "label": "BACK_PRINT" },
+    { "id": "d-012", "text": "고무줄 때문에 허리에 빨간 자국이 남아요", "label": "WAIST_BAND" },
+    { "id": "d-013", "text": "손목 시보리가 꽉 껴서 답답해요", "label": "CUFF_TIGHT" },
+    { "id": "d-014", "text": "실내에서 입으면 금방 땀이 차요", "label": "WARM_FABRIC" },
+    { "id": "d-015", "text": "색이 사진이랑 너무 달라요", "label": null }
+  ]
+}

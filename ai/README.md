@@ -24,6 +24,7 @@ uvicorn main:app --port 8000
 
 - 상태 확인: `GET http://localhost:8000/health` → `{"status": "ok"}`
 - 분석: `POST http://localhost:8000/analyze` (문서: http://localhost:8000/docs)
+- 후기 직접 입력 분류: `POST http://localhost:8000/classify-discomfort` `{"text": "까칠해졌어요"}` → `{"code": "ROUGH_TEXTURE"}` (F-17, `docs/api.md` 2-4). 키나 모델이 없으면 `{"code": null}`
 
 ## LLM 키 설정
 
@@ -121,16 +122,23 @@ python eval/try_demo.py --data eval/data/my_products.json
 ```
 `demo_products.json`은 형식 예시용 가상 데이터이므로 실제 시연 상품의 상품 글과 후기로 바꿔서 씀.
 
+후기 직접 입력 분류(F-17)의 정확도는 예시 문장(`eval/data/discomfort_examples.json`)으로 확인함. 실제 LLM을 부름
+```
+python eval/run_discomfort_eval.py            # 문장별 예측·정답·걸린 시간, 정확도
+python eval/run_discomfort_eval.py --strict   # 하나라도 틀리면 종료 코드 1
+```
+
 ## 폴더 구성
 
 ```
-main.py               # FastAPI 엔드포인트 (/analyze, /health)
+main.py               # FastAPI 엔드포인트 (/analyze, /classify-discomfort, /health)
 schemas.py            # 요청·응답 Pydantic 모델
 codes.py              # docs/codes.md를 옮긴 코드 목록
 capture_analyzer.py   # 캡처 이미지 글자 옮기기 (F-05)
 review_analyzer.py    # 후기 분석 (F-07)
 product_analyzer.py   # 상품 글 분석 (소재·상품명)
 axis_scorer.py        # 6개 축 점수
+discomfort_classifier.py  # 후기 직접 입력 분류 (F-17)
 prompts/              # 프롬프트와 점수 기준 문서
 eval/                 # 라벨링 데이터와 확인 스크립트
 tests/                # 단위 테스트
