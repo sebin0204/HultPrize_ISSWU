@@ -194,6 +194,31 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 - `feeling`, `discomforts`, `otherText`, `bodyParts`, `memo`, `rating`은 후기를 보낼 때(1-7)와 같은 값이고, `otherCode`(2-4)와 `createdAt`(후기를 남긴 시각)을 더함
 - `otherText`, `otherCode`, `memo`, `rating`은 없으면 `null`, `discomforts`, `bodyParts`는 안 골랐으면 빈 배열
 - 검사 기록 목록(1-5)에는 넣지 않고 지금처럼 `wearReviewed`만 줌
+- `wearReview`에는 `shared`와 `shareable`도 있음 (1-7 "후기 공유")
+
+```json
+"wearReview": { "shared": false, "shareable": true }
+```
+
+**`sharedReviews`** (객체, 캡처 검사는 `null`)
+
+이 상품에 공유된 후기의 요약과 미리보기 (F-29). `GET /api/inspections/{id}`와 링크 검사(1-2) 응답에 있고, 값은 응답할 때마다 새로 셈. 판정에는 반영하지 않음
+
+```json
+"sharedReviews": {
+  "shop": "29CM",
+  "productId": 123,
+  "totalCount": 3,
+  "comfortableCount": 1,
+  "uncomfortableCount": 2,
+  "topDiscomforts": [{ "code": "PRICKLY_TEXTURE", "count": 2 }, { "code": "NECK_TAG", "count": 1 }],
+  "similarCount": 1,
+  "preview": []
+}
+```
+- 요약 값의 규칙은 1-11의 `summary`와 같음
+- `preview`: 최신순 2개까지. 항목 형식은 1-10의 후기 카드
+- 공유 후기가 없으면 개수는 0, `topDiscomforts`와 `preview`는 빈 배열
 
 **내 기준 축 관련 주의** (`basis = PROFILE`일 때만)
 
@@ -259,6 +284,7 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 - 응답: `204`
 - 내 기록만 삭제할 수 있음. 남의 기록이거나 없는 `id`면 `404 NOT_FOUND` (존재 여부를 드러내지 않음)
 - 완전히 삭제하며 되돌릴 수 없음. 그 기록의 구매 표시와 착용 후기도 함께 지워져 내 착용 기록(1-9)에서도 사라짐
+- 공유한 후기였으면 후기 탭(1-10)과 옷별 모아 보기(1-11)에서도 사라짐
 - 그 후기 때문에 올라간 프로필 weight(F-18)는 되돌리지 않음
 - 프로필 제안 횟수(1-7)는 남아 있는 기록으로 셈. 그래서 삭제한 뒤에는 이미 받았던 제안이 같은 횟수에서 다시 나올 수 있음
 - 상품 분석 캐시는 지우지 않음. 같은 상품을 다시 검사할 수 있음
@@ -295,8 +321,9 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 | `discomforts` | string[] | X | 불편 항목 (codes.md 4-2). `UNCOMFORTABLE`일 때만. 같은 값은 한 번만 남김 |
 | `otherText` | string | X | "그 외" 직접 입력. `UNCOMFORTABLE`일 때만. 앞뒤 공백을 자르고 100자 이하. 빈 글이면 안 보낸 것으로 봄 |
 | `bodyParts` | string[] | X | 불편 부위 (codes.md 4-3). `UNCOMFORTABLE`일 때만 |
-| `memo` | string | X | 나만 보는 메모. 최대 500자. 분류하지 않고, 공유 기능이 생겨도 공개하지 않음 |
+| `memo` | string | X | 나만 보는 메모. 최대 500자. 분류하지 않고, 공유해도 공개하지 않음 |
 | `rating` | integer | X | 1~5 |
+| `shared` | boolean | X | 후기 공유. 안 보내면 `false` (아래 "후기 공유") |
 
 - `UNCOMFORTABLE`이면 `discomforts`와 `otherText` 중 하나는 있어야 함. 세부 코드 없이 `otherText`만 있어도 됨
 - 다음은 `400 INVALID_INPUT`
@@ -350,6 +377,22 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 - `profileSuggestions`가 있으면 FE는 "프로필에 추가할까요?" 팝업을 보여 줌 (F-19)
 - 사용자가 수락하면 FE는 `PUT /api/profile`로 항목을 추가해 저장함 (1-1처럼 모든 필드를 보냄)
 
+**후기 공유 (F-25)**
+
+- 공유할 수 있는 조건: 로그인 사용자이고, 링크 검사(`source = URL`)의 후기
+- 게스트가 `shared: true`를 보내면 `401 UNAUTHORIZED`, 캡처 검사의 후기에 보내면 `400 INVALID_INPUT` (`message`: "캡처로 검사한 옷은 공유할 수 없어요"). 이때 후기는 저장하지 않음
+- 조회 응답(1-4 `wearReview`, 1-9)의 `shared`는 지금 공유 중인지, `shareable`은 지금 사용자가 공유를 켤 수 있는지(위 조건)를 뜻함
+- 게스트가 남긴 후기는 가입하면 계정에 이어지며 `shared = false`임. 가입한 뒤 켤 수 있음
+- 공개 범위는 `spec.md` "공유 후기가 보이는 범위"를 따름
+
+**`PUT /api/inspections/{id}/wear-review/shared`** — 작성한 후기의 공유를 켜고 끔
+```json
+{ "shared": true }
+```
+- 응답: `200` + 같은 형식
+- `shared`가 없으면 `400 INVALID_INPUT`. 내 후기가 아니거나 후기가 없으면 `404 NOT_FOUND`
+- 켤 때의 조건과 에러는 위와 같음. 끄는 것은 언제든 할 수 있음
+
 ### 1-8. 회원가입·로그인
 
 이메일 인증, 비밀번호 찾기, 리프레시 토큰은 이번에 만들지 않음
@@ -380,6 +423,15 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 ```
 - 홈의 "안녕하세요 ○○님"에 씀
 
+**`PUT /api/me`** (토큰 필요) — 닉네임 변경. 마이페이지에서 씀
+```json
+{ "nickname": "새닉네임" }
+```
+- 응답: `200` + `GET /api/me`와 같은 형식
+- 규칙은 가입 때와 같음 (아래 표). 틀리면 `400 INVALID_INPUT`
+- 토큰이 없거나 만료·위조면 `401 UNAUTHORIZED`
+- 다른 사람과 같은 닉네임도 쓸 수 있음
+
 **검증 규칙**
 
 | 필드 | 규칙 |
@@ -398,7 +450,7 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 | 형식이 틀림 | `400 INVALID_INPUT` | |
 | 이미 가입된 이메일 | `409 EMAIL_DUPLICATED` | 이미 가입된 이메일이에요 |
 | 로그인 실패 | `401 INVALID_CREDENTIALS` | 이메일 또는 비밀번호가 맞지 않아요 |
-| 토큰이 꼭 필요한 API(`GET /api/me`)에서 토큰이 없거나 만료·위조 | `401 UNAUTHORIZED` | |
+| 토큰이 꼭 필요한 API(`GET /api/me`, `PUT /api/me`)에서 토큰이 없거나 만료·위조 | `401 UNAUTHORIZED` | |
 
 - 로그인 실패는 이메일이 없는 경우와 비밀번호가 틀린 경우를 구분하지 않음
 
@@ -459,13 +511,109 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 - 후기가 하나도 없으면 `{ "reviews": [] }`
 - 페이지 나누기는 MVP에서 하지 않음
 - 다른 사용자의 후기는 절대 포함하지 않음
-- 1-5 검사 기록 목록과 1-4 검사 결과 객체는 바뀌지 않음
+- 1-5 검사 기록 목록은 바뀌지 않음
+- 각 후기에 `shared`와 `shareable`(1-7 "후기 공유")도 있음
+
+```json
+{ "inspectionId": 15, "shared": true, "shareable": true }
+```
 
 **FE 참고**
 - 마이페이지 "내 착용 기록" 카드: `reviews` 개수("후기 N개") + 전체 보기
 - 전체 보기 화면: `reviews` 목록. 탭(전체 / 불편했던 옷 / 잘 맞았던 옷)과 탭 숫자는 `feeling`이 `COMFORTABLE`인지로 FE가 거르고 셈
 - 목록의 한 줄을 누르면 결과지로 바로 가지 않고 후기 상세 창(만족도(`rating`)·느낌·불편 항목·직접 입력·부위·메모 전체)이 열리고, 거기서 "이 옷 결과지 보기"로 `GET /api/inspections/{inspectionId}` 화면으로 이동함
 - 결과지 상품명 아래 "구매함 · 착용 후기 남김" 상태 줄의 "후기 보기"를 눌러도 같은 후기 상세 창이 열림 (1-4의 `wearReview` 사용)
+- 후기 상세 창에서 공유를 켜고 끌 수 있음. `shareable = false`면 켜는 스위치를 쓰지 않음
+
+### 1-10. 후기 탭 목록 (F-26, F-28)
+
+**`GET /api/shared-reviews`** — 공유된 후기 전체. 게스트도 볼 수 있음
+
+`GET /api/shared-reviews?page=1&similar=true&comfortable=true&garmentType=KNIT,PANTS&material=WOOL,NYLON&excludeMyMaterials=true&minRating=4`
+
+| 쿼리 | 값 | 설명 (안 보내면 거르지 않음) |
+|---|---|---|
+| `page` | 1 이상 정수 (기본 1) | 한 번에 20개 |
+| `similar` | `true`/`false` | 나와 비슷한 감각만 |
+| `comfortable` | `true`/`false` | `true`면 잘 입었어요만 |
+| `garmentType` | GarmentType, 쉼표로 여러 개 | 하나라도 맞으면 포함. `OTHER`는 분류하지 못한 상품(`null`)도 포함 |
+| `material` | MaterialFilter(codes.md 8장), 쉼표로 여러 개 | 그 소재 중 하나라도 들어간 옷 |
+| `excludeMyMaterials` | `true`/`false` | 내 프로필의 소재가 하나라도 들어간 옷과, **소재를 읽지 못한 옷**(`materials`가 빈 배열) 제외 |
+| `minRating` | `3` 또는 `4` | 별점이 그 이상인 후기. 별점이 없는 후기는 빠짐 |
+
+- 필터는 모두 함께 쓸 수 있고, 서로 다른 필터는 모두 만족해야 함
+- 값이 위와 다르면 `400 INVALID_INPUT`
+- 게스트이거나 프로필이 비어 있으면 `similar`는 쓰지 않고(보내도 무시) `similarAvailable`이 `false`임. `excludeMyMaterials`는 프로필에 소재가 있으면 게스트도 쓸 수 있음. 프로필에 소재가 없으면 아무것도 빼지 않음
+
+```json
+{
+  "totalCount": 42,
+  "page": 1,
+  "hasNext": true,
+  "similarAvailable": true,
+  "reviews": [
+    {
+      "reviewId": 31,
+      "nickname": "잇슈",
+      "mine": false,
+      "similarSense": true,
+      "rating": 2,
+      "feeling": "UNCOMFORTABLE",
+      "discomforts": ["PRICKLY_TEXTURE"],
+      "otherCode": "THICK_SEAM",
+      "bodyParts": ["NECK"],
+      "createdAt": "2026-12-11T10:00:00",
+      "product": {
+        "shop": "29CM",
+        "productId": 123,
+        "name": "울 혼방 라운드 니트",
+        "url": "https://www.29cm.co.kr/products/123",
+        "imageUrl": "https://example.com/img.jpg",
+        "garmentType": "KNIT",
+        "materials": [{ "code": "WOOL", "label": "울", "percent": 30 }]
+      }
+    }
+  ]
+}
+```
+- 최신순 (후기를 남긴 시각). `totalCount`는 필터를 적용한 전체 개수
+- `rating`, `otherCode`, `product.name`, `product.imageUrl`, `product.garmentType`은 없으면 `null`, `discomforts`, `bodyParts`, `product.materials`는 없으면 빈 배열
+- `product.url`은 사용자가 넣은 링크가 아니라 **쇼핑몰 + 상품 번호로 만든 기본 링크**임 (붙은 값에 개인 정보가 섞이지 않게)
+- `product.materials`의 형식은 1-4와 같음. 소재 필터와 `excludeMyMaterials`가 옷의 소재를 정하는 법은 `codes.md` 8장
+- 응답에 `memo`, `otherText`, 이메일, 작성자의 감각 프로필, 작성자의 검사 `inspectionId`는 없음
+- `mine`: 내가 쓴 후기면 `true`
+- `nickname`은 작성자의 **지금** 닉네임 (1-8에서 바꾸면 함께 바뀜)
+- **FE 참고:** "내 기준으로 검사하기"는 `product.url`로 `POST /api/inspections`(1-2)를 부름
+
+**나와 비슷한 감각 (F-26)** — `similarSense`
+- 보는 사람과 쓴 사람의 감각 프로필에 같은 코드가 1개 이상이면 `true`. 둘 다 **지금** 프로필 기준
+- 어떤 코드가 겹쳤는지는 주지 않음
+- 내 후기, 게스트가 보는 경우, 프로필이 빈 경우는 `false`
+
+### 1-11. 옷별 후기 모아 보기 (F-29)
+
+**`GET /api/products/{shop}/{productId}/shared-reviews?page=1`** — 예: `/api/products/29CM/123/shared-reviews`
+
+```json
+{
+  "summary": {
+    "totalCount": 3,
+    "comfortableCount": 1,
+    "uncomfortableCount": 2,
+    "topDiscomforts": [{ "code": "PRICKLY_TEXTURE", "count": 2 }, { "code": "NECK_TAG", "count": 1 }],
+    "similarCount": 1
+  },
+  "page": 1,
+  "hasNext": false,
+  "similarAvailable": true,
+  "reviews": []
+}
+```
+- `reviews`: 그 상품의 공유 후기. 최신순, 20개씩. 형식은 1-10의 후기 카드
+- `topDiscomforts`: 불편 후기에서 고른 항목(`discomforts` + `otherCode`)을 후기당 한 번씩 센 것. 많은 순(같으면 `codes.md` 순서)으로 3개까지
+- `similarCount`: 나와 비슷한 감각인 **사람** 수(나는 제외). `similarAvailable`이 `false`면 `null`
+- 공유 후기가 없는 상품은 `200`에 개수 0과 빈 배열
+- `shop`이 `codes.md` 7장에 없거나 `productId`가 정수가 아니면 `400 INVALID_INPUT`
 
 ---
 
@@ -542,3 +690,21 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 - LLM 키나 모델이 없으면(mock) `{ "code": null }`
 - 시간 제한: AI의 LLM 호출은 8초, 재시도 없음. BE는 연결 3초, 응답 10초까지 기다리고 넘으면 `otherCode`를 `null`로 저장함
 - `text`는 개인적인 내용일 수 있으므로 AI와 BE 모두 로그에 남기거나 저장해 두지 않음 (BE가 후기에 저장하는 것은 제외)
+
+### 2-5. 옷 종류 분류 (F-27)
+
+**`POST /classify-garment`**
+```json
+{ "name": "울 혼방 라운드 니트" }
+```
+- `name`: 상품 이름. 앞뒤 공백을 자른 1~200자 (넘으면 BE가 앞 200자만 보냄)
+- 응답: `200`
+```json
+{ "garmentType": "KNIT" }
+```
+- `garmentType`: codes.md 6장의 코드 하나. 옷이지만 다른 종류면 `OTHER`, 이름만으로 알 수 없으면 `null`
+- `name`이 비어 있거나 200자를 넘으면 `400 INVALID_INPUT`, 분류에 실패하면 `502 ANALYSIS_FAILED`
+- LLM 키나 모델이 없으면(mock) `{ "garmentType": null }`
+- 시간 제한: AI의 LLM 호출은 4초, 재시도 없음. BE는 연결 3초, 응답 5초까지 기다림
+- BE는 **링크 검사 때** 그 상품의 옷 종류가 없으면 한 번 부름. 분류된 상품은 다시 부르지 않고, `null`이면 다음 링크 검사 때 다시 시도함
+- 실패하거나 시간을 넘겨도 검사 결과는 그대로 줌
