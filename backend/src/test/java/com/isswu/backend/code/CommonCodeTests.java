@@ -37,8 +37,8 @@ class CommonCodeTests {
         assertThat(names(JudgeBasis.values())).containsExactlyElementsOf(codes("### 3-2.", "### 3-3."));
         assertThat(names(EvidenceSource.values())).containsExactlyElementsOf(codes("### 3-3.", "### 3-4."));
         assertThat(names(InspectionSource.values())).containsExactlyElementsOf(codes("### 3-4.", "## 4."));
-        assertThat(names(WearFeedback.values())).containsExactlyElementsOf(codes("### 4-1.", "### 4-2."));
-        assertThat(names(BodyPart.values())).containsExactlyElementsOf(codes("### 4-2.", "## 5."));
+        assertThat(names(WearFeeling.values())).containsExactlyElementsOf(codes("### 4-1.", "### 4-2."));
+        assertThat(names(BodyPart.values())).containsExactlyElementsOf(codes("### 4-3.", "### 4-4."));
     }
 
     @Test
@@ -47,10 +47,24 @@ class CommonCodeTests {
                 .containsExactlyElementsOf(labels("## 2.", "## 3."));
         assertThat(Stream.of(Verdict.values()).map(c -> c.name() + "|" + c.label()))
                 .containsExactlyElementsOf(labels("### 3-1.", "### 3-2."));
-        assertThat(Stream.of(WearFeedback.values()).map(c -> c.name() + "|" + c.label()))
+        assertThat(Stream.of(WearFeeling.values()).map(c -> c.name() + "|" + c.label()))
                 .containsExactlyElementsOf(labels("### 4-1.", "### 4-2."));
         assertThat(Stream.of(BodyPart.values()).map(c -> c.name() + "|" + c.label()))
-                .containsExactlyElementsOf(labels("### 4-2.", "## 5."));
+                .containsExactlyElementsOf(labels("### 4-3.", "### 4-4."));
+    }
+
+    @Test
+    void discomfortsAreStructureAndSensationCodes() throws IOException {
+        List<String> listed = section("### 4-2.", "### 4-3.").stream()
+                .filter(line -> line.startsWith("|"))
+                .flatMap(line -> Pattern.compile("`([A-Z_]+)`").matcher(line).results())
+                .map(match -> match.group(1))
+                .toList();
+
+        assertThat(listed).containsExactlyInAnyOrderElementsOf(Arrays.stream(TriggerCode.values())
+                .filter(code -> code.type() != TriggerType.MATERIAL)
+                .map(Enum::name)
+                .toList());
     }
 
     private static List<String> names(Enum<?>[] values) {

@@ -246,7 +246,7 @@ class InspectionOverwriteDeleteApiTests {
     private void review(UUID guest, long id) throws Exception {
         send(guest, post("/api/inspections/" + id + "/wear-review")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"feedbacks\":[\"PRICKLY\"]}"))
+                        .content("{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"PRICKLY_TEXTURE\"]}"))
                 .andExpect(status().isCreated());
     }
 

@@ -20,6 +20,7 @@
 | 11 | `chore/be-demo-hardening` | 진행 중 |
 | 13 | `feat/F-17-wear-review-list` | ✅ 완료 |
 | 14 | `feat/F-15-history-overwrite-delete` | ✅ 완료 |
+| 15 | `feat/F-17-wear-review-discomfort` | ✅ 완료 (FE와 같은 날 머지) |
 
 ## 1. [chore] 백엔드 프로젝트 세팅 — 완료
 Spring Boot 3 / Java 17 / Gradle, Docker MySQL, application.yml, .env 처리, springdoc(`/swagger-ui`)
@@ -83,6 +84,9 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 
 ## 14. [F-15] 재검사 덮어쓰기·기록 삭제 (docs PR #75)
 같은 상품을 다시 링크 검사하면 구매 표시·후기가 없는 가장 최근 기록을 덮어쓰고, `DELETE /api/inspections/{id}`로 기록 하나를 지움 (api.md 1-2, 1-5). CORS에 `DELETE`를 추가함
+
+## 15. [F-17] 착용 후기 불편 항목 선택·직접 입력 (docs PR #78)
+`feedbacks`를 `feeling` + `discomforts` + `otherText`로 바꾸고 weight·제안 규칙을 바꿈 (api.md 1-7, 2-4). 예전 후기는 `scripts/migrate-wear-reviews.sql`로 옮김. AI의 `/classify-discomfort`가 없는 동안에는 `otherCode`가 `null`임
 
 ## 11. [chore] 시연 안정화
 시연 상품 캐시 seed, 에러 메시지·CORS 정리, Swagger와 api.md 일치 점검, 전체 흐름 통합 테스트

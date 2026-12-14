@@ -91,7 +91,8 @@ foreach ($seed in $seeds) {
         Write-Host "$product 구매 표시함"
     }
     if (-not $entry.wearReviewed) {
-        $review = @{ feedbacks = @("PRICKLY"); bodyParts = @("NECK"); memo = $seed.memo }
+        $review = @{ feeling = "UNCOMFORTABLE"; discomforts = @("PRICKLY_TEXTURE", "ROUGH_TEXTURE"); bodyParts = @("NECK")
+            memo = $seed.memo }
         Invoke-Api POST "/api/inspections/$($entry.inspectionId)/wear-review" $review | Out-Null
         Write-Host "$product 후기를 남김"
     }

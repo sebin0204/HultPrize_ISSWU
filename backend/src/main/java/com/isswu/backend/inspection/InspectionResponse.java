@@ -8,7 +8,7 @@ import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.Verdict;
-import com.isswu.backend.code.WearFeedback;
+import com.isswu.backend.code.WearFeeling;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -46,7 +46,10 @@ public record InspectionResponse(
 
     /** 이 검사에 남긴 착용 후기 (F-17). */
     public record Review(
-            List<WearFeedback> feedbacks,
+            WearFeeling feeling,
+            List<TriggerCode> discomforts,
+            String otherText,
+            TriggerCode otherCode,
             List<BodyPart> bodyParts,
             String memo,
             Integer rating,

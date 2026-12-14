@@ -2,7 +2,8 @@ package com.isswu.backend.inspection;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.isswu.backend.code.BodyPart;
-import com.isswu.backend.code.WearFeedback;
+import com.isswu.backend.code.TriggerCode;
+import com.isswu.backend.code.WearFeeling;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -13,7 +14,10 @@ public record WearReviewListResponse(List<Entry> reviews) {
             long inspectionId,
             String productName,
             String imageUrl,
-            List<WearFeedback> feedbacks,
+            WearFeeling feeling,
+            List<TriggerCode> discomforts,
+            String otherText,
+            TriggerCode otherCode,
             List<BodyPart> bodyParts,
             String memo,
             Integer rating,

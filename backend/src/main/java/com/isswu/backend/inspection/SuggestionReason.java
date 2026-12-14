@@ -15,10 +15,10 @@ final class SuggestionReason {
 
     static String of(TriggerCode code, long count) {
         String label = code.label();
-        String found = code.type() == TriggerType.MATERIAL
-                ? label + subjectParticle(label) + " 들어간 옷"
-                : "'" + label + "' 항목이 발견된 옷";
-        return found + "에서 불편 기록이 " + count + "번 있었어요";
+        if (code.type() == TriggerType.MATERIAL) {
+            return label + subjectParticle(label) + " 들어간 옷에서 불편 기록이 " + count + "번 있었어요";
+        }
+        return "'" + label + "' 때문에 불편했던 기록이 " + count + "번 있었어요";
     }
 
     private static String subjectParticle(String word) {

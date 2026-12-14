@@ -50,12 +50,27 @@ powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
 - 상품이 `analysis_cache`에 없으면 AI 서비스와 29CM 요청이 필요함
 
 ### 시연·리허설 뒤 되돌리기
-시연에서는 2245061을 검사 → 구매 표시 → 후기(따가움, 목)를 하고, 거친 소재(`ROUGH_TEXTURE`) 제안이 나옴.
+시연에서는 2245061을 검사 → 구매 표시 → 후기(불편했어요, **거친 소재**, 목)를 하고, 거친 소재(`ROUGH_TEXTURE`) 제안이 나옴. 미리 넣는 후기 2건이 거친 소재를 골라 두었기 때문에 이번이 세 번째임.
 기록을 지우는 API가 없으므로 DB에서 되돌림. 데모 계정의 기록 중 seed가 처음 넣은 2803591, 2752452 검사와 후기만 남기고, 리허설에서 만든 검사·후기·구매 표시는 모두 지움(같은 상품을 다시 검사한 것 포함). 프로필도 seed 직후와 같게 되돌림(항목은 A안만, weight, `dailyImpact` 4, `customNote` 없음). 같은 PowerShell에서(`DEMO_EMAIL`이 설정된 상태) 실행함.
 
 ```powershell
 @("SET @email = '$env:DEMO_EMAIL';") + (Get-Content scripts/reset-demo.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) |
     docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
+```
+
+### 착용 후기 형식 이전 (한 번만)
+이전과 데모 계정 재생성을 한 번에 하려면 아래 스크립트를 실행함. 바뀔 건수를 보여 주고 확인을 받은 뒤 옮기며, 새 서버를 켜라고 하면 다른 창에서 `.\gradlew bootRun`을 실행함. 이메일과 비밀번호는 실행 중에 입력함(비밀번호는 화면에 보이지 않음).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/recreate-demo.ps1
+```
+
+이전만 하려면 다음과 같이 함.
+예전 느낌 코드로 저장한 후기가 있는 DB는 **새 서버를 켜기 전에** 옮김 (`docs/codes.md` 4-4). 먼저 `@apply = 0`으로 실행해 바뀔 건수를 확인하고, 이상이 없으면 `1`로 다시 실행함. 표에 없는 값이 있으면 아무것도 바꾸지 않고 멈춤. 옮긴 뒤에는 예전 버전의 서버를 켜지 않음.
+
+```powershell
+@("SET @apply = 0;") + (Get-Content scripts/migrate-wear-reviews.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) |
+    docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -t -u$MYSQL_USER $MYSQL_DATABASE'
 ```
 
 ### 판정 규칙이 바뀌면
