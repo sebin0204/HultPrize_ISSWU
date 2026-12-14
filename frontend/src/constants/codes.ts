@@ -1,7 +1,7 @@
 // 코드 → 한글 라벨·촉감 설명은 이 파일 한 곳에서만 관리한다 (frontend/AGENTS.md).
 // 라벨은 docs/codes.md 기준.
 import type {
-  AxisCode, BodyPart, ErrorCode, MaterialCode, SensationCode, StructureCode, TriggerCode, Verdict, WearFeedback,
+  AxisCode, BodyPart, DiscomfortCode, ErrorCode, MaterialCode, SensationCode, StructureCode, TriggerCode, Verdict, WearFeeling,
 } from '../api/types'
 
 export interface TriggerInfo {
@@ -71,12 +71,20 @@ export const AXIS_ORDER: AxisCode[] = ['ROUGHNESS', 'PRESSURE', 'WEIGHT', 'SEAM'
 
 export const VERDICT_LABEL: Record<Verdict, string> = { SAFE: '안심', CAUTION: '주의' }
 
-export const WEAR_FEEDBACK_LABEL: Record<WearFeedback, string> = {
-  TICKLISH: '간지러웠음',
-  PRICKLY: '따가웠음',
-  TIGHT: '조였음',
-  COMFORTABLE: '잘 입음',
+// 착용 후기 첫 질문 (codes.md 4-1)
+export const WEAR_FEELING_LABEL: Record<WearFeeling, string> = {
+  COMFORTABLE: '잘 입었어요',
+  UNCOMFORTABLE: '불편했어요',
 }
+
+// 후기 '어떤 점이 불편했나요?' 묶음 (codes.md 4-2). 코드와 라벨은 온보딩 '불편한 부분'과 같고 묶음 이름만 다르다
+export const WEAR_DISCOMFORT_GROUPS: { title: string; codes: DiscomfortCode[] }[] = [
+  { title: '촉감', codes: ['ROUGH_TEXTURE', 'PRICKLY_TEXTURE', 'CHAFING', 'STATIC', 'STIFF'] },
+  { title: '옷 구조', codes: ['NECK_TAG', 'PATCH_TRIM', 'EMBELLISHMENT', 'BACK_PRINT', 'THICK_SEAM'] },
+  { title: '무게·열감', codes: ['HEAVY_FABRIC', 'THICK_FABRIC', 'WARM_FABRIC'] },
+  { title: '압박감', codes: ['NECK_TIGHT', 'CUFF_TIGHT', 'WAIST_BAND'] },
+]
+export const WEAR_DISCOMFORT_ORDER: DiscomfortCode[] = WEAR_DISCOMFORT_GROUPS.flatMap((g) => g.codes)
 
 export const BODY_PART_LABEL: Record<BodyPart, string> = {
   NECK: '넥 라인', SHOULDER: '어깨', CHEST: '가슴·배', BACK: '등',
@@ -86,7 +94,6 @@ export const BODY_PART_LABEL: Record<BodyPart, string> = {
 // 후기 화면에 보여 줄 순서. OTHER는 코드만 있고 화면에는 두지 않는다
 export const BODY_PART_ORDER: BodyPart[] = ['NECK', 'SHOULDER', 'CHEST', 'BACK', 'ARM', 'WAIST', 'LEG']
 
-export const WEAR_FEEDBACK_ORDER: WearFeedback[] = ['COMFORTABLE', 'TICKLISH', 'PRICKLY', 'TIGHT']
 
 // 서버가 message를 주지만, 네트워크 오류처럼 서버 응답이 없을 때 쓸 기본 문구
 export const ERROR_FALLBACK: Record<ErrorCode | 'NETWORK', string> = {

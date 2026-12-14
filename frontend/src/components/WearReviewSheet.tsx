@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import type { BodyPart, WearFeedback, WearReview } from '../api/types'
-import { BODY_PART_LABEL, WEAR_FEEDBACK_LABEL } from '../constants/codes'
+import type { BodyPart, DiscomfortCode, WearFeeling, WearReview } from '../api/types'
+import { BODY_PART_LABEL, WEAR_FEELING_LABEL, triggerLabel } from '../constants/codes'
 import { displayProductName } from '../productName'
 import { reviewDate } from '../reviewDate'
 
@@ -16,12 +16,17 @@ export function ReviewStars({ rating }: { rating: number }) {
   )
 }
 
-// 잘 입음은 초록, 불편 느낌은 노랑으로 구분한다
-export function FeedbackChips({ feedbacks }: { feedbacks: WearFeedback[] }) {
+// 잘 입었어요는 초록, 불편했어요는 노랑
+export function FeelingChip({ feeling }: { feeling: WearFeeling }) {
+  return <span className={`review-chip${feeling === 'COMFORTABLE' ? ' good' : ''}`}>{WEAR_FEELING_LABEL[feeling]}</span>
+}
+
+// 고른 불편 항목 (codes.md 4-2)
+export function DiscomfortChips({ discomforts }: { discomforts: DiscomfortCode[] }) {
   return (
     <>
-      {feedbacks.map((f) => (
-        <span key={f} className={`review-chip${f === 'COMFORTABLE' ? ' good' : ''}`}>{WEAR_FEEDBACK_LABEL[f]}</span>
+      {discomforts.map((c) => (
+        <span key={c} className="review-chip">{triggerLabel(c)}</span>
       ))}
     </>
   )
@@ -81,14 +86,25 @@ export default function WearReviewSheet({ review, productName, imageUrl, resultL
           {review.rating != null && (
             <div><dt>만족도</dt><dd><ReviewStars rating={review.rating} /></dd></div>
           )}
-          <div><dt>느낌</dt><dd className="review-chips"><FeedbackChips feedbacks={review.feedbacks} /></dd></div>
+          <div><dt>느낌</dt><dd className="review-chips"><FeelingChip feeling={review.feeling} /></dd></div>
+          {review.discomforts.length > 0 && (
+            <div><dt>불편한 점</dt><dd className="review-chips"><DiscomfortChips discomforts={review.discomforts} /></dd></div>
+          )}
           {parts.length > 0 && (
             <div><dt>부위</dt><dd className="review-chips"><BodyPartChips bodyParts={parts} /></dd></div>
           )}
         </dl>
+        {review.otherText && (
+          <>
+            <p className="sheet-label">직접 입력</p>
+            <p className="sheet-memo">{review.otherText}</p>
+            {/* AI 분류(otherCode)는 없을 수 있다. 있을 때만 한 줄 붙인다 (api.md 1-7) */}
+            {review.otherCode && <p className="caption sheet-other-code">AI 분류: {triggerLabel(review.otherCode)}</p>}
+          </>
+        )}
         {review.memo && (
           <>
-            <p className="sheet-label">메모</p>
+            <p className="sheet-label">나만 보는 메모</p>
             <p className="sheet-memo">{review.memo}</p>
           </>
         )}

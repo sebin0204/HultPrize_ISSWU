@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import type { WearReviewListItem } from '../api/types'
 import ErrorNotice from '../components/ErrorNotice'
-import WearReviewSheet, { BodyPartChips, FeedbackChips, ReviewStars } from '../components/WearReviewSheet'
+import WearReviewSheet, { BodyPartChips, DiscomfortChips, FeelingChip, ReviewStars } from '../components/WearReviewSheet'
 import { displayProductName } from '../productName'
 import { reviewDate } from '../reviewDate'
 
 type Tab = 'ALL' | 'UNCOMFORTABLE' | 'COMFORTABLE'
 
-// '잘 입음'(COMFORTABLE)을 골랐으면 잘 맞았던 옷, 아니면 불편했던 옷 (api.md 1-9 FE 참고)
-const isComfortable = (r: WearReviewListItem) => r.feedbacks.includes('COMFORTABLE')
+// 잘 입었어요(COMFORTABLE)면 잘 맞았던 옷, 불편했어요면 불편했던 옷 (api.md 1-9 FE 참고)
+const isComfortable = (r: WearReviewListItem) => r.feeling === 'COMFORTABLE'
 
 // F-17 내 착용 기록 전체 보기 (와이어프레임 B-2). 한 줄을 누르면 후기 상세 창(B-3)이 열린다
 export default function WearReviewsPage() {
@@ -67,9 +67,11 @@ export default function WearReviewsPage() {
                   </span>
                   <span className="review-chips">
                     {r.rating != null && <ReviewStars rating={r.rating} />}
-                    <FeedbackChips feedbacks={r.feedbacks} />
+                    {/* 불편했어요는 고른 항목을, 항목 없이 직접 입력만 했으면 '불편했어요'를 보여 준다 */}
+                    {r.discomforts.length > 0 ? <DiscomfortChips discomforts={r.discomforts} /> : <FeelingChip feeling={r.feeling} />}
                     <BodyPartChips bodyParts={r.bodyParts} />
                   </span>
+                  {r.otherText && <span className="review-row-other">“{r.otherText}”</span>}
                 </span>
               </button>
             ))}

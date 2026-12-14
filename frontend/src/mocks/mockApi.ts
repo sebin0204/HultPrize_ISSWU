@@ -24,7 +24,7 @@ let history = [...mockHistory]
 // 남긴 후기. 결과를 다시 불러올 때 wearReview로 돌려준다 (api.md 1-4)
 // 처음에는 기록의 '린넨 셔츠'(후기 남김)에 잘 입음 후기 하나가 있다
 const reviews = new Map<number, WearReview>([
-  [9, { feedbacks: ['COMFORTABLE'], bodyParts: [], memo: '하루 종일 편했음', rating: 5, createdAt: '2026-12-08T18:20:00' }],
+  [9, { feeling: 'COMFORTABLE', discomforts: [], otherText: null, otherCode: null, bodyParts: [], memo: '하루 종일 편했음', rating: 5, createdAt: '2026-12-08T18:20:00' }],
 ])
 
 // 가짜 계정. 처음부터 demo@itchless.kr / demo1234 (닉네임 잇슈)로 로그인할 수 있다.
@@ -82,15 +82,28 @@ export const mockApi: Api = {
     await wait()
     // 같은 검사에 후기를 두 번 보내면 서버처럼 400을 돌려 FE 에러 표시를 시험할 수 있다 (api.md 1-7)
     if (reviews.has(id)) throw new ApiError('INVALID_INPUT', '이미 후기를 남긴 검사예요', 400)
+    // 서버와 같은 규칙으로 400을 낸다 (api.md 1-7)
+    const discomforts = [...new Set(review.discomforts ?? [])]
+    const otherText = review.otherText?.trim() || null
+    const bodyParts = review.bodyParts ?? []
+    if (review.feeling === 'COMFORTABLE' && (discomforts.length > 0 || otherText || bodyParts.length > 0))
+      throw new ApiError('INVALID_INPUT', '요청 형식이 잘못되었어요.', 400)
+    if (review.feeling === 'UNCOMFORTABLE' && discomforts.length === 0 && !otherText)
+      throw new ApiError('INVALID_INPUT', '요청 형식이 잘못되었어요.', 400)
+    if (otherText && otherText.length > 100) throw new ApiError('INVALID_INPUT', '요청 형식이 잘못되었어요.', 400)
     reviews.set(id, {
-      feedbacks: review.feedbacks,
-      bodyParts: review.bodyParts ?? [],
+      feeling: review.feeling,
+      discomforts,
+      otherText,
+      // AI 분류는 목업에서 하지 않는다 (실제로도 실패하면 null)
+      otherCode: null,
+      bodyParts,
       memo: review.memo ?? null,
       rating: review.rating ?? null,
       createdAt: new Date().toISOString().slice(0, 19),
     })
-    // '잘 입음'만 고르면 프로필 제안이 없고, 불편했다고 하면 제안 팝업을 시험할 수 있다
-    return review.feedbacks.includes('COMFORTABLE') ? { profileSuggestions: [] } : mockSuggestions
+    // 잘 입었어요는 프로필 제안이 없고, 불편했어요면 제안 팝업을 시험할 수 있다
+    return review.feeling === 'COMFORTABLE' ? { profileSuggestions: [] } : mockSuggestions
   },
   async listWearReviews() {
     await wait()
