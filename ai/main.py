@@ -13,6 +13,8 @@
   축 점수는 위에서 만든 materials·detected로 계산함(axis_scorer, 기준: prompts/axis_scoring.md)
 - /classify-discomfort (F-17, api.md 2-4): 착용 후기 직접 입력 문장을 후기 불편 항목 16개 중 하나로 분류함.
   키나 모델이 없으면 {"code": null}. 입력 문장은 로그에 남기지 않음
+- /classify-garment (F-27, api.md 2-5): 상품 이름을 옷 종류 9개 중 하나로 분류함.
+  키워드로 먼저 찾고, 없을 때만 LLM(4초, 재시도 없음)에 물음. 키나 모델이 없으면 {"garmentType": null}
 """
 
 from fastapi import FastAPI, Request
@@ -22,6 +24,7 @@ from fastapi.responses import JSONResponse
 import axis_scorer
 import capture_analyzer
 import discomfort_classifier
+import garment_classifier
 import product_analyzer
 import review_analyzer
 from codes import ErrorCode
@@ -30,6 +33,8 @@ from schemas import (
     AnalyzeResponse,
     ClassifyDiscomfortRequest,
     ClassifyDiscomfortResponse,
+    ClassifyGarmentRequest,
+    ClassifyGarmentResponse,
     ErrorResponse,
     HealthResponse,
 )
@@ -165,6 +170,28 @@ async def classify_discomfort(req: ClassifyDiscomfortRequest):
     except discomfort_classifier.DiscomfortClassificationError:
         return _error_response(502, ErrorCode.ANALYSIS_FAILED, ANALYSIS_FAILED_MESSAGE)
     return ClassifyDiscomfortResponse(code=code)
+
+
+@app.post(
+    "/classify-garment",
+    response_model=ClassifyGarmentResponse,
+    responses={400: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
+)
+async def classify_garment(req: ClassifyGarmentRequest):
+    if not garment_classifier.is_valid_name(req.name):
+        return _error_response(
+            400, ErrorCode.INVALID_INPUT, f"상품 이름을 1~{garment_classifier.MAX_NAME_LENGTH}자로 보내 주세요."
+        )
+
+    # api.md 2-5: 키나 모델이 없으면(mock) null
+    if not review_analyzer.llm_enabled():
+        return ClassifyGarmentResponse(garmentType=None)
+
+    try:
+        garment_type = await garment_classifier.classify(req.name, use_llm=True)
+    except garment_classifier.GarmentClassificationError:
+        return _error_response(502, ErrorCode.ANALYSIS_FAILED, ANALYSIS_FAILED_MESSAGE)
+    return ClassifyGarmentResponse(garmentType=garment_type)
 
 
 @app.get("/health", response_model=HealthResponse)

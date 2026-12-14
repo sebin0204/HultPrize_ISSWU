@@ -4,7 +4,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
-from codes import ErrorCode, EvidenceSource, TriggerCode
+from codes import ErrorCode, EvidenceSource, GarmentType, TriggerCode
 
 AxisScore = Field(ge=0, le=5)
 
@@ -62,6 +62,18 @@ class ClassifyDiscomfortResponse(BaseModel):
     """2-4. 후기 불편 항목 16개(codes.md 4-2) 중 하나. 맞는 것이 없거나 애매하면 null."""
 
     code: Optional[TriggerCode] = None
+
+
+class ClassifyGarmentRequest(BaseModel):
+    """2-5. 옷 종류 분류 요청. 길이(앞뒤 공백을 자른 1~200자)는 엔드포인트에서 확인함."""
+
+    name: str
+
+
+class ClassifyGarmentResponse(BaseModel):
+    """2-5. 옷 종류(codes.md 6장) 하나. 이름만으로 알 수 없으면 null."""
+
+    garmentType: Optional[GarmentType] = None
 
 
 class HealthResponse(BaseModel):

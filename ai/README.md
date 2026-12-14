@@ -25,6 +25,7 @@ uvicorn main:app --port 8000
 - 상태 확인: `GET http://localhost:8000/health` → `{"status": "ok"}`
 - 분석: `POST http://localhost:8000/analyze` (문서: http://localhost:8000/docs)
 - 후기 직접 입력 분류: `POST http://localhost:8000/classify-discomfort` `{"text": "까칠해졌어요"}` → `{"code": "ROUGH_TEXTURE"}` (F-17, `docs/api.md` 2-4). 키나 모델이 없으면 `{"code": null}`
+- 옷 종류 분류: `POST http://localhost:8000/classify-garment` `{"name": "울 혼방 라운드 니트"}` → `{"garmentType": "KNIT"}` (F-27, `docs/api.md` 2-5). 키워드로 먼저 찾고 없을 때만 LLM(4초). 키나 모델이 없으면 `{"garmentType": null}`
 
 ## LLM 키 설정
 
@@ -131,7 +132,7 @@ python eval/run_discomfort_eval.py --strict   # 하나라도 틀리면 종료 �
 ## 폴더 구성
 
 ```
-main.py               # FastAPI 엔드포인트 (/analyze, /classify-discomfort, /health)
+main.py               # FastAPI 엔드포인트 (/analyze, /classify-discomfort, /classify-garment, /health)
 schemas.py            # 요청·응답 Pydantic 모델
 codes.py              # docs/codes.md를 옮긴 코드 목록
 capture_analyzer.py   # 캡처 이미지 글자 옮기기 (F-05)

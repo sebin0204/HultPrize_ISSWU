@@ -8,8 +8,11 @@ LLM을 쓰지 않아 키가 없어도 돌아가고, 같은 입력이면 항상 �
 - 코드마다 근거를 하나만 남김 (혼용률 표기가 있으면 그것을 우선)
 - materials에는 읽은 소재를 글에 나온 순서대로 담음 (docs/api.md 2-2)
   · 혼용률 숫자가 붙은 소재는 우리 코드에 없는 것(면·알파카 등)도 code=None, name=표기로 담음
-  · 숫자가 없는 코드 소재(예: "Acrylic / Nylon")는 percent=None으로 담음. 숫자를 지어내지 않음
-  · 숫자도 코드도 없는 소재(면만 언급)와 기모 같은 가공 표기는 materials에 넣지 않음
+  · 숫자가 없는 소재(예: "Acrylic / Nylon / Alpaca", "소재: 면")는 코드가 없어도 percent=None으로 담음. 숫자를 지어내지 않음
+    (코드 없는 소재는 혼용률이 100%를 채우지 못했을 때만. "알파카 니트 / 아크릴 60% 울 40%"의 알파카는 넣지 않음)
+    ("실크 터치", "캐시미어 같은 촉감"처럼 느낌을 빗댄 말과 "앞 면"처럼 소재가 아닌 '면'은 넣지 않음)
+  · 기모 같은 가공 표기는 소재가 아니라 materials에 넣지 않음
+  · 폴리아미드는 나일론과 같은 소재라 NYLON으로 봄 (materials 이름은 "나일론", 근거는 표기 그대로)
 - 상품명은 '상품명:' 줄이나 짧은 첫 줄처럼 이름이 분명할 때만 주고 아니면 None. 설명 문장은 이름으로 쓰지 않음
   (캡처에서 옮긴 글만 있으면 '상품명:' 줄만 봄)
 - 옷 종류(category)는 상품명 → 글 앞부분 → 글 전체 순서로 키워드를 찾음
@@ -46,7 +49,7 @@ _MATERIAL_NAMES: Dict[TriggerCode, List[str]] = {
     TriggerCode.ANGORA: [r"앙고라", r"angora"],
     TriggerCode.ACRYLIC: [r"아크릴", r"acrylic"],
     TriggerCode.POLYESTER: [r"폴리에스(?:터|테르)", r"폴리(?!우레탄|아미드)", r"polyester"],
-    TriggerCode.NYLON: [r"나일론", r"나이론", r"nylon"],
+    TriggerCode.NYLON: [r"나일론", r"나이론", r"nylon", r"폴리아미드", r"polyamide"],
     TriggerCode.LINEN: [r"린넨", r"리넨", _SOLO + r"마" + _NOT_HANGUL_AFTER, r"linen"],
     TriggerCode.SPANDEX: [
         r"스판덱스",
@@ -84,10 +87,17 @@ _OTHER_MATERIALS: List[Tuple[List[str], str]] = [
     ([r"리오셀", r"lyocell"], "리오셀"),
     ([r"아세테이트", r"acetate"], "아세테이트"),
     ([r"큐프라", r"cupro"], "큐프라"),
-    ([r"폴리아미드", r"polyamide"], "폴리아미드"),
 ]
 _OTHER_NAMES: List[str] = [name for names, _ in _OTHER_MATERIALS for name in names]
 _OTHER_RES = [(re.compile(_alt(names), re.I), label) for names, label in _OTHER_MATERIALS]
+
+# 혼용률 합이 이만큼이면 다 적힌 것으로 봄 (반올림 오차 허용)
+_FULL_PERCENT = 99
+# 숫자 없이 이름만 나온 코드 없는 소재를 materials에 담을 때 거르는 경우
+# "실크 터치", "캐시미어 같은 촉감"처럼 느낌을 빗댄 말
+_LIKENESS_AFTER = re.compile(r"\s*(?:터치|감|같|느낌|처럼|못지않|부럽지|라이크|-?like)", re.I)
+# "앞 면", "한 면"처럼 쪽·겉을 뜻하는 '면'
+_SIDE_BEFORE = re.compile(r"(?:앞|뒷|뒤|한|양|안|겉|속|측|단|정|윗|아랫|바깥|옆|두|세|네)\s+$")
 
 # 옷 종류 키워드. 뜻이 겹치면 위쪽(구체적인 것)이 우선하고, 같은 글에서는 먼저 나온 것을 씀
 _CATEGORIES: List[Tuple[str, str]] = [
@@ -224,6 +234,17 @@ def _first_mention_match(text: str, regex: "re.Pattern[str]") -> Optional["re.Ma
     return None
 
 
+def _plain_material_mention(text: str, regex: "re.Pattern[str]", label: str) -> Optional["re.Match[str]"]:
+    """숫자 없이 이름만 나온 코드 없는 소재의 첫 언급. 부정·느낌 비유·'앞 면' 같은 경우는 건너뜀."""
+    for m in regex.finditer(text):
+        if _NEGATION_AFTER.match(text, m.end()) or _LIKENESS_AFTER.match(text, m.end()):
+            continue
+        if label == "면" and _SIDE_BEFORE.search(text, 0, m.start()):
+            continue
+        return m
+    return None
+
+
 def _first_mention(text: str, regex: "re.Pattern[str]") -> Optional[str]:
     m = _first_mention_match(text, regex)
     return m.group(0) if m else None
@@ -309,6 +330,17 @@ def analyze_product_text(text: str, allow_first_line_name: bool = True) -> Produ
         if code in _MATERIAL_LABELS and code not in seen_keys:
             seen_keys.add(code)
             positioned.append((match.start(), Material(code=code, name=_MATERIAL_LABELS[code], percent=None)))
+
+    # 코드 없는 소재(면·알파카 등)도 숫자 없이 이름만 나오면 percent=None으로 담음 (docs/api.md 2-2).
+    # 단 혼용률이 이미 100%를 채웠으면 상품명·설명에만 나온 이름("알파카 니트")은 실제 소재가 아니라고 보고 넣지 않음
+    listed_percent = sum(m.percent or 0 for _, m in positioned)
+    for regex, label in ([] if listed_percent >= _FULL_PERCENT else _OTHER_RES):
+        if label in seen_keys:
+            continue
+        match = _plain_material_mention(text, regex, label)
+        if match:
+            seen_keys.add(label)
+            positioned.append((match.start(), Material(code=None, name=label, percent=None)))
 
     detected = [
         Detected(code=code, source=EvidenceSource.PRODUCT, evidence=evidence)
