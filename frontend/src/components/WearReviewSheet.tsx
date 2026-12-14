@@ -1,12 +1,17 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { api } from '../api'
+import { getToken } from '../api/client'
 import type { BodyPart, DiscomfortCode, WearFeeling, WearReview } from '../api/types'
 import { BODY_PART_LABEL, WEAR_FEELING_LABEL, triggerLabel } from '../constants/codes'
 import { displayProductName } from '../productName'
 import { reviewDate } from '../reviewDate'
+import ErrorNotice from './ErrorNotice'
+import ShareSwitch, { SHARE_BLOCKED_CAPTURE, SHARE_BLOCKED_GUEST } from './ShareSwitch'
 
 // 착용 후기 상세 창 (와이어프레임 B-3). 내 착용 기록의 한 줄, 결과지의 '후기 보기'에서 같이 쓴다.
 // 결과지에서 열면 이미 그 옷의 결과지라 '이 옷 결과지 보기'를 숨긴다 (resultLink 없음)
+// 맨 아래에서 공유를 켜고 끈다 (api.md 1-7 PUT .../wear-review/shared). shareable이 false면 켜지 못한다
 
 export function ReviewStars({ rating }: { rating: number }) {
   return (
@@ -44,16 +49,44 @@ export function BodyPartChips({ bodyParts }: { bodyParts: BodyPart[] }) {
 }
 
 interface Props {
+  inspectionId: number
   review: WearReview
   productName: string | null
   imageUrl: string | null
   // 있으면 '이 옷 결과지 보기' 버튼을 보여 준다
   resultLink?: string
   onClose: () => void
+  // 공유를 켜고 끈 뒤 목록·결과지의 값도 맞추도록 알린다
+  onSharedChange?: (shared: boolean) => void
 }
 
-export default function WearReviewSheet({ review, productName, imageUrl, resultLink, onClose }: Props) {
+export default function WearReviewSheet({ inspectionId, review, productName, imageUrl, resultLink, onClose, onSharedChange }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const loggedIn = getToken() !== null
+  // 서버가 아직 shared를 주지 않으면 꺼진 것으로 본다
+  const [shared, setShared] = useState(Boolean(review.shared))
+  const [saving, setSaving] = useState(false)
+  const [shareError, setShareError] = useState<unknown>(null)
+  const [nickname, setNickname] = useState<string | null>(null)
+  const shareBlocked = review.shareable ? null : loggedIn ? SHARE_BLOCKED_CAPTURE : SHARE_BLOCKED_GUEST
+
+  useEffect(() => {
+    if (loggedIn) api.getMe().then((me) => setNickname(me.nickname)).catch(() => setNickname(null))
+  }, [loggedIn])
+
+  const toggleShare = async (next: boolean) => {
+    setSaving(true)
+    setShareError(null)
+    try {
+      const res = await api.setWearReviewShared(inspectionId, next)
+      setShared(res.shared)
+      onSharedChange?.(res.shared)
+    } catch (e) {
+      setShareError(e)
+    } finally {
+      setSaving(false)
+    }
+  }
   const parts = review.bodyParts.filter((p) => p !== 'OTHER')
   const date = reviewDate(review.createdAt)
 
@@ -108,6 +141,9 @@ export default function WearReviewSheet({ review, productName, imageUrl, resultL
             <p className="sheet-memo">{review.memo}</p>
           </>
         )}
+
+        <ShareSwitch checked={shared} blockedReason={shareBlocked} nickname={nickname} busy={saving} onChange={(next) => void toggleShare(next)} />
+        <ErrorNotice error={shareError} />
 
         <div className="sheet-actions">
           <button ref={closeRef} type="button" className="btn outline" onClick={onClose}>닫기</button>

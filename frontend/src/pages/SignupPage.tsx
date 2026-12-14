@@ -2,14 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import ErrorNotice from '../components/ErrorNotice'
+import { NICKNAME_MAX, NICKNAME_MIN } from '../constants/codes'
 import { startSession } from '../auth'
 import { isOnboarded } from '../onboarding'
 
 // F-24 회원가입 (docs/api.md 1-8). 가입 요청에 X-Guest-Id가 같이 가서
 // 가입 전에 한 온보딩과 검사 기록이 새 계정으로 옮겨 간다 (api/client.ts).
 // 검증 규칙은 서버와 같게 미리 보여 주고, 서버 오류(이미 가입된 이메일 등)는 message를 그대로 보여 준다.
-const NICKNAME_MIN = 2
-const NICKNAME_MAX = 10
 const PASSWORD_MIN = 8
 const PASSWORD_MAX = 64
 const PASSWORD_MAX_BYTES = 72

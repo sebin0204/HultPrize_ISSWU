@@ -27,6 +27,17 @@ export type DiscomfortCode = StructureCode | SensationCode
 export type BodyPart =
   | 'NECK' | 'SHOULDER' | 'CHEST' | 'BACK' | 'ARM' | 'WAIST' | 'LEG' | 'OTHER'
 
+// 옷 종류 (codes.md 6장). AI가 분류하지 못한 상품은 null이고, 후기 탭 필터에서는 OTHER로 본다
+export type GarmentType =
+  | 'TSHIRT' | 'KNIT' | 'SHIRT_BLOUSE' | 'SWEATSHIRT_HOODIE' | 'PANTS' | 'SKIRT' | 'DRESS' | 'OUTER' | 'OTHER'
+
+// 후기 탭 소재 필터 (codes.md 8장). 감각 프로필의 소재 코드와는 별개 목록
+export type MaterialFilterCode =
+  | 'COTTON' | 'LINEN' | 'POLYESTER' | 'NYLON' | 'RAYON' | 'WOOL' | 'CASHMERE' | 'ACRYLIC' | 'SPANDEX' | 'ANGORA' | 'BRUSHED'
+
+// 쇼핑몰 (codes.md 7장). 지금은 29CM 하나
+export type ShopCode = string
+
 export type ErrorCode =
   | 'INVALID_INPUT' | 'UNSUPPORTED_SHOP' | 'NOT_FOUND' | 'CRAWL_FAILED' | 'ANALYSIS_FAILED'
   | 'UNAUTHORIZED' | 'INVALID_CREDENTIALS' | 'EMAIL_DUPLICATED'
@@ -79,6 +90,9 @@ export interface WearReview {
   memo: string | null
   rating: number | null
   createdAt: string
+  // 지금 공유 중인지, 지금 공유를 켤 수 있는지(로그인 + 링크 검사) (api.md 1-7 '후기 공유')
+  shared: boolean
+  shareable: boolean
 }
 
 // 내 착용 기록의 한 줄 (api.md 1-9). 후기 값 규칙은 1-4 wearReview와 같고, 상품명·사진은 그 검사의 값
@@ -110,6 +124,71 @@ export interface InspectionResult {
   purchased: boolean
   // 후기를 안 썼으면 null. 백엔드가 아직 이 필드를 안 주면 undefined라 화면에서는 둘 다 '없음'으로 본다
   wearReview: WearReview | null
+  // 이 상품에 공유된 후기 요약과 미리보기 2개 (api.md 1-4). 캡처 검사는 null
+  sharedReviews: (SharedReviewSummary & { shop: ShopCode; productId: number; preview: SharedReviewCard[] }) | null
+}
+
+// ---- 1-10 후기 탭 목록, 1-11 옷별 후기
+export interface SharedReviewCard {
+  reviewId: number
+  // 작성자의 지금 닉네임
+  nickname: string
+  mine: boolean
+  // 보는 사람과 쓴 사람의 감각 프로필에 같은 코드가 있으면 true (내 후기·게스트·빈 프로필은 false)
+  similarSense: boolean
+  rating: number | null
+  feeling: WearFeeling
+  discomforts: DiscomfortCode[]
+  otherCode: DiscomfortCode | null
+  bodyParts: BodyPart[]
+  createdAt: string
+  product: {
+    shop: ShopCode
+    productId: number
+    name: string | null
+    // 쇼핑몰 + 상품 번호로 만든 기본 링크
+    url: string
+    imageUrl: string | null
+    garmentType: GarmentType | null
+    materials: Material[]
+  }
+}
+
+export interface SharedReviewSummary {
+  totalCount: number
+  comfortableCount: number
+  uncomfortableCount: number
+  // 불편 후기에서 많이 나온 항목 3개까지
+  topDiscomforts: { code: DiscomfortCode; count: number }[]
+  // 나와 비슷한 감각인 사람 수 (나는 제외). 게스트·빈 프로필이면 null
+  similarCount: number | null
+}
+
+export interface SharedReviewsQuery {
+  page: number
+  similar?: boolean
+  comfortable?: boolean
+  garmentType?: GarmentType[]
+  material?: MaterialFilterCode[]
+  excludeMyMaterials?: boolean
+  minRating?: 3 | 4
+}
+
+export interface SharedReviewsPage {
+  totalCount: number
+  page: number
+  hasNext: boolean
+  // 게스트이거나 프로필이 비어 있으면 false. 이때 '나와 비슷한 감각' 필터를 숨긴다
+  similarAvailable: boolean
+  reviews: SharedReviewCard[]
+}
+
+export interface ProductSharedReviews {
+  summary: SharedReviewSummary
+  page: number
+  hasNext: boolean
+  similarAvailable: boolean
+  reviews: SharedReviewCard[]
 }
 
 // ---- 1-5 검사 기록
@@ -137,6 +216,8 @@ export interface WearReviewRequest {
   memo?: string
   // 1~5
   rating?: number
+  // 후기 공유. 안 보내면 false. 로그인 + 링크 검사일 때만 켤 수 있다 (api.md 1-7)
+  shared?: boolean
 }
 
 export interface ProfileSuggestion {

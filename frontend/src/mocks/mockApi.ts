@@ -1,8 +1,8 @@
 import { ApiError, getToken } from '../api/client'
 import type { Api } from '../api/index'
-import type { AxisCode, InspectionResult, Profile, ResultItem, WearReview } from '../api/types'
-import { AXIS_LABEL, AXIS_ORDER } from '../constants/codes'
-import { mockHistory, mockInspection, mockSuggestions } from './data'
+import type { AxisCode, InspectionResult, Profile, ResultItem, SharedReviewCard, SharedReviewSummary, WearReview } from '../api/types'
+import { AXIS_LABEL, AXIS_ORDER, MATERIALS, NICKNAME_MAX, NICKNAME_MIN } from '../constants/codes'
+import { mockHistory, mockInspection, mockSharedReviews, mockSuggestions } from './data'
 
 const DELAY_MS = 600
 
@@ -24,7 +24,7 @@ let history = [...mockHistory]
 // 남긴 후기. 결과를 다시 불러올 때 wearReview로 돌려준다 (api.md 1-4)
 // 처음에는 기록의 '린넨 셔츠'(후기 남김)에 잘 입음 후기 하나가 있다
 const reviews = new Map<number, WearReview>([
-  [9, { feeling: 'COMFORTABLE', discomforts: [], otherText: null, otherCode: null, bodyParts: [], memo: '하루 종일 편했음', rating: 5, createdAt: '2026-12-08T18:20:00' }],
+  [9, { feeling: 'COMFORTABLE', discomforts: [], otherText: null, otherCode: null, bodyParts: [], memo: '하루 종일 편했음', rating: 5, createdAt: '2026-12-08T18:20:00', shared: false, shareable: true }],
 ])
 
 // 가짜 계정. 처음부터 demo@itchless.kr / demo1234 (닉네임 잇슈)로 로그인할 수 있다.
@@ -61,7 +61,14 @@ export const mockApi: Api = {
   async getInspection(id) {
     await wait()
     // 목업 결과는 하나뿐이라 내용은 같고, 후기는 주소의 검사 번호로 남긴 것을 돌려준다
-    return withProfile({ ...mockInspection, purchased, wearReview: reviews.get(id) ?? null })
+    const product = mockInspection.product
+    const forThis = mockSharedReviews.filter((r) => r.product.url === 'https://www.29cm.co.kr/products/2245061')
+    return withProfile({
+      ...mockInspection,
+      purchased,
+      wearReview: reviews.get(id) ?? null,
+      sharedReviews: product.url ? { shop: '29CM', productId: 2245061, ...summarize(forThis), preview: forThis.slice(0, 2) } : null,
+    })
   },
   async listInspections() {
     await wait()
@@ -101,6 +108,9 @@ export const mockApi: Api = {
       memo: review.memo ?? null,
       rating: review.rating ?? null,
       createdAt: new Date().toISOString().slice(0, 19),
+      // 게스트는 공유할 수 없다 (서버는 401)
+      shared: Boolean(review.shared && getToken()),
+      shareable: getToken() !== null,
     })
     // 잘 입었어요는 프로필 제안이 없고, 불편했어요면 제안 팝업을 시험할 수 있다
     return review.feeling === 'COMFORTABLE' ? { profileSuggestions: [] } : mockSuggestions
@@ -118,6 +128,47 @@ export const mockApi: Api = {
       }
     })
     return { reviews: list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }
+  },
+  async setWearReviewShared(id, shared) {
+    await wait(undefined, 300)
+    const review = reviews.get(id)
+    if (!review) throw new ApiError('NOT_FOUND', '착용 후기를 찾을 수 없어요', 404)
+    if (shared && !review.shareable) throw new ApiError('INVALID_INPUT', '캡처로 검사한 옷은 공유할 수 없어요', 400)
+    reviews.set(id, { ...review, shared })
+    return { shared }
+  },
+  async listSharedReviews(q) {
+    await wait()
+    const mine = new Set(profile.triggers)
+    const myMaterials = MATERIALS.filter((m) => mine.has(m.code)).map((m) => m.code as string)
+    const similarAvailable = getToken() !== null && profile.triggers.length > 0
+    const list = mockSharedReviews.filter((r) => {
+      if (q.similar && similarAvailable && !r.similarSense) return false
+      if (q.comfortable && r.feeling !== 'COMFORTABLE') return false
+      if (q.garmentType?.length && !q.garmentType.includes(r.product.garmentType ?? 'OTHER')) return false
+      const codes: (string | null)[] = r.product.materials.map((m) => m.code ?? (m.label === '면' ? 'COTTON' : null))
+      if (q.material?.length && !q.material.some((m) => codes.includes(m))) return false
+      if (q.excludeMyMaterials && (codes.length === 0 || codes.some((c) => c && myMaterials.includes(c)))) return false
+      if (q.minRating && (r.rating ?? 0) < q.minRating) return false
+      return true
+    })
+    return page(list, q.page, { similarAvailable, totalCount: list.length })
+  },
+  async listProductSharedReviews(shop, productId, pageNo) {
+    await wait()
+    const list = mockSharedReviews.filter((r) => r.product.shop === shop && r.product.productId === productId)
+    const similarAvailable = getToken() !== null && profile.triggers.length > 0
+    return { ...page(list, pageNo, { similarAvailable }), summary: summarize(list) }
+  },
+  async updateNickname(nickname) {
+    await wait(undefined, 300)
+    const key = getToken()?.replace(MOCK_TOKEN_PREFIX, '') ?? ''
+    const user = users.get(key)
+    if (!user) throw new ApiError('UNAUTHORIZED', '', 401)
+    const next = nickname.trim()
+    if (next.length < NICKNAME_MIN || next.length > NICKNAME_MAX) throw new ApiError('INVALID_INPUT', '닉네임은 2~10자로 입력해 주세요', 400)
+    user.nickname = next
+    return { nickname: next, email: key }
   },
   async signup({ nickname, email, password }) {
     await wait()
@@ -143,6 +194,25 @@ export const mockApi: Api = {
   },
 }
 
+const PAGE_SIZE = 20
+function page<T extends object>(list: SharedReviewCard[], pageNo: number, extra: T) {
+  return { ...extra, page: pageNo, hasNext: list.length > pageNo * PAGE_SIZE, reviews: list.slice((pageNo - 1) * PAGE_SIZE, pageNo * PAGE_SIZE) }
+}
+
+// 1-11 요약: 많이 나온 불편 항목 3개, 비슷한 감각 수
+function summarize(list: SharedReviewCard[]): SharedReviewSummary {
+  const counts = new Map<string, number>()
+  list.forEach((r) => new Set([...r.discomforts, ...(r.otherCode ? [r.otherCode] : [])]).forEach((c) => counts.set(c, (counts.get(c) ?? 0) + 1)))
+  const comfortableCount = list.filter((r) => r.feeling === 'COMFORTABLE').length
+  return {
+    totalCount: list.length,
+    comfortableCount,
+    uncomfortableCount: list.length - comfortableCount,
+    topDiscomforts: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([code, count]) => ({ code: code as SharedReviewSummary['topDiscomforts'][number]['code'], count })),
+    similarCount: getToken() !== null && profile.triggers.length > 0 ? list.filter((r) => r.similarSense).length : null,
+  }
+}
+
 // 캡처 검사: 쇼핑몰·리뷰 수·링크가 없고, 안심 항목의 안내 문구는 '캡처' 기준이다 (api.md 1-4)
 function asCapture(result: InspectionResult): InspectionResult {
   const items = result.items.map((item) => ({
@@ -153,6 +223,7 @@ function asCapture(result: InspectionResult): InspectionResult {
     ...result,
     source: 'CAPTURE',
     product: { ...result.product, url: null, shopName: null },
+    sharedReviews: null,
     summary: { ...result.summary, reviewCount: null },
     items,
   }

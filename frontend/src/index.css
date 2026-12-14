@@ -345,3 +345,91 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .dialog-actions .btn { height: 48px; }
 .btn.danger { background: var(--red); }
 .btn.danger:disabled { background: var(--gray-300); }
+
+/* F-25 공유 스위치 (와이어프레임 ①) */
+.share-box { margin: 20px 0 8px; padding: 14px; border: 1px solid var(--blue-light); border-radius: 12px; background: #f3f9ff; }
+.share-box.disabled { border-color: var(--gray-200); background: var(--gray-50); }
+.share-box p { margin: 6px 0 0; font-size: 13px; color: var(--gray-700); line-height: 1.5; }
+.share-box .share-blocked { color: var(--gray-700); font-weight: 500; }
+.share-box .share-as { color: var(--blue-dark); font-weight: 600; }
+.share-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.share-head > span { display: flex; flex-direction: column; gap: 2px; }
+.switch { appearance: none; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 999px; background: var(--gray-300); position: relative; cursor: pointer; transition: background 0.15s; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s; }
+.switch:checked { background: var(--blue-dark); }
+.switch:checked::after { transform: translateX(18px); }
+.switch:disabled { opacity: 0.5; cursor: default; }
+.switch:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* F-26~F-29 공유 후기 */
+.reviews-page { padding: 0 16px 24px; }
+.reviews-head h1 { margin: 20px 0 4px; font-size: 22px; }
+.reviews-head p { margin: 0 0 14px; }
+.filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.filter-chip { flex: none; height: 34px; padding: 0 12px; border: 1px solid var(--gray-300); border-radius: 999px; background: #fff; font-size: 13px; font-weight: 500; color: var(--gray-900); white-space: nowrap; cursor: pointer; }
+.filter-chip.toggle { border-color: var(--blue); color: var(--blue-dark); }
+.filter-chip.on { background: var(--blue-dark); border-color: var(--blue-dark); color: #fff; font-weight: 600; }
+.filter-summary { display: flex; align-items: center; gap: 8px; margin: 10px 0 12px; font-size: 13px; color: var(--gray-700); }
+.filter-summary > span:first-child { font-weight: 600; color: var(--gray-900); }
+.filter-conditions { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; border-left: 1px solid var(--gray-300); }
+.reviews-list { display: flex; flex-direction: column; gap: 12px; }
+.reviews-list .empty, .product-reviews .empty { text-align: center; color: var(--gray-700); padding: 48px 0; }
+.center { text-align: center; }
+
+.sr-card { border: 1px solid var(--gray-200); border-radius: 12px; padding: 14px; background: #fff; }
+.sr-who { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; }
+.sr-avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--gray-200); }
+.sr-mine { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--gray-100); color: var(--gray-700); }
+.sr-similar { margin-left: auto; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #e6f3ff; color: var(--blue-dark); }
+.sr-product { display: flex; gap: 12px; margin-top: 12px; }
+.sr-product > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sr-name { font-size: 15px; font-weight: 600; color: var(--gray-900); text-decoration: none; overflow-wrap: anywhere; }
+a.sr-name:hover { text-decoration: underline; }
+.sr-product .caption { font-size: 12px; }
+.sr-tags { margin-top: 2px; }
+.sr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.sr-actions .btn { width: 100%; padding: 0 8px; font-size: 13px; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.btn.small.sr-inspect { background: #e6f3ff; color: var(--blue-dark); font-weight: 600; }
+.product-reviews .sr-actions .btn.sr-inspect { background: var(--blue-dark); color: #fff; }
+.sr-row { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--gray-100); }
+.sr-row:last-child { border-bottom: 0; }
+
+.sr-result { margin: 16px 0; padding: 14px; border: 1px solid var(--blue-light); border-radius: 12px; background: #f6fbff; }
+.sr-result-head { display: flex; justify-content: space-between; align-items: center; }
+.sr-result-head a { font-size: 13px; color: var(--blue-dark); text-decoration: none; font-weight: 600; }
+.sr-result > .caption { margin: 4px 0 4px; }
+.sr-result .sr-row { background: #fff; border: 0; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+.sr-similar-text { color: var(--blue-dark); }
+
+.product-reviews { padding: 12px 16px 24px; }
+.product-reviews .sr-product { margin-top: 0; }
+.sr-summary { margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--gray-50); }
+.sr-summary > p { margin: 0 0 8px; }
+.sr-summary > p.caption { margin: 8px 0 0; font-size: 12px; }
+.sr-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.sr-bars li { display: grid; grid-template-columns: 84px 1fr 20px; align-items: center; gap: 8px; }
+.sr-bar { height: 6px; border-radius: 3px; background: var(--gray-200); overflow: hidden; }
+.sr-bar i { display: block; height: 100%; background: #e0a800; border-radius: 3px; }
+.sr-bar i.good { background: var(--green); }
+.sr-bar-count { text-align: right; color: var(--gray-700); }
+.sr-rows { margin-top: 12px; }
+.sr-note { margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: #f3f9ff; font-size: 12px; }
+
+/* F-28 필터 선택 창 (와이어프레임 ⑤) */
+.filter-tabs { display: flex; border-bottom: 1px solid var(--gray-100); margin-bottom: 14px; }
+.filter-tabs button { flex: 1; height: 42px; border: 0; background: none; font-size: 15px; font-weight: 500; color: var(--gray-500); border-bottom: 2px solid transparent; cursor: pointer; }
+.filter-tabs button.on { color: var(--gray-900); border-bottom-color: var(--gray-900); font-weight: 600; }
+.filter-body { min-height: 220px; }
+.filter-exclude { padding: 12px; margin-bottom: 12px; border-radius: 10px; background: #f3f9ff; }
+.filter-exclude .caption { font-size: 12px; }
+.filter-options { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.filter-options.single { grid-template-columns: 1fr; }
+.filter-check { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 15px; cursor: pointer; }
+.filter-check input { width: 20px; height: 20px; accent-color: var(--blue-dark); }
+
+/* F-24 닉네임 변경 */
+.nick-edit { display: block; margin-top: 6px; font-size: 13px; color: var(--gray-700); }
+.nick-form { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.nick-form .field { background: #fff; }
+.nick-form .caption { margin: 0; font-size: 12px; }
+.nick-actions { display: flex; justify-content: flex-end; gap: 8px; }

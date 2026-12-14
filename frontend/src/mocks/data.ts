@@ -1,4 +1,4 @@
-import type { HistoryItem, InspectionResult, WearReviewResponse } from '../api/types'
+import type { HistoryItem, InspectionResult, SharedReviewCard, WearReviewResponse } from '../api/types'
 
 // docs/api.md 1-4, 1-5, 1-7의 예시 JSON을 그대로 옮긴 mock 데이터 (실제 분석 결과가 아님)
 const NOT_FOUND_STRUCTURE = '상품 정보와 리뷰에서 관련 내용을 찾지 못했어요'
@@ -57,6 +57,8 @@ export const mockInspection: InspectionResult = {
   highlightAxes: ['ROUGHNESS', 'PRESSURE', 'TAG', 'HEAT'],
   purchased: false,
   wearReview: null,
+  // 공유 후기 요약은 mockApi가 mockSharedReviews로 채운다
+  sharedReviews: null,
 }
 
 export const mockHistory: HistoryItem[] = [
@@ -72,3 +74,27 @@ export const mockSuggestions: WearReviewResponse = {
     { code: 'NECK_TAG', label: '제품 태그', reason: "'제품 태그' 때문에 불편했던 기록이 3번 있었어요" },
   ],
 }
+
+// 후기 탭(api.md 1-10) 목업. 다른 사람들이 공유한 후기 (최신순)
+const KNIT = {
+  shop: '29CM', productId: 2245061, name: '울 혼방 라운드 니트', url: 'https://www.29cm.co.kr/products/2245061',
+  imageUrl: null, garmentType: 'KNIT' as const,
+  materials: [{ code: 'ACRYLIC' as const, label: '아크릴', percent: 60 }, { code: 'WOOL' as const, label: '울', percent: 30 }, { code: null, label: '면', percent: 10 }],
+}
+const TEE = {
+  shop: '29CM', productId: 3355094, name: '9oz USA Cotton Tubular Tee', url: 'https://www.29cm.co.kr/products/3355094',
+  imageUrl: null, garmentType: null,
+  materials: [{ code: null, label: '면', percent: 100 }],
+}
+const PANTS = {
+  shop: '29CM', productId: 3445861, name: 'Vertical banding pants', url: 'https://www.29cm.co.kr/products/3445861',
+  imageUrl: null, garmentType: 'PANTS' as const,
+  materials: [{ code: 'POLYESTER' as const, label: '폴리에스터', percent: 95 }, { code: 'SPANDEX' as const, label: '스판덱스', percent: 5 }],
+}
+export const mockSharedReviews: SharedReviewCard[] = [
+  { reviewId: 31, nickname: '보들보들', mine: false, similarSense: true, rating: 5, feeling: 'COMFORTABLE', discomforts: [], otherCode: null, bodyParts: [], createdAt: '2026-12-12T20:10:00', product: TEE },
+  { reviewId: 30, nickname: '가을타는중', mine: false, similarSense: true, rating: 2, feeling: 'UNCOMFORTABLE', discomforts: ['PRICKLY_TEXTURE', 'NECK_TIGHT'], otherCode: null, bodyParts: ['NECK'], createdAt: '2026-12-11T09:30:00', product: KNIT },
+  { reviewId: 29, nickname: '민감피부', mine: false, similarSense: false, rating: 4, feeling: 'COMFORTABLE', discomforts: [], otherCode: null, bodyParts: [], createdAt: '2026-12-10T13:00:00', product: PANTS },
+  { reviewId: 28, nickname: '포근한하루', mine: false, similarSense: true, rating: 1, feeling: 'UNCOMFORTABLE', discomforts: ['PRICKLY_TEXTURE'], otherCode: 'NECK_TAG', bodyParts: ['NECK', 'ARM'], createdAt: '2026-12-09T18:45:00', product: KNIT },
+  { reviewId: 27, nickname: '잠옷러버', mine: false, similarSense: false, rating: null, feeling: 'COMFORTABLE', discomforts: [], otherCode: null, bodyParts: [], createdAt: '2026-12-07T08:15:00', product: KNIT },
+]

@@ -81,11 +81,15 @@ export default function WearReviewsPage() {
 
       {open && (
         <WearReviewSheet
+          inspectionId={open.inspectionId}
           review={open}
           productName={open.productName}
           imageUrl={open.imageUrl}
           resultLink={`/result/${open.inspectionId}`}
           onClose={close}
+          onSharedChange={(shared) =>
+            setReviews((prev) => prev?.map((r) => (r.inspectionId === open.inspectionId ? { ...r, shared } : r)) ?? prev)
+          }
         />
       )}
     </div>
