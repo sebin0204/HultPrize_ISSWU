@@ -59,7 +59,7 @@ powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
 ```
 
 ### 착용 후기 형식 이전 (한 번만)
-이전과 데모 계정 재생성을 한 번에 하려면 아래 스크립트를 실행함. 바뀔 건수를 보여 주고 확인을 받은 뒤 옮기며, 새 서버를 켜라고 하면 다른 창에서 `.\gradlew bootRun`을 실행함. 이메일과 비밀번호는 실행 중에 입력함.
+이전과 데모 계정 재생성을 한 번에 하려면 아래 스크립트를 실행함. 바뀔 건수를 보여 주고 확인을 받은 뒤 옮기며, 새 서버를 켜라고 하면 다른 창에서 `.\gradlew bootRun`을 실행함. 이메일과 비밀번호는 실행 중에 입력함(비밀번호는 화면에 보이지 않음).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/recreate-demo.ps1

@@ -30,17 +30,24 @@ while ($true) {
     }
 }
 
-# seed-demo.ps1에 넘기려고 환경 변수에만 잠깐 담고 끝나면 지움
+# 비밀번호는 화면에 보이지 않게 받고, seed-demo.ps1에 넘길 때와 로그인할 때만 평문으로 바꿈
 $env:DEMO_EMAIL = Read-Host "데모 이메일"
-$env:DEMO_PASSWORD = Read-Host "데모 비밀번호"
+$password = Read-Host "데모 비밀번호" -AsSecureString
+function Get-PlainPassword { (New-Object Net.NetworkCredential("", $password)).Password }
 if ($env:DEMO_EMAIL -match "['\\]") { throw "이메일에 따옴표나 역슬래시는 쓸 수 없음" }
 $email = $env:DEMO_EMAIL.Trim().ToLower()
 
 try {
     Write-Host "== 3. 데모 계정 지우고 다시 만들기"
     Invoke-Sql "SET @email = '$email';" "scripts/delete-demo.sql"
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/seed-demo.ps1 -BaseUrl $BaseUrl
-    if ($LASTEXITCODE -ne 0) { throw "seed 실패" }
+    # 환경 변수로 넘기고 seed가 끝나면 바로 지움
+    try {
+        $env:DEMO_PASSWORD = Get-PlainPassword
+        powershell -NoProfile -ExecutionPolicy Bypass -File scripts/seed-demo.ps1 -BaseUrl $BaseUrl
+        if ($LASTEXITCODE -ne 0) { throw "seed 실패" }
+    } finally {
+        Remove-Item Env:DEMO_PASSWORD -ErrorAction SilentlyContinue
+    }
 
     Write-Host "== 4. 2245061 후기(거친 소재)로 제안 확인"
     $headers = @{}
@@ -53,7 +60,7 @@ try {
         $r = Invoke-WebRequest @p
         if ($r.RawContentStream.Length) { [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json }
     }
-    $token = (Invoke-Api POST "/api/auth/login" @{ email = $env:DEMO_EMAIL; password = $env:DEMO_PASSWORD }).accessToken
+    $token = (Invoke-Api POST "/api/auth/login" @{ email = $env:DEMO_EMAIL; password = (Get-PlainPassword) }).accessToken
     $headers.Authorization = "Bearer $token"
     $id = (Invoke-Api POST "/api/inspections" @{ url = "https://www.29cm.co.kr/products/2245061" }).inspectionId
     Invoke-Api POST "/api/inspections/$id/purchase" $null
@@ -70,5 +77,5 @@ try {
     $left = @((Invoke-Api GET "/api/inspections" $null).inspections)
     Write-Host "데모 계정 검사 $($left.Count)건. 끝"
 } finally {
-    Remove-Item Env:DEMO_PASSWORD, Env:DEMO_EMAIL -ErrorAction SilentlyContinue
+    Remove-Item Env:DEMO_EMAIL -ErrorAction SilentlyContinue
 }
