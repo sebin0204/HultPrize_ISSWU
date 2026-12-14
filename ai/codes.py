@@ -51,6 +51,19 @@ DISCOMFORT_CODES = (
 )
 
 
+# docs/codes.md 6. 옷 종류 (GarmentType). /classify-garment(api.md 2-5)가 이 중 하나나 null을 돌려줌
+class GarmentType(str, Enum):
+    TSHIRT = "TSHIRT"
+    KNIT = "KNIT"
+    SHIRT_BLOUSE = "SHIRT_BLOUSE"
+    SWEATSHIRT_HOODIE = "SWEATSHIRT_HOODIE"
+    PANTS = "PANTS"
+    SKIRT = "SKIRT"
+    DRESS = "DRESS"
+    OUTER = "OUTER"
+    OTHER = "OTHER"
+
+
 class AxisCode(str, Enum):
     ROUGHNESS = "ROUGHNESS"
     PRESSURE = "PRESSURE"

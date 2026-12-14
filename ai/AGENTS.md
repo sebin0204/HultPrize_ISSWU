@@ -14,6 +14,7 @@
 | F-07 | 리뷰 문장에서 감각 관련 문장을 찾아 TriggerCode에 매핑 |
 | F-13용 | 6개 축 점수(0~5) 산출 |
 | F-17용 | 착용 후기 직접 입력 문장을 후기 불편 항목 16개 중 하나로 분류 (`/classify-discomfort`, 입력 문장은 로그에 남기지 않음) |
+| F-27용 | 상품 이름을 옷 종류 9개 중 하나로 분류 (`/classify-garment`, 키워드 우선, 기준: `prompts/garment_classification.md`) |
 
 ## 입출력
 - `docs/api.md`의 **2. BE ↔ AI** 형식을 정확히 따름
@@ -33,7 +34,7 @@
 ## 폴더 구성 (권장)
 ```
 /ai
-  main.py            # FastAPI 엔드포인트 (/analyze, /classify-discomfort, /health)
+  main.py            # FastAPI 엔드포인트 (/analyze, /classify-discomfort, /classify-garment, /health)
   schemas.py         # 요청·응답 Pydantic 모델
   codes.py           # docs/codes.md를 옮긴 코드 목록
   prompts/           # 프롬프트 파일

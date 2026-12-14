@@ -93,8 +93,11 @@ class MentionWithoutPercentTests(unittest.TestCase):
         # 에이블리 알파카 니트: 알파카는 코드 없음
         text = "소재: Acrylic / Nylon / Alpaca / wool"
         self.assertEqual(_evidence(text), [(W, "wool"), (AC, "Acrylic"), (NY, "Nylon")])
-        # 알파카처럼 숫자도 코드도 없는 소재는 담지 않음. 나머지는 글에 나온 순서
-        self.assertEqual(_named(text), [("ACRYLIC", "아크릴", None), ("NYLON", "나일론", None), ("WOOL", "울", None)])
+        # 알파카처럼 코드 없는 소재도 숫자 없이 담음. 글에 나온 순서
+        self.assertEqual(
+            _named(text),
+            [("ACRYLIC", "아크릴", None), ("NYLON", "나일론", None), (None, "알파카", None), ("WOOL", "울", None)],
+        )
 
     def test_brushed_without_percent_is_not_a_material(self):
         analysis = analyze_product_text("기모 안감 후드티\n소재: 폴리에스터 100%")
@@ -113,6 +116,50 @@ class MentionWithoutPercentTests(unittest.TestCase):
 
     def test_wool_blend_word(self):
         self.assertEqual(_evidence("울혼방 가디건"), [(W, "울")])
+
+
+class PlainNonCodeMaterialTests(unittest.TestCase):
+    """비율 없이 적힌 코드 없는 소재(면 등)도 materials에 담음 (후기 탭 소재 필터, codes.md 8장)."""
+
+    def test_cotton_without_percent(self):
+        for text in ("소재: 면", "FABRIC : Cotton", "부드러운 면 소재의 기본 티셔츠", "코튼 / 폴리우레탄"):
+            with self.subTest(text=text):
+                self.assertIn((None, "면", None), _named(text))
+
+    def test_cotton_without_percent_keeps_text_order(self):
+        self.assertEqual(_named("소재: 면, 스판"), [(None, "면", None), ("SPANDEX", "스판덱스", None)])
+
+    def test_not_added_when_percent_already_full(self):
+        # 실제 29CM 3445861: 혼용률은 폴리 95 + 스판 5, 설명에만 "면·폴리 혼방"
+        text = "FABRIC : Polyester 95%, Span 5%\n- 면·폴리 혼방의 와이드 골지 소재로 제작되어"
+        self.assertEqual(_named(text), [("POLYESTER", "폴리에스터", 95), ("SPANDEX", "스판덱스", 5)])
+        self.assertEqual(_named("알파카 니트\n소재: 아크릴 60%, 울 40%"), [("ACRYLIC", "아크릴", 60), ("WOOL", "울", 40)])
+
+    def test_added_when_percent_incomplete(self):
+        self.assertEqual(_named("겉감 울 40% / 안감 면"), [("WOOL", "울", 40), (None, "면", None)])
+
+    def test_likeness_and_side_are_not_materials(self):
+        for text in ("실크 터치 블라우스", "캐시미어 같은 촉감", "실크감 원단", "앞 면 프린트", "양 면 착용 가능", "면 없음"):
+            with self.subTest(text=text):
+                self.assertEqual(_named(text), [])
+
+    def test_non_code_material_has_no_detection(self):
+        self.assertEqual(analyze_product_text("소재: 면").detected, [])
+
+
+class PolyamideTests(unittest.TestCase):
+    """폴리아미드는 나일론과 같은 소재라 NYLON으로 봄. 근거는 표기 그대로."""
+
+    def test_polyamide_percent_is_nylon(self):
+        text = "소재: Polyamide 30%, Viscose 70%"
+        self.assertEqual(_named(text), [("NYLON", "나일론", 30), ("RAYON", "레이온", 70)])
+        self.assertEqual(_evidence(text), [(NY, "Polyamide 30%"), (RA, "Viscose 70%")])
+
+    def test_korean_polyamide_without_percent(self):
+        self.assertEqual(_evidence("소재: 폴리아미드/엘라스탄"), [(NY, "폴리아미드"), (SP, "엘라스탄")])
+
+    def test_polyamide_is_not_polyester(self):
+        self.assertNotIn(PO, [code for code, _ in _evidence("폴리아미드 100%")])
 
 
 class FalsePositiveGuardTests(unittest.TestCase):

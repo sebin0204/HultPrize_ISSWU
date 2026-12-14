@@ -201,7 +201,11 @@ class AnalyzeEndpointTests(unittest.TestCase):
                 json={"productText": "알파카 니트", "reviews": ["요청 후기"], "images": ["abc"]},
             ).json()
         self.assertEqual(body["productName"], "알파카 니트")
-        self.assertEqual(body["materials"], [{"code": "WOOL", "name": "울", "percent": 40}])
+        # 혼용률이 40%뿐이라 상품명의 알파카도 비율 없는 소재로 담김 (글 순서)
+        self.assertEqual(
+            body["materials"],
+            [{"code": None, "name": "알파카", "percent": None}, {"code": "WOOL", "name": "울", "percent": 40}],
+        )
         analyze.assert_awaited_once_with(["요청 후기", "이미지 후기"], "알파카 니트\n소재: 울 40%")
 
     def test_invalid_image_is_400(self):
