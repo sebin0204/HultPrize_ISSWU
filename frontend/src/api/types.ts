@@ -20,7 +20,10 @@ export type JudgeBasis = 'PROFILE' | 'DEFAULT'
 export type EvidenceSource = 'PRODUCT' | 'REVIEW'
 export type InspectionSource = 'URL' | 'CAPTURE'
 
-export type WearFeedback = 'TICKLISH' | 'PRICKLY' | 'TIGHT' | 'COMFORTABLE'
+// 착용 후기 첫 질문 (codes.md 4-1)
+export type WearFeeling = 'COMFORTABLE' | 'UNCOMFORTABLE'
+// 후기 불편 항목: 1장의 STRUCTURE·SENSATION 코드 16개. 소재 코드는 쓰지 않는다 (codes.md 4-2)
+export type DiscomfortCode = StructureCode | SensationCode
 export type BodyPart =
   | 'NECK' | 'SHOULDER' | 'CHEST' | 'BACK' | 'ARM' | 'WAIST' | 'LEG' | 'OTHER'
 
@@ -62,10 +65,17 @@ export interface ResultItem {
   relatedAxis: AxisCode | null
 }
 
-// 이 검사에 남긴 착용 후기 (api.md 1-4 wearReview). 보낼 때(1-7)와 같은 값에 createdAt만 더해짐
+// 이 검사에 남긴 착용 후기 (api.md 1-4 wearReview). 보낼 때(1-7)와 같은 값에 otherCode, createdAt이 더해짐
 export interface WearReview {
-  feedbacks: WearFeedback[]
+  feeling: WearFeeling
+  // 안 골랐으면 빈 배열
+  discomforts: DiscomfortCode[]
+  // '그 외' 직접 입력. 없으면 null
+  otherText: string | null
+  // 직접 입력을 AI가 16개 중 하나로 분류한 것. 맞는 게 없거나 분류 전·실패면 null (api.md 1-7, 2-4)
+  otherCode: DiscomfortCode | null
   bodyParts: BodyPart[]
+  // 나만 보는 메모
   memo: string | null
   rating: number | null
   createdAt: string
@@ -115,9 +125,13 @@ export interface HistoryItem {
 }
 
 // ---- 1-7 착용 후기
-// feedbacks는 1개 이상 필수, COMFORTABLE은 다른 느낌과 같이 보낼 수 없다 (api.md 1-7). 나머지는 선택
+// COMFORTABLE이면 discomforts·otherText·bodyParts를 보내면 400. UNCOMFORTABLE이면 discomforts와 otherText 중
+// 하나는 있어야 한다 (api.md 1-7). 나머지는 선택
 export interface WearReviewRequest {
-  feedbacks: WearFeedback[]
+  feeling: WearFeeling
+  discomforts?: DiscomfortCode[]
+  // 앞뒤 공백을 자르고 100자 이하
+  otherText?: string
   bodyParts?: BodyPart[]
   // 최대 500자
   memo?: string

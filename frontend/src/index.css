@@ -213,6 +213,23 @@ input.field { color: var(--gray-900); }
 .stars { display: flex; justify-content: center; gap: 6px; margin: 20px 0 4px; }
 .stars button { border: 0; background: none; font-size: 34px; line-height: 1; color: var(--gray-200); padding: 0 2px; }
 .stars button.on { color: var(--blue); }
+/* 착용 후기 첫 질문: 잘 입었어요 / 불편했어요 큰 버튼 두 개 */
+.feeling-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.feeling-btn { height: 52px; border: 1.5px solid var(--gray-200); border-radius: 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 500; color: var(--gray-700); cursor: pointer; }
+.feeling-btn.on { font-weight: 600; color: var(--gray-900); }
+.feeling-btn.good.on { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.feeling-btn.bad.on { border-color: var(--yellow); background: var(--yellow-soft); }
+/* 불편했어요를 고르면 펼쳐지는 노란 상자 (와이어프레임 ①-b) */
+.discomfort-box { padding: 16px 14px; border: 1px solid var(--yellow); border-radius: 14px; background: #fffbea; }
+.discomfort-box > .discomfort-group:first-of-type { margin-top: 4px; }
+.muted-inline { font-weight: 400; font-size: 13px; color: var(--gray-500); }
+.discomfort-group { margin-top: 12px; }
+.discomfort-group h3 { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--gray-700); }
+.note-input.other-input { margin-top: 10px; min-height: 76px; }
+.other-foot { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.other-help { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--gray-500); }
+.other-foot .note-count { flex-shrink: 0; }
+.form-hint { margin: 0 0 6px; font-size: 13px; line-height: 1.5; color: var(--orange); }
 .req { font-style: normal; font-size: 12px; font-weight: 500; color: var(--orange); margin-left: 6px; }
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
 .sheet { width: 100%; max-width: 390px; background: #fff; border-radius: 16px 16px 0 0; padding: 24px 20px 28px; }
@@ -276,6 +293,8 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .review-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .review-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--yellow); background: var(--yellow-soft); font-size: 13px; font-weight: 500; }
 .review-chip.good { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.review-row-other { display: block; margin-top: 6px; font-size: 13px; color: var(--gray-700); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-other-code { margin: 4px 0 0; }
 .review-stars { font-size: 16px; color: var(--yellow); letter-spacing: 1px; }
 .review-stars span { color: var(--gray-200); }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; justify-content: center; }

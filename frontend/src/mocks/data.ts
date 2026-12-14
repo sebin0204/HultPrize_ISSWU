@@ -69,5 +69,6 @@ export const mockHistory: HistoryItem[] = [
 export const mockSuggestions: WearReviewResponse = {
   profileSuggestions: [
     { code: 'ACRYLIC', label: '아크릴', reason: '아크릴이 들어간 옷에서 불편 기록이 3번 있었어요' },
+    { code: 'NECK_TAG', label: '제품 태그', reason: "'제품 태그' 때문에 불편했던 기록이 3번 있었어요" },
   ],
 }
