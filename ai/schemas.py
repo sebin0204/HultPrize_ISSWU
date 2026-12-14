@@ -52,6 +52,18 @@ class AnalyzeResponse(BaseModel):
     axisScores: AxisScores
 
 
+class ClassifyDiscomfortRequest(BaseModel):
+    """2-4. 후기 직접 입력 분류 요청. 길이(앞뒤 공백을 자른 1~100자)는 엔드포인트에서 확인함."""
+
+    text: str
+
+
+class ClassifyDiscomfortResponse(BaseModel):
+    """2-4. 후기 불편 항목 16개(codes.md 4-2) 중 하나. 맞는 것이 없거나 애매하면 null."""
+
+    code: Optional[TriggerCode] = None
+
+
 class HealthResponse(BaseModel):
     status: str
 

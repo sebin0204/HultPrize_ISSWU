@@ -119,12 +119,17 @@ def parse_llm_output(raw_text: str, reviews: List[str]) -> List[Detected]:
     return result
 
 
-async def _call_llm(system_prompt: str, user_content: str) -> str:
+async def _call_llm(
+    system_prompt: str,
+    user_content: str,
+    timeout: float = LLM_TIMEOUT_SECONDS,
+    max_retries: int = LLM_MAX_RETRIES,
+) -> str:
+    """LLM을 한 번 불러 JSON 문자열을 받음. 제한 시간·재시도는 리뷰 분석 기준이 기본이고,
+    후기 직접 입력 분류(discomfort_classifier)는 더 짧게 넘김 (api.md 2-4)."""
     import openai  # 키가 있을 때만 필요
 
-    client = openai.AsyncOpenAI(
-        api_key=_env(LLM_API_KEY_ENV), timeout=LLM_TIMEOUT_SECONDS, max_retries=LLM_MAX_RETRIES
-    )
+    client = openai.AsyncOpenAI(api_key=_env(LLM_API_KEY_ENV), timeout=timeout, max_retries=max_retries)
     try:
         response = await client.chat.completions.create(
             model=_env(LLM_MODEL_ENV),

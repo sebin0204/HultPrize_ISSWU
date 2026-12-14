@@ -11,6 +11,8 @@
   productName은 이름이 분명할 때만(`상품명:` 줄, 또는 요청 글의 짧은 첫 줄) 주고 아니면 null. category는 글에 적힌 옷 종류.
   materials는 읽은 소재를 표기 순서대로 전부 담음(codes.md에 없는 소재는 code null, 비율을 모르면 percent null).
   축 점수는 위에서 만든 materials·detected로 계산함(axis_scorer, 기준: prompts/axis_scoring.md)
+- /classify-discomfort (F-17, api.md 2-4): 착용 후기 직접 입력 문장을 후기 불편 항목 16개 중 하나로 분류함.
+  키나 모델이 없으면 {"code": null}. 입력 문장은 로그에 남기지 않음
 """
 
 from fastapi import FastAPI, Request
@@ -19,10 +21,18 @@ from fastapi.responses import JSONResponse
 
 import axis_scorer
 import capture_analyzer
+import discomfort_classifier
 import product_analyzer
 import review_analyzer
 from codes import ErrorCode
-from schemas import AnalyzeRequest, AnalyzeResponse, ErrorResponse, HealthResponse
+from schemas import (
+    AnalyzeRequest,
+    AnalyzeResponse,
+    ClassifyDiscomfortRequest,
+    ClassifyDiscomfortResponse,
+    ErrorResponse,
+    HealthResponse,
+)
 
 app = FastAPI(title="ISSWU AI 분석 서비스", version="0.1.0-mock")
 
@@ -134,6 +144,27 @@ async def analyze(req: AnalyzeRequest):
         detected=detected,
         axisScores=axis_scorer.compute_axis_scores(materials, detected),
     )
+
+
+@app.post(
+    "/classify-discomfort",
+    response_model=ClassifyDiscomfortResponse,
+    responses={400: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},
+)
+async def classify_discomfort(req: ClassifyDiscomfortRequest):
+    if not discomfort_classifier.is_valid_text(req.text):
+        return _error_response(
+            400, ErrorCode.INVALID_INPUT, f"내용을 1~{discomfort_classifier.MAX_TEXT_LENGTH}자로 적어 주세요."
+        )
+
+    if not review_analyzer.llm_enabled():
+        return ClassifyDiscomfortResponse(code=None)
+
+    try:
+        code = await discomfort_classifier.classify(req.text)
+    except discomfort_classifier.DiscomfortClassificationError:
+        return _error_response(502, ErrorCode.ANALYSIS_FAILED, ANALYSIS_FAILED_MESSAGE)
+    return ClassifyDiscomfortResponse(code=code)
 
 
 @app.get("/health", response_model=HealthResponse)

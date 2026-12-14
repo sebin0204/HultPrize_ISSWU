@@ -41,6 +41,16 @@ MATERIAL_CODES = frozenset({
 })
 
 
+# docs/codes.md 4-2. 착용 후기 불편 항목: 1장의 STRUCTURE·SENSATION 코드 16개, 화면 묶음 순서 그대로.
+# 후기 직접 입력 분류(/classify-discomfort, api.md 2-4)는 이 중 하나나 null만 돌려줌 (소재 코드는 주지 않음)
+DISCOMFORT_CODES = (
+    TriggerCode.ROUGH_TEXTURE, TriggerCode.PRICKLY_TEXTURE, TriggerCode.CHAFING, TriggerCode.STATIC, TriggerCode.STIFF,
+    TriggerCode.NECK_TAG, TriggerCode.PATCH_TRIM, TriggerCode.EMBELLISHMENT, TriggerCode.BACK_PRINT, TriggerCode.THICK_SEAM,
+    TriggerCode.HEAVY_FABRIC, TriggerCode.THICK_FABRIC, TriggerCode.WARM_FABRIC,
+    TriggerCode.NECK_TIGHT, TriggerCode.CUFF_TIGHT, TriggerCode.WAIST_BAND,
+)
+
+
 class AxisCode(str, Enum):
     ROUGHNESS = "ROUGHNESS"
     PRESSURE = "PRESSURE"
