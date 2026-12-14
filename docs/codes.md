@@ -181,3 +181,53 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 | `EMAIL_DUPLICATED` | 409 | 이미 가입된 이메일 |
 | `INVALID_CREDENTIALS` | 401 | 로그인 실패 (이메일 또는 비밀번호가 맞지 않음) |
 | `UNAUTHORIZED` | 401 | 토큰이 없거나 만료·위조됨 → 로그인 화면 안내 |
+
+---
+
+## 6. 옷 종류 (GarmentType)
+
+상품 이름으로 AI가 분류함 (api.md 2-5). 분류하지 못했으면 `null`이며, 후기 탭 필터에서는 `OTHER`(기타)로 봄
+
+| code | label |
+|---|---|
+| `TSHIRT` | 티셔츠 |
+| `KNIT` | 니트 |
+| `SHIRT_BLOUSE` | 셔츠·블라우스 |
+| `SWEATSHIRT_HOODIE` | 맨투맨·후드 |
+| `PANTS` | 바지 |
+| `SKIRT` | 스커트 |
+| `DRESS` | 원피스 |
+| `OUTER` | 아우터 |
+| `OTHER` | 기타 |
+
+## 7. 쇼핑몰 (ShopCode)
+
+상품은 **쇼핑몰 + 상품 번호**로 구분함. 링크에 붙은 값이 달라도 번호가 같으면 같은 상품임
+
+| code | label |
+|---|---|
+| `29CM` | 29CM |
+
+## 8. 후기 탭 소재 필터 (MaterialFilter)
+
+후기 탭(api.md 1-10)의 소재 필터에만 쓰는 목록. 1장의 `MATERIAL` TriggerCode는 그대로이며, 이 목록은 감각 프로필에 저장하지 않고 안심/주의 판정에도 쓰지 않음
+
+| code | label | 검사 결과의 소재를 맞추는 기준 |
+|---|---|---|
+| `COTTON` | 면 | `code`가 없고 이름이 `면`이거나 `순면`·`코튼`·`cotton`을 포함 |
+| `LINEN` | 린넨 | `code` = `LINEN` |
+| `POLYESTER` | 폴리에스터 | `code` = `POLYESTER` |
+| `NYLON` | 나일론 | `code` = `NYLON`, 또는 `code`가 없고 이름이 `폴리아미드`·`polyamide`를 포함 |
+| `RAYON` | 레이온 | `code` = `RAYON` |
+| `WOOL` | 울 | `code` = `WOOL` |
+| `CASHMERE` | 캐시미어 | `code`가 없고 이름이 `캐시미어`·`cashmere`를 포함 |
+| `ACRYLIC` | 아크릴 | `code` = `ACRYLIC` |
+| `SPANDEX` | 스판덱스 | `code` = `SPANDEX` |
+| `ANGORA` | 앙고라 | `code` = `ANGORA` |
+| `BRUSHED` | 기모 | `code` = `BRUSHED` |
+
+**옷에 들어간 소재를 정하는 법**
+- 검사 결과의 `materials`(1-4)와, 상품 정보에서 탐지한(`source = PRODUCT`) `MATERIAL` 코드를 합쳐서 봄 (기모처럼 `materials`에 없는 것이 있음). 리뷰에서만 탐지한 소재는 넣지 않음
+- `materials`는 비율이 없어도(`percent: null`) 들어간 것으로 봄
+- 영문 이름은 대소문자를 구분하지 않음
+- 목록에 없는 소재(모달, 텐셀, 실크 등)는 필터로 고를 수 없음
