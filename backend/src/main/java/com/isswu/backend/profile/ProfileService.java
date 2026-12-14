@@ -4,6 +4,7 @@ import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.user.User;
 import com.isswu.backend.user.UserRepository;
 import java.util.EnumSet;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,6 +45,18 @@ public class ProfileService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void lock(User user) {
         userRepository.findForUpdate(user.getId()).orElseThrow();
+    }
+
+    /** 사용자별 프로필 항목. 항목이 없는 사용자는 담지 않음. */
+    @Transactional(readOnly = true)
+    public Map<Long, Set<TriggerCode>> getCodesByUserIds(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        return profileTriggerRepository.findByUserIdIn(userIds).stream()
+                .collect(Collectors.groupingBy(
+                        ProfileTrigger::getUserId,
+                        Collectors.mapping(ProfileTrigger::getTriggerCode, Collectors.toSet())));
     }
 
     /** 프로필에 있는 항목만 weight를 올림. */

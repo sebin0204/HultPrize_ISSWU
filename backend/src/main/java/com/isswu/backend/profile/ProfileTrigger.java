@@ -49,6 +49,10 @@ public class ProfileTrigger {
         weight += amount;
     }
 
+    Long getUserId() {
+        return user.getId();
+    }
+
     public TriggerCode getTriggerCode() {
         return triggerCode;
     }

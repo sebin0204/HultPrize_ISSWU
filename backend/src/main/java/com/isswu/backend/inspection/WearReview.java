@@ -14,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 /** 착용 후기 (F-17). 검사 하나에 하나만 남김. */
@@ -53,6 +54,11 @@ public class WearReview {
 
     private Integer rating;
 
+    /** 다른 사용자에게 공유하는 중인지 (F-25). */
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean shared;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -68,7 +74,8 @@ public class WearReview {
             TriggerCode otherCode,
             String bodyPartsJson,
             String memo,
-            Integer rating) {
+            Integer rating,
+            boolean shared) {
         this.inspection = inspection;
         this.feeling = feeling;
         this.discomfortsJson = discomfortsJson;
@@ -77,6 +84,19 @@ public class WearReview {
         this.bodyPartsJson = bodyPartsJson;
         this.memo = memo;
         this.rating = rating;
+        this.shared = shared;
+    }
+
+    void changeShared(boolean shared) {
+        this.shared = shared;
+    }
+
+    Long getId() {
+        return id;
+    }
+
+    boolean isShared() {
+        return shared;
     }
 
     Inspection getInspection() {

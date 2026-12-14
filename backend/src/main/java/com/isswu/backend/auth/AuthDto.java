@@ -25,6 +25,9 @@ public final class AuthDto {
         }
     }
 
+    public record NicknameRequest(String nickname) {
+    }
+
     public record UserInfo(String nickname, String email) {
     }
 

@@ -24,7 +24,8 @@ public record InspectionResponse(
         Map<AxisCode, Integer> axisScores,
         List<AxisCode> highlightAxes,
         boolean purchased,
-        Review wearReview) {
+        Review wearReview,
+        SharedReviewResponses.ResultSection sharedReviews) {
 
     public record Product(String name, String url, String imageUrl, String shopName, List<Material> materials) {
     }
@@ -53,7 +54,9 @@ public record InspectionResponse(
             List<BodyPart> bodyParts,
             String memo,
             Integer rating,
-            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt) {
+            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt,
+            boolean shared,
+            boolean shareable) {
     }
 
     public record Evidence(EvidenceSource source, String text) {

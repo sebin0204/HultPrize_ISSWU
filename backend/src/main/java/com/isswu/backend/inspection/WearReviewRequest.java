@@ -18,6 +18,7 @@ import java.util.List;
  * @param otherText 직접 입력. 앞뒤 공백을 자르고 남는 글이 없으면 null임
  * @param bodyParts 보내지 않으면 빈 목록
  * @param memo 앞뒤 공백을 자르고 남는 글이 없으면 null임
+ * @param shared 다른 사용자에게 공유할지 (F-25)
  */
 public record WearReviewRequest(
         @NotNull WearFeeling feeling,
@@ -25,7 +26,13 @@ public record WearReviewRequest(
         @Size(max = 100) String otherText,
         List<@NotNull BodyPart> bodyParts,
         @Size(max = 500) String memo,
-        @Min(1) @Max(5) @JsonDeserialize(using = StrictIntegerDeserializer.class) Integer rating) {
+        @Min(1) @Max(5) @JsonDeserialize(using = StrictIntegerDeserializer.class) Integer rating,
+        Boolean shared) {
+
+    /** 공유를 켜겠다고 했는지. 안 보내면 false. */
+    boolean wantsShare() {
+        return Boolean.TRUE.equals(shared);
+    }
 
     public WearReviewRequest {
         // null 항목은 검증에서 거절해야 하므로 List.copyOf를 쓰지 않음

@@ -139,6 +139,10 @@ public class Inspection {
         return id;
     }
 
+    User getUser() {
+        return user;
+    }
+
     InspectionSource getSource() {
         return source;
     }

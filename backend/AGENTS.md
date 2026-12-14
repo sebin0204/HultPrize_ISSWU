@@ -18,7 +18,8 @@
 | F-08, F-10 | 안심/주의 판정 |
 | F-11 | 주의 항목 정렬 (내부 weight) |
 | F-15~F-19 | 검사 기록, 구매 표시, 착용 후기, weight 상향, 프로필 추가 제안 |
-| F-24 | 게스트 사용자 (`X-Guest-Id` 헤더) |
+| F-24 | 게스트 사용자 (`X-Guest-Id` 헤더), 회원가입·로그인, 닉네임 변경 |
+| F-25~F-29 | 후기 공유, 나와 비슷한 감각, 옷 종류, 후기 탭, 옷별 모아 보기 |
 
 ## 판정 규칙 (F-08, F-10)
 1. AI 분석 응답의 `detected`를 `code`별로 묶음
@@ -44,8 +45,9 @@
 | `profile_triggers` | id, user_id, trigger_code, weight(default 1.0) |
 | `inspections` | id, user_id, source, product_name, product_url, image_url, materials_json, axis_scores_json, basis, purchased, created_at |
 | `inspection_items` | id, inspection_id, code, verdict, evidences_json, sort_order, related_axis |
-| `wear_reviews` | id, inspection_id(unique), feeling, discomforts, other_text, other_code, body_parts, memo, rating, created_at |
+| `wear_reviews` | id, inspection_id(unique), feeling, discomforts, other_text, other_code, body_parts, memo, rating, shared(default false), created_at |
 | `analysis_cache` | id, product_url(unique), analysis_json, created_at |
+| `product_garments` | id, shop, product_no (둘이 unique), garment_type |
 
 ## 시연 안정성
 - 같은 `product_url`은 `analysis_cache`에 저장한 분석 결과를 재사용함 (시연 상품은 미리 캐싱)
@@ -124,6 +126,13 @@
 - `memo`는 앞뒤 공백을 잘라 저장하고 남는 글이 없으면 `null`. 500자 제한은 자른 뒤에 적용함
 - 제안은 지금 프로필에 없는 코드 중, 구조·감각은 이번 후기에서 고른 것, 소재는 이번 검사에서 탐지된 것만 넣음
 - `otherText` 분류(api.md 2-4)는 DB 잠금 밖에서 하고 실패하면 `other_code`만 null로 저장함. 직접 입력은 로그에 남기지 않고, 거절할 요청이면 AI에 보내지 않음
+
+### 후기 공유와 커뮤니티 (F-25~F-29)
+- 공개 응답은 `SharedReviewResponses`의 값만 내보냄. 메모, 직접 입력, 이메일, 감각 프로필, 작성자의 검사 ID는 담지 않음
+- 상품은 저장된 링크에서 읽은 쇼핑몰+상품 번호로 구분하고, 공개하는 링크는 그 번호로 만든 기본 링크임
+- 공유 후기 조회는 전부 읽어 메모리에서 거르고 나눔. MVP 규모 전제이며 후기가 많아지면 DB 조회로 바꿔야 함
+- 옷 종류는 링크 검사 때 상품당 한 번 분류해 `product_garments`에 저장함. 실패해도 검사는 정상이고 다음 링크 검사 때 다시 부름
+- 결과지의 `sharedReviews`는 저장하지 않고 응답할 때 계산함
 
 ### 탐지 결과 저장
 - `inspection_items`는 판정 결과만 담으므로, AI가 탐지한 항목 전체를 검사마다 아래 테이블에 따로 저장함

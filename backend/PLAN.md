@@ -21,6 +21,7 @@
 | 13 | `feat/F-17-wear-review-list` | ✅ 완료 |
 | 14 | `feat/F-15-history-overwrite-delete` | ✅ 완료 |
 | 15 | `feat/F-17-wear-review-discomfort` | ✅ 완료 (FE와 같은 날 머지) |
+| 16 | `feat/F-25-community` | ✅ 완료 (FE와 따로 머지 가능) |
 
 ## 1. [chore] 백엔드 프로젝트 세팅 — 완료
 Spring Boot 3 / Java 17 / Gradle, Docker MySQL, application.yml, .env 처리, springdoc(`/swagger-ui`)
@@ -87,6 +88,10 @@ multipart 이미지 최대 5장 검증, base64로 변환해 AI `/analyze` 호출
 
 ## 15. [F-17] 착용 후기 불편 항목 선택·직접 입력 (docs PR #78)
 `feedbacks`를 `feeling` + `discomforts` + `otherText`로 바꾸고 weight·제안 규칙을 바꿈 (api.md 1-7, 2-4). 예전 후기는 `scripts/migrate-wear-reviews.sql`로 옮김. AI의 `/classify-discomfort`가 없는 동안에는 `otherCode`가 `null`임
+
+## 16. [F-25] 후기 공유와 커뮤니티 (docs PR #82)
+- 닉네임 변경(F-24), 후기 공유, 비슷한 감각, 옷 종류, 후기 탭, 옷별 모아 보기, 결과지 후기 칸
+- 옷 종류 분류(api.md 2-5)는 AI 엔드포인트가 올라와야 채워짐
 
 ## 11. [chore] 시연 안정화
 시연 상품 캐시 seed, 에러 메시지·CORS 정리, Swagger와 api.md 일치 점검, 전체 흐름 통합 테스트

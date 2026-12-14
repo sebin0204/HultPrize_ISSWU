@@ -10,6 +10,8 @@ $ErrorActionPreference = "Stop"
 $nickname = "잇슈"
 $triggers = @("WOOL", "PRICKLY_TEXTURE", "NECK_TIGHT")
 $dailyImpact = 4
+# 후기 탭의 "별점 3점 이상"에도 보이게 함. reset-demo.sql의 별점과 같아야 함
+$rating = 3
 $seeds = @(
     @{ product = "2803591"; memo = "목이 따갑다고 함" },
     @{ product = "2752452"; memo = "입자마자 벗음" }
@@ -92,7 +94,7 @@ foreach ($seed in $seeds) {
     }
     if (-not $entry.wearReviewed) {
         $review = @{ feeling = "UNCOMFORTABLE"; discomforts = @("PRICKLY_TEXTURE", "ROUGH_TEXTURE"); bodyParts = @("NECK")
-            memo = $seed.memo }
+            memo = $seed.memo; rating = $rating }
         Invoke-Api POST "/api/inspections/$($entry.inspectionId)/wear-review" $review | Out-Null
         Write-Host "$product 후기를 남김"
     }

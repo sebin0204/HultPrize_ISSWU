@@ -1,5 +1,6 @@
 package com.isswu.backend.ai;
 
+import com.isswu.backend.code.GarmentType;
 import com.isswu.backend.code.TriggerCode;
 import java.util.Optional;
 
@@ -16,6 +17,9 @@ public interface AiClient {
      * 직접 입력은 개인적인 내용일 수 있어 로그에 남기지 않음.
      */
     Optional<TriggerCode> classifyDiscomfort(String text);
+
+    /** 상품 이름으로 옷 종류를 분류함 (api.md 2-5). 알 수 없거나 호출에 실패하면 비어 있음. */
+    Optional<GarmentType> classifyGarment(String productName);
 
     /** 분석기 식별값. 바뀌면 캐시된 상품을 다시 분석함. */
     String version();

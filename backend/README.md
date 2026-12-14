@@ -51,10 +51,24 @@ powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
 
 ### 시연·리허설 뒤 되돌리기
 시연에서는 2245061을 검사 → 구매 표시 → 후기(불편했어요, **거친 소재**, 목)를 하고, 거친 소재(`ROUGH_TEXTURE`) 제안이 나옴. 미리 넣는 후기 2건이 거친 소재를 골라 두었기 때문에 이번이 세 번째임.
-기록을 지우는 API가 없으므로 DB에서 되돌림. 데모 계정의 기록 중 seed가 처음 넣은 2803591, 2752452 검사와 후기만 남기고, 리허설에서 만든 검사·후기·구매 표시는 모두 지움(같은 상품을 다시 검사한 것 포함). 프로필도 seed 직후와 같게 되돌림(항목은 A안만, weight, `dailyImpact` 4, `customNote` 없음). 같은 PowerShell에서(`DEMO_EMAIL`이 설정된 상태) 실행함.
+기록을 지우는 API가 없으므로 DB에서 되돌림. 데모 계정의 기록 중 seed가 처음 넣은 2803591, 2752452 검사와 후기만 남기고, 리허설에서 만든 검사·후기·구매 표시는 모두 지움(같은 상품을 다시 검사한 것 포함). 프로필도 seed 직후와 같게 되돌림(항목은 A안만, weight, `dailyImpact` 4, `customNote` 없음). 남기는 후기 2건의 별점은 3으로 맞춤.
+
+**`wear_reviews.shared` 컬럼을 쓰므로, 새 서버를 한 번 켜서 컬럼이 생긴 뒤에 실행함.**
+
+남기는 후기 2건은 기본으로 **공유를 켬** (시연에서 후기 탭에 보여야 함). seed만 한 직후에는 공유가 꺼져 있으므로, 후기 탭에 보이게 하려면 이 스크립트를 실행함. 같은 PowerShell에서(`DEMO_EMAIL`이 설정된 상태) 실행함.
 
 ```powershell
 @("SET @email = '$env:DEMO_EMAIL';") + (Get-Content scripts/reset-demo.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) |
+    docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
+```
+
+#### 배포 서버에서
+- 테스터의 후기 탭에 데모 후기가 섞이면 안 되므로 `reset-demo.sql`은 **공유 끔**(`@share = 0`)으로 실행함
+- `seed-community-dev.ps1`은 **실행 금지** (로컬 개발용)
+- `recreate-demo.ps1`은 마지막에 `reset-demo.sql`을 기본값(공유 켬)으로 실행하므로 배포 서버에서 쓰지 않음
+
+```powershell
+@("SET @email = '$env:DEMO_EMAIL';", "SET @share = 0;") + (Get-Content scripts/reset-demo.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) |
     docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
 ```
 
@@ -83,6 +97,20 @@ powershell -ExecutionPolicy Bypass -File scripts/recreate-demo.ps1
 @("SET @email = '$env:DEMO_EMAIL';") + (Get-Content scripts/delete-demo.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) |
     docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u$MYSQL_USER $MYSQL_DATABASE'
 powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
+```
+
+## 후기 탭 테스트 데이터 (로컬 개발용)
+**로컬 개발용이며 배포 서버에서 실행하지 않음.** 테스트 계정 3개(`community-dev1~3@example.com`)를 만들고 데모 상품에 공유 후기를 넣음.
+백엔드와 AI 서버를 켠 상태로 실행하면 비밀번호를 물어봄. 값은 파일에 저장하지 않음.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/seed-community-dev.ps1
+```
+
+지울 때 (테스트 계정 3개와 그 검사·후기만 지움):
+```powershell
+Get-Content scripts/delete-community-dev.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' } |
+    docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -t -u$MYSQL_USER $MYSQL_DATABASE'
 ```
 
 ## 분석 캐시 백업
