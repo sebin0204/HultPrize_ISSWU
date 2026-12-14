@@ -2,6 +2,7 @@ package com.isswu.backend.ai;
 
 import com.isswu.backend.code.AxisCode;
 import com.isswu.backend.code.EvidenceSource;
+import com.isswu.backend.code.GarmentType;
 import com.isswu.backend.code.TriggerCode;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,11 @@ public class MockAiClient implements AiClient {
 
     @Override
     public Optional<TriggerCode> classifyDiscomfort(String text) {
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<GarmentType> classifyGarment(String productName) {
         return Optional.empty();
     }
 

@@ -85,6 +85,20 @@ powershell -ExecutionPolicy Bypass -File scripts/recreate-demo.ps1
 powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
 ```
 
+## 후기 탭 테스트 데이터 (로컬 개발용)
+**로컬 개발용이며 배포 서버에서 실행하지 않음.** 테스트 계정 3개(`community-dev1~3@example.com`)를 만들고 데모 상품에 공유 후기를 넣음.
+백엔드와 AI 서버를 켠 상태로 실행하면 비밀번호를 물어봄. 값은 파일에 저장하지 않음.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/seed-community-dev.ps1
+```
+
+지울 때 (테스트 계정 3개와 그 검사·후기만 지움):
+```powershell
+Get-Content scripts/delete-community-dev.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' } |
+    docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -t -u$MYSQL_USER $MYSQL_DATABASE'
+```
+
 ## 분석 캐시 백업
 시연 상품의 분석 결과는 `analysis_cache`에만 있고, 다시 분석하면 결과가 달라질 수 있으므로 백업해 둠.
 

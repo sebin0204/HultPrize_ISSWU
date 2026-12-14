@@ -1,6 +1,7 @@
 package com.isswu.backend.auth;
 
 import com.isswu.backend.auth.AuthDto.LoginRequest;
+import com.isswu.backend.auth.AuthDto.NicknameRequest;
 import com.isswu.backend.auth.AuthDto.SignupRequest;
 import com.isswu.backend.auth.AuthDto.TokenResponse;
 import com.isswu.backend.auth.AuthDto.UserInfo;
@@ -59,6 +60,16 @@ public class AuthService {
                 .orElseGet(() -> new User(UUID.randomUUID()));
         user.register(nickname, email, hash);
         return token(userRepository.saveAndFlush(user));
+    }
+
+    /** 닉네임 규칙은 가입 때와 같고 중복을 허용함. */
+    public UserInfo changeNickname(long userId, NicknameRequest request) {
+        String nickname = AuthRules.nickname(request.nickname());
+        return transaction.execute(status -> {
+            User user = userRepository.findForUpdate(userId).orElseThrow();
+            user.changeNickname(nickname);
+            return new UserInfo(user.getNickname(), user.getEmail());
+        });
     }
 
     /** 게스트 데이터는 합치지 않음. */

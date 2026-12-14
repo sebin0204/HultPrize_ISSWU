@@ -29,6 +29,8 @@ public class InspectionService {
     private final InspectionMapper mapper;
     private final WearReviewRepository wearReviewRepository;
     private final TransactionTemplate transaction;
+    private final SharedReviewService sharedReviewService;
+    private final GarmentClassifier garmentClassifier;
 
     InspectionService(
             AiClient aiClient,
@@ -38,7 +40,9 @@ public class InspectionService {
             InspectionRepository inspectionRepository,
             InspectionMapper mapper,
             WearReviewRepository wearReviewRepository,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            SharedReviewService sharedReviewService,
+            GarmentClassifier garmentClassifier) {
         this.aiClient = aiClient;
         this.shopLinks = shopLinks;
         this.productAnalyzer = productAnalyzer;
@@ -47,6 +51,8 @@ public class InspectionService {
         this.mapper = mapper;
         this.wearReviewRepository = wearReviewRepository;
         this.transaction = new TransactionTemplate(transactionManager);
+        this.sharedReviewService = sharedReviewService;
+        this.garmentClassifier = garmentClassifier;
     }
 
     /** 상품을 수집해 분석함 (F-06). 상품명과 이미지는 수집한 값을 씀. */
@@ -54,6 +60,7 @@ public class InspectionService {
         ProductLink link = shopLinks.parse(url);
         ProductAnalyzer.Entry entry = productAnalyzer.analyze(link);
         CrawledProduct product = entry.product();
+        garmentClassifier.classifyIfMissing(link, product.name());
         // 캐시를 재사용해도 수집한 리뷰가 함께 저장돼 있어 같은 수가 나옴
         return save(
                 user,
@@ -80,7 +87,10 @@ public class InspectionService {
     @Transactional(readOnly = true)
     public InspectionResponse get(User user, long id) {
         Inspection inspection = findOwn(user, id);
-        return mapper.toResponse(inspection, wearReviewRepository.findByInspectionId(id).orElse(null));
+        return mapper.toResponse(
+                inspection,
+                wearReviewRepository.findByInspectionId(id).orElse(null),
+                sharedReviewService.resultSection(user, inspection));
     }
 
     /** 내 검사 기록 (F-15). */
@@ -133,7 +143,8 @@ public class InspectionService {
             Inspection fresh =
                     mapper.toEntity(user, source, productName, url, imageUrl, reviewCount, analysis, judged);
             Inspection saved = link == null ? inspectionRepository.save(fresh) : saveOrOverwrite(user, link, fresh);
-            return mapper.toResponse(saved, null); // 새로 만들었거나 덮어쓴 검사에는 후기가 없음
+            // 새로 만들었거나 덮어쓴 검사에는 후기가 없음
+            return mapper.toResponse(saved, null, sharedReviewService.resultSection(user, saved));
         });
     }
 

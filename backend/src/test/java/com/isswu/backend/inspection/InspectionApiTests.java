@@ -135,6 +135,10 @@ class InspectionApiTests {
         expected.set("createdAt", created.get("createdAt"));
         ((ObjectNode) expected.get("product")).put("url", URL);
         ((ObjectNode) expected.get("summary")).put("reviewCount", 1); // 가짜 상점의 리뷰는 1개
+        // 공유 후기 칸은 문서에 따로 적혀 있음. 공유한 후기가 없는 게스트의 값
+        expected.set("sharedReviews", objectMapper.readTree("""
+                {"shop":"29CM","productId":123,"totalCount":0,"comfortableCount":0,"uncomfortableCount":0,
+                 "topDiscomforts":[],"similarCount":null,"preview":[]}"""));
         assertThat(created).isEqualTo(expected);
     }
 

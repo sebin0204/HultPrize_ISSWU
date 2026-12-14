@@ -63,14 +63,22 @@ class InspectionMapper {
         return inspection;
     }
 
-    /** @param review 이 검사에 남긴 착용 후기. 없으면 null */
-    InspectionResponse toResponse(Inspection inspection, WearReview review) {
-        List<Material> materials = read(
-                        inspection.getMaterialsJson(), new TypeReference<List<AnalysisResult.Material>>() {
-                        })
+    /** 응답에 담는 상품 소재 목록. */
+    List<Material> toMaterials(Inspection inspection) {
+        return read(inspection.getMaterialsJson(), new TypeReference<List<AnalysisResult.Material>>() {
+                })
                 .stream()
                 .map(material -> new Material(material.code(), material.label(), material.percent()))
                 .toList();
+    }
+
+    /**
+     * @param review 이 검사에 남긴 착용 후기. 없으면 null
+     * @param sharedReviews 이 상품의 공유 후기 칸. 캡처 검사면 null
+     */
+    InspectionResponse toResponse(
+            Inspection inspection, WearReview review, SharedReviewResponses.ResultSection sharedReviews) {
+        List<Material> materials = toMaterials(inspection);
         List<Item> items = inspection.getItems().stream()
                 .map(item -> toItem(inspection, item, !materials.isEmpty()))
                 .toList();
@@ -96,7 +104,8 @@ class InspectionMapper {
                 }),
                 highlightAxes(inspection.getBasis(), items),
                 inspection.isPurchased(),
-                review == null ? null : toReview(review));
+                review == null ? null : toReview(review),
+                sharedReviews);
     }
 
     InspectionListResponse.Entry toListEntry(Inspection inspection, boolean wearReviewed) {
@@ -128,7 +137,14 @@ class InspectionMapper {
                 values.bodyParts(),
                 values.memo(),
                 values.rating(),
-                values.createdAt());
+                values.createdAt(),
+                values.shared(),
+                values.shareable());
+    }
+
+    /** 로그인 사용자의 링크 검사면 공유를 켤 수 있음. */
+    private static boolean isShareable(Inspection inspection) {
+        return inspection.getSource() == InspectionSource.URL && inspection.getUser().isRegistered();
     }
 
     private InspectionResponse.Review toReview(WearReview review) {
@@ -142,7 +158,9 @@ class InspectionMapper {
                 }),
                 review.getMemo(),
                 review.getRating(),
-                review.getCreatedAt());
+                review.getCreatedAt(),
+                review.isShared(),
+                isShareable(review.getInspection()));
     }
 
     /** 프로필 항목의 축만 모음. 관련 주의로 추가한 항목은 빼고, DEFAULT이면 빈 목록. */
@@ -176,7 +194,7 @@ class InspectionMapper {
         }
     }
 
-    private <T> T read(String json, TypeReference<T> type) {
+    <T> T read(String json, TypeReference<T> type) {
         try {
             return objectMapper.readValue(json, type);
         } catch (JsonProcessingException e) {

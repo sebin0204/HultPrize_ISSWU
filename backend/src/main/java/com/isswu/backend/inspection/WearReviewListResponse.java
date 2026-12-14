@@ -21,6 +21,8 @@ public record WearReviewListResponse(List<Entry> reviews) {
             List<BodyPart> bodyParts,
             String memo,
             Integer rating,
-            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt) {
+            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt,
+            boolean shared,
+            boolean shareable) {
     }
 }

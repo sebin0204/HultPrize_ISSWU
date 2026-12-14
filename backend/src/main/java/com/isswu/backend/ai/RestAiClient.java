@@ -1,5 +1,6 @@
 package com.isswu.backend.ai;
 
+import com.isswu.backend.code.GarmentType;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.TriggerType;
 import com.isswu.backend.common.error.ApiException;
@@ -27,12 +28,14 @@ import org.springframework.web.client.RestClientResponseException;
 public class RestAiClient implements AiClient {
 
     private static final Logger log = LoggerFactory.getLogger(RestAiClient.class);
+    private static final int MAX_GARMENT_NAME = 200;
     private static final Duration HEALTH_TIMEOUT = Duration.ofSeconds(3);
 
     private final RestClient analyzeClient;
     private final RestClient imageAnalyzeClient;
     private final RestClient healthClient;
     private final RestClient classifyClient;
+    private final RestClient garmentClient;
     private final String cacheVersion;
 
     public RestAiClient(RestClient.Builder builder, AiProperties properties) {
@@ -45,6 +48,7 @@ public class RestAiClient implements AiClient {
         this.imageAnalyzeClient = client(builder, httpClient, properties.baseUrl(), properties.imageTimeout());
         this.healthClient = client(builder, httpClient, properties.baseUrl(), HEALTH_TIMEOUT);
         this.classifyClient = client(builder, httpClient, properties.baseUrl(), properties.classifyTimeout());
+        this.garmentClient = client(builder, httpClient, properties.baseUrl(), properties.garmentTimeout());
         this.cacheVersion = properties.cacheVersion();
     }
 
@@ -98,6 +102,38 @@ public class RestAiClient implements AiClient {
             log.warn("후기 분류 실패: {}", e.getClass().getSimpleName());
         }
         return Optional.empty();
+    }
+
+    @Override
+    public Optional<GarmentType> classifyGarment(String productName) {
+        try {
+            Garment response = garmentClient.post()
+                    .uri("/classify-garment")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("name", limit(productName.strip(), MAX_GARMENT_NAME)))
+                    .retrieve()
+                    .body(Garment.class);
+            return response == null ? Optional.empty() : garmentType(response.garmentType());
+        } catch (RestClientResponseException e) {
+            log.warn("옷 종류 분류 실패: HTTP {}", e.getStatusCode().value());
+        } catch (RuntimeException e) {
+            log.warn("옷 종류 분류 실패: {}", e.getClass().getSimpleName());
+        }
+        return Optional.empty();
+    }
+
+    /** 글자 수는 코드 포인트로 셈. */
+    private static String limit(String text, int length) {
+        return text.codePointCount(0, text.length()) <= length
+                ? text
+                : text.substring(0, text.offsetByCodePoints(0, length));
+    }
+
+    private static Optional<GarmentType> garmentType(String code) {
+        return Arrays.stream(GarmentType.values()).filter(value -> value.name().equals(code)).findFirst();
+    }
+
+    private record Garment(String garmentType) {
     }
 
     /** 불편 항목이 아닌 값(소재 코드, 모르는 코드)은 버림. */

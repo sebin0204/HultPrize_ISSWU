@@ -19,6 +19,9 @@ public class ShopLinks {
 
     private static final Pattern PRODUCT_PATH = Pattern.compile("/(?:products|catalog)/(\\d{1,12})/?");
 
+    /** 지금 지원하는 쇼핑몰 코드 (docs/codes.md 7절). */
+    public static final String SHOP_29CM = "29CM";
+
     private final CrawlProperties properties;
 
     public ShopLinks(CrawlProperties properties) {
@@ -36,7 +39,7 @@ public class ShopLinks {
                 return null;
             }
             String lower = host.toLowerCase(Locale.ROOT);
-            return lower.equals("29cm.co.kr") || lower.endsWith(".29cm.co.kr") ? "29CM" : null;
+            return lower.equals("29cm.co.kr") || lower.endsWith(".29cm.co.kr") ? SHOP_29CM : null;
         } catch (URISyntaxException e) {
             return null;
         }

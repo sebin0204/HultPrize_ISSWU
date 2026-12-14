@@ -18,6 +18,8 @@ DELETE FROM inspection_items WHERE inspection_id IN (SELECT id FROM scene);
 DELETE FROM inspection_detections WHERE inspection_id IN (SELECT id FROM scene);
 DELETE FROM inspections WHERE id IN (SELECT id FROM scene);
 DROP TEMPORARY TABLE scene;
+-- 시연에서 켠 후기 공유는 끔
+UPDATE wear_reviews SET shared = false WHERE inspection_id IN (SELECT id FROM seeded);
 DROP TEMPORARY TABLE seeded;
 
 -- 프로필을 seed 직후 상태로 되돌림. 항목은 A안만 남기고(뺀 것은 다시 넣음), weight는 미리 넣은 후기 2개만큼

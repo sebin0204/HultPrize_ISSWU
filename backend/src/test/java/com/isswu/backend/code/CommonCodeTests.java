@@ -67,6 +67,15 @@ class CommonCodeTests {
                 .toList());
     }
 
+    @Test
+    void communityCodesMatchDocument() throws IOException {
+        assertThat(Stream.of(GarmentType.values()).map(c -> c.name() + "|" + c.label()))
+                .containsExactlyElementsOf(labels("## 6.", "## 7."));
+        assertThat(Stream.of(MaterialFilter.values()).map(c -> c.name() + "|" + c.label()))
+                .containsExactlyElementsOf(labels("## 8.", "**옷에 들어간 소재"));
+        assertThat(codes("## 7.", "## 8.")).isEmpty(); // 29CM은 숫자로 시작해 표 형식 검사에서 빠짐
+    }
+
     private static List<String> names(Enum<?>[] values) {
         return Arrays.stream(values).map(Enum::name).toList();
     }

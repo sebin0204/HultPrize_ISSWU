@@ -75,6 +75,15 @@ public class User {
         this.guestId = UUID.randomUUID();
     }
 
+    /** 계정이면 true, 게스트면 false. */
+    public boolean isRegistered() {
+        return email != null;
+    }
+
+    public void changeNickname(String nickname) {
+        this.nickname = nickname;
+    }
+
     public String getNickname() {
         return nickname;
     }

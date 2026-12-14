@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.isswu.backend.ai.AiClient;
+import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.TriggerType;
@@ -30,6 +31,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class WearReviewService {
 
     private static final String ALREADY_REVIEWED_MESSAGE = "이미 후기를 남긴 검사예요";
+    private static final String NOT_SHAREABLE_MESSAGE = "캡처로 검사한 옷은 공유할 수 없어요";
     private static final double WEIGHT_STEP = 0.5;
     private static final int SUGGESTION_INTERVAL = 3;
 
@@ -70,13 +72,45 @@ public class WearReviewService {
     public WearReviewResponse review(User user, long inspectionId, WearReviewRequest request) {
         validate(request);
         TriggerCode otherCode = null;
+        if (request.otherText() != null || request.wantsShare()) {
+            // 거절할 요청은 저장하기 전에 거르고, 그 직접 입력은 AI에 보내지 않음
+            Inspection inspection = findReviewable(user, inspectionId);
+            if (request.wantsShare()) {
+                checkShareable(user, inspection);
+            }
+        }
         if (request.otherText() != null) {
-            // 거절할 요청의 직접 입력은 AI에 보내지 않음
-            findReviewable(user, inspectionId);
             otherCode = aiClient.classifyDiscomfort(request.otherText()).orElse(null);
         }
         TriggerCode classified = otherCode;
         return transaction.execute(status -> save(user, inspectionId, request, classified));
+    }
+
+    /** 내 후기의 공유를 켜거나 끔. 끄는 것은 언제든 할 수 있음. */
+    @Transactional
+    public SharedRequest changeShared(User user, long inspectionId, boolean shared) {
+        profileService.lock(user);
+        Inspection inspection = inspectionRepository
+                .findByIdAndUserId(inspectionId, user.getId())
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+        WearReview review = wearReviewRepository
+                .findByInspectionId(inspectionId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+        if (shared) {
+            checkShareable(user, inspection);
+        }
+        review.changeShared(shared);
+        return new SharedRequest(shared);
+    }
+
+    /** 로그인 사용자의 링크 검사 후기만 공유할 수 있음. */
+    private static void checkShareable(User user, Inspection inspection) {
+        if (!user.isRegistered()) {
+            throw new ApiException(ErrorCode.UNAUTHORIZED);
+        }
+        if (inspection.getSource() != InspectionSource.URL) {
+            throw new ApiException(ErrorCode.INVALID_INPUT, NOT_SHAREABLE_MESSAGE);
+        }
     }
 
     private static void validate(WearReviewRequest request) {
@@ -114,7 +148,8 @@ public class WearReviewService {
                 otherCode,
                 write(request.bodyParts()),
                 request.memo(),
-                request.rating()));
+                request.rating(),
+                request.wantsShare()));
 
         if (request.feeling() == WearFeeling.COMFORTABLE) {
             return new WearReviewResponse(List.of());

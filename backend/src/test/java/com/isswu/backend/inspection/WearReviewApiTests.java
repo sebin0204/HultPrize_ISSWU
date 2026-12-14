@@ -304,6 +304,8 @@ class WearReviewApiTests {
                 .matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}");
         ObjectNode expected = (ObjectNode) objectMapper.readTree(sent);
         expected.put("otherCode", "THICK_SEAM");
+        expected.put("shared", false);
+        expected.put("shareable", false); // 게스트의 캡처 검사
         assertThat(returned).isEqualTo(expected);
     }
 
@@ -350,10 +352,10 @@ class WearReviewApiTests {
         assertThat(reviews).isEqualTo(objectMapper.readTree("""
                 [{"inspectionId":%d,"productName":"니트","imageUrl":null,"feeling":"UNCOMFORTABLE",
                   "discomforts":["STATIC"],"otherText":null,"otherCode":null,"bodyParts":["NECK"],
-                  "memo":"따가움","rating":2,"createdAt":"2026-12-10T09:00:00"},
+                  "memo":"따가움","rating":2,"createdAt":"2026-12-10T09:00:00","shared":false,"shareable":false},
                  {"inspectionId":%d,"productName":"니트","imageUrl":null,"feeling":"COMFORTABLE",
                   "discomforts":[],"otherText":null,"otherCode":null,"bodyParts":[],
-                  "memo":null,"rating":null,"createdAt":"2026-12-09T09:00:00"}]"""
+                  "memo":null,"rating":null,"createdAt":"2026-12-09T09:00:00","shared":false,"shareable":false}]"""
                 .formatted(older, newer)));
     }
 
@@ -368,6 +370,8 @@ class WearReviewApiTests {
         entry.fieldNames().forEachRemaining(actual::add);
         List<String> expected = new ArrayList<>();
         DocumentExamples.apiExample("1-9").at("/reviews/0").fieldNames().forEachRemaining(expected::add);
+        // 공유 관련 필드는 문서에 따로 적혀 있음
+        expected.addAll(List.of("shared", "shareable"));
         assertThat(actual).containsExactlyElementsOf(expected);
     }
 

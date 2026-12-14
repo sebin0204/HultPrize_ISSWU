@@ -1,6 +1,7 @@
 package com.isswu.backend.auth;
 
 import com.isswu.backend.auth.AuthDto.LoginRequest;
+import com.isswu.backend.auth.AuthDto.NicknameRequest;
 import com.isswu.backend.auth.AuthDto.SignupRequest;
 import com.isswu.backend.auth.AuthDto.TokenResponse;
 import com.isswu.backend.auth.AuthDto.UserInfo;
@@ -12,6 +13,7 @@ import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -49,5 +51,12 @@ public class AuthController {
     @GetMapping("/me")
     public UserInfo me(@CurrentUser(loginRequired = true) User user) {
         return new UserInfo(user.getNickname(), user.getEmail());
+    }
+
+    @Operation(summary = "닉네임 변경 (토큰 필요)")
+    @PutMapping("/me")
+    public UserInfo changeNickname(
+            @CurrentUser(loginRequired = true) User user, @RequestBody NicknameRequest request) {
+        return authService.changeNickname(user.getId(), request);
     }
 }

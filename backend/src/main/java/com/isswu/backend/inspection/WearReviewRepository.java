@@ -1,5 +1,6 @@
 package com.isswu.backend.inspection;
 
+import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.WearFeeling;
 import java.util.Collection;
@@ -20,6 +21,13 @@ public interface WearReviewRepository extends JpaRepository<WearReview, Long> {
     List<WearReview> findAllByUserId(Long userId);
 
     Optional<WearReview> findByInspectionId(Long inspectionId);
+
+    /** 로그인 사용자가 공유 중인 후기. 최신순. */
+    @Query("""
+            select r from WearReview r join fetch r.inspection i join fetch i.user u
+            where r.shared = true and i.source = :source and u.email is not null
+            order by r.createdAt desc, r.id desc""")
+    List<WearReview> findShared(InspectionSource source);
 
     @Query("select r.inspection.id from WearReview r where r.inspection.user.id = :userId")
     Set<Long> findReviewedInspectionIds(Long userId);

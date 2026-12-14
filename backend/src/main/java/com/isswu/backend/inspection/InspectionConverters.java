@@ -2,6 +2,7 @@ package com.isswu.backend.inspection;
 
 import com.isswu.backend.code.AxisCode;
 import com.isswu.backend.code.EvidenceSource;
+import com.isswu.backend.code.GarmentType;
 import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.Verdict;
@@ -45,6 +46,13 @@ final class InspectionConverters {
     static class Feeling extends EnumName<WearFeeling> {
         Feeling() {
             super(WearFeeling.class);
+        }
+    }
+
+    @Converter
+    static class Garment extends EnumName<GarmentType> {
+        Garment() {
+            super(GarmentType.class);
         }
     }
 

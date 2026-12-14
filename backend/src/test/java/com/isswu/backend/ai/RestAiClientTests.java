@@ -22,6 +22,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
+import com.isswu.backend.code.GarmentType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -220,14 +221,48 @@ class RestAiClientTests {
     void leavesDiscomfortUnclassifiedWhenAiIsDown() {
         AiProperties down = new AiProperties(
                 "http://127.0.0.1:1", Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1),
-                Duration.ofSeconds(1), "test");
+                Duration.ofSeconds(1), Duration.ofSeconds(1), "test");
 
         assertThat(new RestAiClient(RestClient.builder(), down).classifyDiscomfort("실밥")).isEmpty();
+        assertThat(new RestAiClient(RestClient.builder(), down).classifyGarment("니트")).isEmpty();
+    }
+
+    @Test
+    void classifiesGarmentAsInDocument() throws Exception {
+        response = "{\"garmentType\":\"KNIT\"}";
+
+        assertThat(client(Duration.ofSeconds(5)).classifyGarment("  " + "가".repeat(250) + " "))
+                .contains(GarmentType.KNIT);
+        // 이름은 앞 200자만 보냄
+        assertThat(objectMapper.readTree(receivedBody.get()).get("name").asText()).isEqualTo("가".repeat(200));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "200 | {\"garmentType\":null}",
+        "200 | {\"garmentType\":\"HAT\"}",
+        "200 | not json",
+        "404 | {\"detail\":\"Not Found\"}",
+        "502 | {\"code\":\"ANALYSIS_FAILED\"}"
+    })
+    void leavesGarmentEmptyWhenAiGivesNone(int aiStatus, String body) {
+        status = aiStatus;
+        response = body;
+
+        assertThat(client(Duration.ofSeconds(5)).classifyGarment("니트")).isEmpty();
+    }
+
+    @Test
+    void leavesGarmentEmptyWhenAiIsTooSlow() {
+        response = "{\"garmentType\":\"KNIT\"}";
+        delayMillis = 2_000;
+
+        assertThat(client(Duration.ofMillis(200)).classifyGarment("니트")).isEmpty();
     }
 
     private RestAiClient client(Duration timeout) {
         String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
-        return new RestAiClient(RestClient.builder(), new AiProperties(baseUrl, Duration.ofSeconds(1), timeout, Duration.ofSeconds(10), timeout, "test"));
+        return new RestAiClient(RestClient.builder(), new AiProperties(baseUrl, Duration.ofSeconds(1), timeout, Duration.ofSeconds(10), timeout, timeout, "test"));
     }
 
     private static void assertAnalysisFailed(RestAiClient client) {
