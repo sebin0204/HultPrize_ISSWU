@@ -5,6 +5,7 @@ import com.isswu.backend.code.EvidenceSource;
 import com.isswu.backend.code.TriggerCode;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** 테스트용. 입력과 관계없이 docs/api.md 2-2 예시를 돌려줌. */
 public class MockAiClient implements AiClient {
@@ -32,6 +33,11 @@ public class MockAiClient implements AiClient {
     @Override
     public AnalysisResult analyze(AnalysisRequest request) {
         return RESULT;
+    }
+
+    @Override
+    public Optional<TriggerCode> classifyDiscomfort(String text) {
+        return Optional.empty();
     }
 
     @Override

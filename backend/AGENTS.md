@@ -34,8 +34,8 @@
 
 ## weight 규칙 (F-11, F-18, F-19)
 - 프로필 항목 기본 weight = 1.0 (사용자에게 노출하지 않음)
-- 착용 후기에서 `COMFORTABLE`이 아닌 느낌이 기록되면, 그 검사에서 `CAUTION`이었던 항목의 weight를 +0.5
-- 프로필에 없는 항목이 불편 후기가 남은 검사에서 3번 이상 탐지되면 `profileSuggestions`로 제안함
+- 불편 후기(`UNCOMFORTABLE`)가 남으면 프로필 항목의 weight를 +0.5. 구조·감각은 그 후기에서 고른 코드, 소재는 그 검사에서 `CAUTION`이었던 것 (api.md 1-7)
+- 프로필에 없는 항목은 3번마다 `profileSuggestions`로 제안함. 구조·감각은 고른 횟수, 소재는 탐지 횟수
 
 ## DB 테이블 (초안)
 | 테이블 | 주요 컬럼 |
@@ -44,7 +44,7 @@
 | `profile_triggers` | id, user_id, trigger_code, weight(default 1.0) |
 | `inspections` | id, user_id, source, product_name, product_url, image_url, materials_json, axis_scores_json, basis, purchased, created_at |
 | `inspection_items` | id, inspection_id, code, verdict, evidences_json, sort_order, related_axis |
-| `wear_reviews` | id, inspection_id(unique), feedbacks, body_parts, memo, rating, created_at |
+| `wear_reviews` | id, inspection_id(unique), feeling, discomforts, other_text, other_code, body_parts, memo, rating, created_at |
 | `analysis_cache` | id, product_url(unique), analysis_json, created_at |
 
 ## 시연 안정성
@@ -116,13 +116,14 @@
 - 기록 삭제(api.md 1-5)는 후기까지 지우고, weight와 `analysis_cache`는 그대로 둠
 
 ### 착용 후기와 프로필 제안 (F-17, F-19)
-- `wear_reviews.feedbacks`, `wear_reviews.body_parts`는 JSON 문자열 컬럼으로 저장함
-- "3번 이상 탐지"는 불편 후기가 남은 검사 중 해당 항목이 `detected`에 있었던 검사 수로 셈
+- `wear_reviews.discomforts`, `wear_reviews.body_parts`는 JSON 문자열 컬럼으로 저장함
+- 제안 횟수: 구조·감각 코드는 그 코드를 고른(`discomforts` + `other_code`) 불편 후기 수, 소재 코드는 그 소재가 탐지된 검사의 불편 후기 수
 - 이 횟수가 3의 배수(3, 6, 9...)가 되는 순간에만 `profileSuggestions`에 넣음
 - 거절 기록용 API나 컬럼은 만들지 않음
 - 후기는 검사당 한 번. 구매 표시를 하지 않은 검사에도 남길 수 있음
 - `memo`는 앞뒤 공백을 잘라 저장하고 남는 글이 없으면 `null`. 500자 제한은 자른 뒤에 적용함
-- 제안은 이번 후기의 검사에서 탐지됐고 지금 프로필에 없는 코드만 넣음. `DEFAULT` 검사는 weight를 올리지 않지만 횟수에는 들어감
+- 제안은 지금 프로필에 없는 코드 중, 구조·감각은 이번 후기에서 고른 것, 소재는 이번 검사에서 탐지된 것만 넣음
+- `otherText` 분류(api.md 2-4)는 DB 잠금 밖에서 하고 실패하면 `other_code`만 null로 저장함. 직접 입력은 로그에 남기지 않고, 거절할 요청이면 AI에 보내지 않음
 
 ### 탐지 결과 저장
 - `inspection_items`는 판정 결과만 담으므로, AI가 탐지한 항목 전체를 검사마다 아래 테이블에 따로 저장함

@@ -1,6 +1,7 @@
 package com.isswu.backend.inspection;
 
 import com.isswu.backend.code.TriggerCode;
+import com.isswu.backend.code.WearFeeling;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -23,16 +24,16 @@ public interface WearReviewRepository extends JpaRepository<WearReview, Long> {
     @Query("select r.inspection.id from WearReview r where r.inspection.user.id = :userId")
     Set<Long> findReviewedInspectionIds(Long userId);
 
-    /** 불편 후기가 남은 검사 중 해당 코드가 탐지된 검사 수. 한 검사에 근거가 여러 개여도 한 번만 셈. */
+    /** 해당 느낌의 후기가 남은 검사 중 코드가 탐지된 검사 수. 한 검사에 근거가 여러 개여도 한 번만 셈. */
     @Query("""
             select d.code as code, count(distinct d.inspection.id) as inspectionCount
             from InspectionDetection d, WearReview r
             where r.inspection = d.inspection
               and d.inspection.user.id = :userId
-              and r.feedbacksJson not like '%"COMFORTABLE"%'
+              and r.feeling = :feeling
               and d.code in :codes
             group by d.code""")
-    List<CodeCount> countUncomfortableDetections(Long userId, Collection<TriggerCode> codes);
+    List<CodeCount> countDetectedInReviews(Long userId, WearFeeling feeling, Collection<TriggerCode> codes);
 
     interface CodeCount {
 

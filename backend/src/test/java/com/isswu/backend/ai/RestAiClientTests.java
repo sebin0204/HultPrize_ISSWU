@@ -216,9 +216,18 @@ class RestAiClientTests {
                         ApiException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.ANALYSIS_FAILED));
     }
 
+    @Test
+    void leavesDiscomfortUnclassifiedWhenAiIsDown() {
+        AiProperties down = new AiProperties(
+                "http://127.0.0.1:1", Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1),
+                Duration.ofSeconds(1), "test");
+
+        assertThat(new RestAiClient(RestClient.builder(), down).classifyDiscomfort("실밥")).isEmpty();
+    }
+
     private RestAiClient client(Duration timeout) {
         String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
-        return new RestAiClient(RestClient.builder(), new AiProperties(baseUrl, Duration.ofSeconds(1), timeout, Duration.ofSeconds(10), "test"));
+        return new RestAiClient(RestClient.builder(), new AiProperties(baseUrl, Duration.ofSeconds(1), timeout, Duration.ofSeconds(10), timeout, "test"));
     }
 
     private static void assertAnalysisFailed(RestAiClient client) {

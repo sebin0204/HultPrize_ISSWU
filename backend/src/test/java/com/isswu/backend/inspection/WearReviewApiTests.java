@@ -2,6 +2,8 @@ package com.isswu.backend.inspection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -12,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.isswu.backend.DocumentExamples;
 import com.isswu.backend.ai.AiClient;
 import com.isswu.backend.ai.AnalysisResult;
 import com.isswu.backend.code.AxisCode;
@@ -22,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -52,8 +56,11 @@ class WearReviewApiTests {
     private static final MockMultipartFile IMAGE = new MockMultipartFile(
             "images", "label.png", MediaType.IMAGE_PNG_VALUE,
             new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'});
-    private static final String UNCOMFORTABLE = "{\"feedbacks\":[\"PRICKLY\"]}";
-    private static final String COMFORTABLE = "{\"feedbacks\":[\"COMFORTABLE\"]}";
+    private static final String UNCOMFORTABLE =
+            "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"PRICKLY_TEXTURE\"]}";
+    private static final String COMFORTABLE = "{\"feeling\":\"COMFORTABLE\"}";
+    /** 분류되지 않는 직접 입력만 있는 불편 후기. 고른 코드가 없어 소재 규칙만 적용됨. */
+    private static final String UNCLASSIFIED = "{\"feeling\":\"UNCOMFORTABLE\",\"otherText\":\"그냥 불편\"}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -68,23 +75,26 @@ class WearReviewApiTests {
     private AiClient aiClient;
 
     @Test
-    void savesReviewAndMarksHistory() throws Exception {
+    void savesUncomfortableReviewWithChosenCodes() throws Exception {
         UUID guest = UUID.randomUUID();
         long reviewed = inspect(guest, TriggerCode.WOOL);
         long other = inspect(guest, TriggerCode.WOOL);
 
         JsonNode response = body(review(guest, reviewed, """
-                {"feedbacks":["PRICKLY","TIGHT","PRICKLY"],"bodyParts":["NECK","NECK"],"memo":"  따가움  ","rating":2}""")
+                {"feeling":"UNCOMFORTABLE","discomforts":["PRICKLY_TEXTURE","NECK_TIGHT","PRICKLY_TEXTURE"],
+                 "bodyParts":["NECK","NECK"],"memo":"  따가움  ","rating":2}""")
                 .andExpect(status().isCreated()));
 
         assertThat(response).isEqualTo(objectMapper.readTree("{\"profileSuggestions\":[]}"));
-        Map<String, Object> saved =
-                jdbcTemplate.queryForMap("select * from wear_reviews where inspection_id = ?", reviewed);
-        assertThat(saved)
-                .containsEntry("feedbacks", "[\"PRICKLY\",\"TIGHT\"]")
+        assertThat(jdbcTemplate.queryForMap("select * from wear_reviews where inspection_id = ?", reviewed))
+                .containsEntry("feeling", "UNCOMFORTABLE")
+                .containsEntry("discomforts", "[\"PRICKLY_TEXTURE\",\"NECK_TIGHT\"]")
+                .containsEntry("other_text", null)
+                .containsEntry("other_code", null)
                 .containsEntry("body_parts", "[\"NECK\"]")
                 .containsEntry("memo", "따가움")
                 .containsEntry("rating", 2);
+        verify(aiClient, never()).classifyDiscomfort(any());
         JsonNode history = body(send(guest, get("/api/inspections"))).get("inspections");
         assertThat(history.get(0).get("inspectionId").asLong()).isEqualTo(other);
         assertThat(history.get(0).get("wearReviewed").asBoolean()).isFalse();
@@ -93,17 +103,45 @@ class WearReviewApiTests {
 
     @ParameterizedTest
     @ValueSource(strings = {
+        "{\"feeling\":\"COMFORTABLE\"}",
+        "{\"feeling\":\"COMFORTABLE\",\"discomforts\":[],\"otherText\":null,\"bodyParts\":[]}",
+        "{\"feeling\":\"COMFORTABLE\",\"otherText\":\"   \",\"bodyParts\":null}"
+    })
+    void savesComfortableReview(String body) throws Exception {
+        UUID guest = UUID.randomUUID();
+        long id = inspect(guest, TriggerCode.WOOL);
+
+        review(guest, id, body).andExpect(status().isCreated());
+
+        assertThat(jdbcTemplate.queryForMap("select * from wear_reviews where inspection_id = ?", id))
+                .containsEntry("feeling", "COMFORTABLE")
+                .containsEntry("discomforts", "[]")
+                .containsEntry("other_text", null)
+                .containsEntry("body_parts", "[]");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
         "{}",
-        "{\"feedbacks\":null}",
-        "{\"feedbacks\":[]}",
-        "{\"feedbacks\":[null]}",
-        "{\"feedbacks\":[\"ITCHY\"]}",
-        "{\"feedbacks\":[\"COMFORTABLE\",\"TIGHT\"]}",
-        "{\"feedbacks\":[\"TIGHT\"],\"bodyParts\":[\"HEAD\"]}",
-        "{\"feedbacks\":[\"TIGHT\"],\"bodyParts\":[null]}",
-        "{\"feedbacks\":[\"TIGHT\"],\"rating\":0}",
-        "{\"feedbacks\":[\"TIGHT\"],\"rating\":6}",
-        "{\"feedbacks\":[\"TIGHT\"],\"rating\":4.5}",
+        "{\"discomforts\":[\"STATIC\"]}",
+        "{\"feeling\":null,\"discomforts\":[\"STATIC\"]}",
+        "{\"feeling\":\"BAD\"}",
+        "{\"feedbacks\":[\"PRICKLY\"]}",
+        "{\"feeling\":\"COMFORTABLE\",\"discomforts\":[\"STATIC\"]}",
+        "{\"feeling\":\"COMFORTABLE\",\"otherText\":\"실밥\"}",
+        "{\"feeling\":\"COMFORTABLE\",\"bodyParts\":[\"NECK\"]}",
+        "{\"feeling\":\"UNCOMFORTABLE\"}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[],\"otherText\":\"  \",\"bodyParts\":[\"NECK\"]}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"WOOL\"]}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\",\"ACRYLIC\"],\"otherText\":\"실밥\"}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"ITCHY\"]}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[null]}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[0]}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"],\"bodyParts\":[\"HEAD\"]}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"],\"bodyParts\":[null]}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"],\"rating\":0}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"],\"rating\":6}",
+        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"],\"rating\":4.5}",
         "not json"
     })
     void rejectsInvalidReview(String body) throws Exception {
@@ -113,16 +151,56 @@ class WearReviewApiTests {
         expectError(review(guest, id, body), 400, "INVALID_INPUT");
 
         assertThat(reviewCount(id)).isZero();
+        verify(aiClient, never()).classifyDiscomfort(any());
     }
 
     @Test
-    void limitsMemoTo500Characters() throws Exception {
+    void limitsLengthOfMemoAndOtherText() throws Exception {
         UUID guest = UUID.randomUUID();
         long id = inspect(guest, TriggerCode.WOOL);
-        String memo = "{\"feedbacks\":[\"TIGHT\"],\"memo\":\"%s\"}";
+        String body = "{\"feeling\":\"UNCOMFORTABLE\",\"otherText\":\"%s\",\"memo\":\"%s\"}";
 
-        expectError(review(guest, id, memo.formatted("가".repeat(501))), 400, "INVALID_INPUT");
-        review(guest, id, memo.formatted("가".repeat(500))).andExpect(status().isCreated());
+        expectError(review(guest, id, body.formatted("가".repeat(101), "")), 400, "INVALID_INPUT");
+        expectError(review(guest, id, body.formatted("가", "가".repeat(501))), 400, "INVALID_INPUT");
+        // 길이는 앞뒤 공백을 자른 뒤에 셈
+        review(guest, id, body.formatted("  " + "가".repeat(100) + "  ", "가".repeat(500)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void savesOtherTextWithClassifiedCode() throws Exception {
+        UUID guest = UUID.randomUUID();
+        long id = inspect(guest, TriggerCode.WOOL);
+        when(aiClient.classifyDiscomfort("소매 끝 실밥")).thenReturn(Optional.of(TriggerCode.THICK_SEAM));
+
+        review(guest, id, "{\"feeling\":\"UNCOMFORTABLE\",\"otherText\":\"  소매 끝 실밥 \"}")
+                .andExpect(status().isCreated());
+
+        assertThat(jdbcTemplate.queryForMap("select * from wear_reviews where inspection_id = ?", id))
+                .containsEntry("discomforts", "[]")
+                .containsEntry("other_text", "소매 끝 실밥")
+                .containsEntry("other_code", "THICK_SEAM");
+    }
+
+    @Test
+    void doesNotSendOtherTextOfRejectedRequestToAi() throws Exception {
+        UUID guest = UUID.randomUUID();
+        long id = inspect(guest, TriggerCode.WOOL);
+        review(guest, id, COMFORTABLE).andExpect(status().isCreated());
+        String body = "{\"feeling\":\"UNCOMFORTABLE\",\"otherText\":\"실밥\"}";
+
+        expectError(review(guest, id, body), 400, "INVALID_INPUT");
+        expectError(review(UUID.randomUUID(), id, body), 404, "NOT_FOUND");
+
+        verify(aiClient, never()).classifyDiscomfort(any());
+    }
+
+    @Test
+    void acceptsRequestExampleOfDocument() throws Exception {
+        UUID guest = UUID.randomUUID();
+        long id = inspect(guest, TriggerCode.WOOL);
+
+        review(guest, id, DocumentExamples.apiExample("1-7").toString()).andExpect(status().isCreated());
     }
 
     @Test
@@ -176,19 +254,27 @@ class WearReviewApiTests {
     }
 
     @Test
-    void raisesWeightOfCautionItemsOnlyWhenUncomfortable() throws Exception {
+    void raisesWeightOfChosenCodesAndCautionMaterials() throws Exception {
         UUID guest = UUID.randomUUID();
-        saveProfile(guest, "WOOL", "LINEN", "NECK_TAG");
+        saveProfile(guest, "WOOL", "LINEN", "NECK_TAG", "STATIC", "THICK_SEAM");
         long comfortable = inspect(guest, TriggerCode.WOOL);
         long uncomfortable = inspect(guest, TriggerCode.WOOL, TriggerCode.NECK_TAG);
+        when(aiClient.classifyDiscomfort("실밥")).thenReturn(Optional.of(TriggerCode.THICK_SEAM));
 
         review(guest, comfortable, COMFORTABLE).andExpect(status().isCreated());
         assertThat(weight(guest, "WOOL")).isEqualTo(1.0);
 
-        review(guest, uncomfortable, UNCOMFORTABLE).andExpect(status().isCreated());
+        review(guest, uncomfortable,
+                        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"],\"otherText\":\"실밥\"}")
+                .andExpect(status().isCreated());
+        // 고른 코드는 그 검사에서 안심이었어도 올림
+        assertThat(weight(guest, "STATIC")).isEqualTo(1.5);
+        assertThat(weight(guest, "THICK_SEAM")).isEqualTo(1.5);
+        // 소재는 주의였던 것만 올림
         assertThat(weight(guest, "WOOL")).isEqualTo(1.5);
-        assertThat(weight(guest, "NECK_TAG")).isEqualTo(1.5);
         assertThat(weight(guest, "LINEN")).isEqualTo(1.0);
+        // 구조 항목은 주의였어도 고르지 않으면 올리지 않음
+        assertThat(weight(guest, "NECK_TAG")).isEqualTo(1.0);
     }
 
     @Test
@@ -203,18 +289,22 @@ class WearReviewApiTests {
     }
 
     @Test
-    void returnsWearReviewAsSent() throws Exception {
+    void returnsWearReviewAsSentWithClassifiedCode() throws Exception {
         UUID guest = UUID.randomUUID();
         long id = inspect(guest, TriggerCode.WOOL);
-        String sent = "{\"feedbacks\":[\"PRICKLY\",\"TICKLISH\"],\"bodyParts\":[\"NECK\",\"ARM\"],"
+        String sent = "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"PRICKLY_TEXTURE\"],"
+                + "\"otherText\":\"실밥\",\"bodyParts\":[\"NECK\",\"ARM\"],"
                 + "\"memo\":\"목 뒤가 따갑다고 함\",\"rating\":2}";
+        when(aiClient.classifyDiscomfort("실밥")).thenReturn(Optional.of(TriggerCode.THICK_SEAM));
         review(guest, id, sent).andExpect(status().isCreated());
 
         ObjectNode returned = (ObjectNode) body(send(guest, get("/api/inspections/" + id))).get("wearReview");
 
         assertThat(returned.remove("createdAt").asText())
                 .matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}");
-        assertThat(returned).isEqualTo(objectMapper.readTree(sent));
+        ObjectNode expected = (ObjectNode) objectMapper.readTree(sent);
+        expected.put("otherCode", "THICK_SEAM");
+        assertThat(returned).isEqualTo(expected);
     }
 
     @Test
@@ -225,6 +315,9 @@ class WearReviewApiTests {
 
         JsonNode returned = body(send(guest, get("/api/inspections/" + id))).get("wearReview");
 
+        assertThat(returned.get("discomforts")).isEqualTo(objectMapper.createArrayNode());
+        assertThat(returned.get("otherText").isNull()).isTrue();
+        assertThat(returned.get("otherCode").isNull()).isTrue();
         assertThat(returned.get("bodyParts")).isEqualTo(objectMapper.createArrayNode());
         assertThat(returned.get("memo").isNull()).isTrue();
         assertThat(returned.get("rating").isNull()).isTrue();
@@ -246,7 +339,8 @@ class WearReviewApiTests {
         long newer = inspect(guest, TriggerCode.WOOL);
         // 나중에 검사한 것에 먼저 후기를 남기고 시각을 바꿔, 검사 순서가 아니라 후기 시각으로 정렬하는지 확인함
         review(guest, newer, COMFORTABLE).andExpect(status().isCreated());
-        review(guest, older, "{\"feedbacks\":[\"PRICKLY\"],\"bodyParts\":[\"NECK\"],\"memo\":\"따가움\",\"rating\":2}")
+        review(guest, older, "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"],"
+                        + "\"bodyParts\":[\"NECK\"],\"memo\":\"따가움\",\"rating\":2}")
                 .andExpect(status().isCreated());
         reviewedAt(newer, "2026-12-09 09:00:00");
         reviewedAt(older, "2026-12-10 09:00:00");
@@ -254,11 +348,27 @@ class WearReviewApiTests {
         JsonNode reviews = body(send(guest, get("/api/wear-reviews"))).get("reviews");
 
         assertThat(reviews).isEqualTo(objectMapper.readTree("""
-                [{"inspectionId":%d,"productName":"니트","imageUrl":null,"feedbacks":["PRICKLY"],
-                  "bodyParts":["NECK"],"memo":"따가움","rating":2,"createdAt":"2026-12-10T09:00:00"},
-                 {"inspectionId":%d,"productName":"니트","imageUrl":null,"feedbacks":["COMFORTABLE"],
-                  "bodyParts":[],"memo":null,"rating":null,"createdAt":"2026-12-09T09:00:00"}]"""
+                [{"inspectionId":%d,"productName":"니트","imageUrl":null,"feeling":"UNCOMFORTABLE",
+                  "discomforts":["STATIC"],"otherText":null,"otherCode":null,"bodyParts":["NECK"],
+                  "memo":"따가움","rating":2,"createdAt":"2026-12-10T09:00:00"},
+                 {"inspectionId":%d,"productName":"니트","imageUrl":null,"feeling":"COMFORTABLE",
+                  "discomforts":[],"otherText":null,"otherCode":null,"bodyParts":[],
+                  "memo":null,"rating":null,"createdAt":"2026-12-09T09:00:00"}]"""
                 .formatted(older, newer)));
+    }
+
+    @Test
+    void listHasSameFieldsAsDocumentExample() throws Exception {
+        UUID guest = UUID.randomUUID();
+        review(guest, inspect(guest, TriggerCode.WOOL), UNCOMFORTABLE).andExpect(status().isCreated());
+
+        JsonNode entry = body(send(guest, get("/api/wear-reviews"))).at("/reviews/0");
+
+        List<String> actual = new ArrayList<>();
+        entry.fieldNames().forEachRemaining(actual::add);
+        List<String> expected = new ArrayList<>();
+        DocumentExamples.apiExample("1-9").at("/reviews/0").fieldNames().forEachRemaining(expected::add);
+        assertThat(actual).containsExactlyElementsOf(expected);
     }
 
     @Test
@@ -308,7 +418,7 @@ class WearReviewApiTests {
         assertThat(inspection.at("/items/1/note").isNull()).isTrue();
         assertThat(inspection.get("highlightAxes")).isEqualTo(objectMapper.readTree("[\"ROUGHNESS\",\"HEAT\"]"));
 
-        // 나중에 프로필에 넣어도, 그 검사에서 관련 주의였던 항목은 올리지 않음
+        // 나중에 프로필에 넣어도, 고르지 않은 감각 항목은 올리지 않음
         saveProfile(guest, "WOOL", "ROUGH_TEXTURE");
         review(guest, id, UNCOMFORTABLE).andExpect(status().isCreated());
         assertThat(weight(guest, "WOOL")).isEqualTo(1.5);
@@ -322,7 +432,7 @@ class WearReviewApiTests {
         for (int i = 1; i <= 6; i++) {
             // 한 검사에 근거가 여러 개여도 한 번만 셈
             long id = inspect(guest, TriggerCode.ACRYLIC, TriggerCode.ACRYLIC);
-            JsonNode suggestions = body(review(guest, id, UNCOMFORTABLE)).get("profileSuggestions");
+            JsonNode suggestions = body(review(guest, id, UNCLASSIFIED)).get("profileSuggestions");
             if (!suggestions.isEmpty()) {
                 suggestedAt.add(i);
                 assertThat(suggestions).isEqualTo(objectMapper.readTree(
@@ -338,31 +448,54 @@ class WearReviewApiTests {
     }
 
     @Test
-    void suggestsOnlyCodesOfThisInspectionThatAreNotInProfile() throws Exception {
+    void suggestsChosenCodesByTimesChosen() throws Exception {
+        UUID guest = UUID.randomUUID();
+        saveProfile(guest, "PRICKLY_TEXTURE");
+        String chosen = "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"PRICKLY_TEXTURE\",\"ROUGH_TEXTURE\"]}";
+        when(aiClient.classifyDiscomfort("까끌")).thenReturn(Optional.of(TriggerCode.ROUGH_TEXTURE));
+        // STATIC은 매번 탐지되지만 고르지 않으므로 제안하지 않음
+        review(guest, inspect(guest, TriggerCode.STATIC), chosen).andExpect(status().isCreated());
+        review(guest, inspect(guest, TriggerCode.STATIC), "{\"feeling\":\"UNCOMFORTABLE\",\"otherText\":\"까끌\"}")
+                .andExpect(status().isCreated());
+
+        // 탐지되지 않은 검사여도 고른 횟수가 3번이면 제안함. 프로필에 있는 PRICKLY_TEXTURE는 빠짐
+        JsonNode third = body(review(guest, inspect(guest), chosen)).get("profileSuggestions");
+
+        assertThat(third).isEqualTo(objectMapper.readTree(
+                "[{\"code\":\"ROUGH_TEXTURE\",\"label\":\"거친 소재\","
+                        + "\"reason\":\"'거친 소재' 때문에 불편했던 기록이 3번 있었어요\"}]"));
+        // 이번에 고르지 않은 코드는 횟수가 3이어도 다시 제안하지 않음
+        JsonNode other = body(review(guest, inspect(guest),
+                        "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"]}"))
+                .get("profileSuggestions");
+        assertThat(other).isEmpty();
+    }
+
+    @Test
+    void doesNotSuggestMaterialOfProfile() throws Exception {
         UUID guest = UUID.randomUUID();
         saveProfile(guest, "WOOL");
         for (int i = 0; i < 2; i++) {
-            review(guest, inspect(guest, TriggerCode.WOOL, TriggerCode.STATIC, TriggerCode.NECK_TAG), UNCOMFORTABLE);
+            review(guest, inspect(guest, TriggerCode.WOOL, TriggerCode.LINEN), UNCOMFORTABLE);
         }
 
         JsonNode suggestions = body(review(
-                        guest, inspect(guest, TriggerCode.WOOL, TriggerCode.STATIC), UNCOMFORTABLE))
+                        guest, inspect(guest, TriggerCode.WOOL, TriggerCode.LINEN), UNCOMFORTABLE))
                 .get("profileSuggestions");
 
-        assertThat(suggestions.findValuesAsText("code")).containsExactly("STATIC");
-        assertThat(suggestions.get(0).get("reason").asText())
-                .isEqualTo("'정전기 나는 소재' 항목이 발견된 옷에서 불편 기록이 3번 있었어요");
+        // codes.md 순서: 소재 다음에 감각
+        assertThat(suggestions.findValuesAsText("code")).containsExactly("LINEN", "PRICKLY_TEXTURE");
     }
 
     @Test
     void countsOnlyOwnInspections() throws Exception {
         UUID other = UUID.randomUUID();
         for (int i = 0; i < 2; i++) {
-            review(other, inspect(other, TriggerCode.LINEN), UNCOMFORTABLE);
+            review(other, inspect(other, TriggerCode.LINEN), UNCLASSIFIED);
         }
         UUID guest = UUID.randomUUID();
 
-        JsonNode response = body(review(guest, inspect(guest, TriggerCode.LINEN), UNCOMFORTABLE));
+        JsonNode response = body(review(guest, inspect(guest, TriggerCode.LINEN), UNCLASSIFIED));
 
         assertThat(response.get("profileSuggestions")).isEmpty();
     }

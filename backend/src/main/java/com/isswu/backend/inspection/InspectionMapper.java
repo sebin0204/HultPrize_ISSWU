@@ -10,7 +10,7 @@ import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.Verdict;
-import com.isswu.backend.code.WearFeedback;
+import com.isswu.backend.code.WearFeeling;
 import com.isswu.backend.crawl.ShopLinks;
 import com.isswu.backend.inspection.InspectionResponse.Evidence;
 import com.isswu.backend.inspection.InspectionResponse.Item;
@@ -121,7 +121,10 @@ class InspectionMapper {
                 inspection.getId(),
                 inspection.getProductName(),
                 inspection.getImageUrl(),
-                values.feedbacks(),
+                values.feeling(),
+                values.discomforts(),
+                values.otherText(),
+                values.otherCode(),
                 values.bodyParts(),
                 values.memo(),
                 values.rating(),
@@ -130,8 +133,11 @@ class InspectionMapper {
 
     private InspectionResponse.Review toReview(WearReview review) {
         return new InspectionResponse.Review(
-                read(review.getFeedbacksJson(), new TypeReference<List<WearFeedback>>() {
+                review.getFeeling(),
+                read(review.getDiscomfortsJson(), new TypeReference<List<TriggerCode>>() {
                 }),
+                review.getOtherText(),
+                review.getOtherCode(),
                 read(review.getBodyPartsJson(), new TypeReference<List<BodyPart>>() {
                 }),
                 review.getMemo(),

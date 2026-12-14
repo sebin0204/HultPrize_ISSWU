@@ -1,10 +1,15 @@
 package com.isswu.backend.ai;
 
+import com.isswu.backend.code.TriggerCode;
+import com.isswu.backend.code.TriggerType;
 import com.isswu.backend.common.error.ApiException;
 import com.isswu.backend.common.error.ErrorCode;
 import com.isswu.backend.config.AiProperties;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -27,6 +32,7 @@ public class RestAiClient implements AiClient {
     private final RestClient analyzeClient;
     private final RestClient imageAnalyzeClient;
     private final RestClient healthClient;
+    private final RestClient classifyClient;
     private final String cacheVersion;
 
     public RestAiClient(RestClient.Builder builder, AiProperties properties) {
@@ -38,6 +44,7 @@ public class RestAiClient implements AiClient {
         this.analyzeClient = client(builder, httpClient, properties.baseUrl(), properties.timeout());
         this.imageAnalyzeClient = client(builder, httpClient, properties.baseUrl(), properties.imageTimeout());
         this.healthClient = client(builder, httpClient, properties.baseUrl(), HEALTH_TIMEOUT);
+        this.classifyClient = client(builder, httpClient, properties.baseUrl(), properties.classifyTimeout());
         this.cacheVersion = properties.cacheVersion();
     }
 
@@ -72,6 +79,35 @@ public class RestAiClient implements AiClient {
             log.warn("AI 분석 실패: {}", e.getMostSpecificCause().getClass().getSimpleName());
         }
         throw new ApiException(ErrorCode.ANALYSIS_FAILED);
+    }
+
+    @Override
+    public Optional<TriggerCode> classifyDiscomfort(String text) {
+        try {
+            Classification response = classifyClient.post()
+                    .uri("/classify-discomfort")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("text", text))
+                    .retrieve()
+                    .body(Classification.class);
+            return response == null ? Optional.empty() : discomfortCode(response.code());
+        } catch (RestClientResponseException e) {
+            log.warn("후기 분류 실패: HTTP {}", e.getStatusCode().value());
+        } catch (RuntimeException e) {
+            // 분류에 실패해도 후기는 저장해야 함. 메시지에는 입력이 섞일 수 있어 종류만 남김
+            log.warn("후기 분류 실패: {}", e.getClass().getSimpleName());
+        }
+        return Optional.empty();
+    }
+
+    /** 불편 항목이 아닌 값(소재 코드, 모르는 코드)은 버림. */
+    private static Optional<TriggerCode> discomfortCode(String code) {
+        return Arrays.stream(TriggerCode.values())
+                .filter(value -> value.type() != TriggerType.MATERIAL && value.name().equals(code))
+                .findFirst();
+    }
+
+    private record Classification(String code) {
     }
 
     private static boolean isInvalidInput(RestClientResponseException e) {

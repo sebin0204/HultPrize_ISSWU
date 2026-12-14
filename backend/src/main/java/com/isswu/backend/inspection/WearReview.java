@@ -1,6 +1,10 @@
 package com.isswu.backend.inspection;
 
+import com.isswu.backend.code.TriggerCode;
+import com.isswu.backend.code.TriggerCodeConverter;
+import com.isswu.backend.code.WearFeeling;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -25,8 +29,21 @@ public class WearReview {
     @JoinColumn(name = "inspection_id", nullable = false, unique = true)
     private Inspection inspection;
 
-    @Column(name = "feedbacks", nullable = false, columnDefinition = "text")
-    private String feedbacksJson;
+    @Convert(converter = InspectionConverters.Feeling.class)
+    @Column(nullable = false, length = 20)
+    private WearFeeling feeling;
+
+    @Column(name = "discomforts", nullable = false, columnDefinition = "text")
+    private String discomfortsJson;
+
+    /** 직접 입력. 개인적인 내용일 수 있어 본인의 조회 말고는 내보내지 않음. */
+    @Column(name = "other_text", columnDefinition = "text")
+    private String otherText;
+
+    /** 직접 입력을 AI가 분류한 항목. 못 맞췄거나 분류에 실패하면 null. */
+    @Convert(converter = TriggerCodeConverter.class)
+    @Column(name = "other_code", length = 40)
+    private TriggerCode otherCode;
 
     @Column(name = "body_parts", nullable = false, columnDefinition = "text")
     private String bodyPartsJson;
@@ -43,9 +60,20 @@ public class WearReview {
     protected WearReview() {
     }
 
-    WearReview(Inspection inspection, String feedbacksJson, String bodyPartsJson, String memo, Integer rating) {
+    WearReview(
+            Inspection inspection,
+            WearFeeling feeling,
+            String discomfortsJson,
+            String otherText,
+            TriggerCode otherCode,
+            String bodyPartsJson,
+            String memo,
+            Integer rating) {
         this.inspection = inspection;
-        this.feedbacksJson = feedbacksJson;
+        this.feeling = feeling;
+        this.discomfortsJson = discomfortsJson;
+        this.otherText = otherText;
+        this.otherCode = otherCode;
         this.bodyPartsJson = bodyPartsJson;
         this.memo = memo;
         this.rating = rating;
@@ -55,8 +83,20 @@ public class WearReview {
         return inspection;
     }
 
-    String getFeedbacksJson() {
-        return feedbacksJson;
+    WearFeeling getFeeling() {
+        return feeling;
+    }
+
+    String getDiscomfortsJson() {
+        return discomfortsJson;
+    }
+
+    String getOtherText() {
+        return otherText;
+    }
+
+    TriggerCode getOtherCode() {
+        return otherCode;
     }
 
     String getBodyPartsJson() {

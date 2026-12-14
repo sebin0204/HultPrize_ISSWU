@@ -5,6 +5,7 @@ import com.isswu.backend.code.EvidenceSource;
 import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.Verdict;
+import com.isswu.backend.code.WearFeeling;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
@@ -37,6 +38,13 @@ final class InspectionConverters {
     static class Source extends EnumName<InspectionSource> {
         Source() {
             super(InspectionSource.class);
+        }
+    }
+
+    @Converter
+    static class Feeling extends EnumName<WearFeeling> {
+        Feeling() {
+            super(WearFeeling.class);
         }
     }
 

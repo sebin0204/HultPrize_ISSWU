@@ -1,15 +1,13 @@
 package com.isswu.backend.code;
 
 /** 착용 후 느낌 (docs/codes.md 4-1). */
-public enum WearFeedback {
-    TICKLISH("간지러웠음"),
-    PRICKLY("따가웠음"),
-    TIGHT("조였음"),
-    COMFORTABLE("잘 입음");
+public enum WearFeeling {
+    COMFORTABLE("잘 입었어요"),
+    UNCOMFORTABLE("불편했어요");
 
     private final String label;
 
-    WearFeedback(String label) {
+    WearFeeling(String label) {
         this.label = label;
     }
 
