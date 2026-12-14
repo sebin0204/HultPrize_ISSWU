@@ -1,5 +1,7 @@
 -- 시연이나 리허설 뒤에 데모 계정을 seed-demo.ps1을 실행한 직후 상태로 되돌림.
 -- @email을 설정한 뒤 실행함 (backend/README.md 참고). analysis_cache는 건드리지 않음.
+-- @share: 남기는 후기 2건의 공유. 1(설정하지 않으면 1)이면 켜고 0이면 끔. 배포 서버에서는 0으로 실행함.
+-- wear_reviews.shared 컬럼이 필요하므로 새 서버를 한 번 켠 뒤에 실행함.
 START TRANSACTION;
 SET @user_id = (SELECT id FROM users WHERE email = @email);
 
@@ -18,8 +20,9 @@ DELETE FROM inspection_items WHERE inspection_id IN (SELECT id FROM scene);
 DELETE FROM inspection_detections WHERE inspection_id IN (SELECT id FROM scene);
 DELETE FROM inspections WHERE id IN (SELECT id FROM scene);
 DROP TEMPORARY TABLE scene;
--- 시연에서 켠 후기 공유는 끔
-UPDATE wear_reviews SET shared = false WHERE inspection_id IN (SELECT id FROM seeded);
+-- 별점은 seed-demo.ps1과 같게 맞추고, 공유는 @share대로 켜거나 끔
+UPDATE wear_reviews SET rating = 3, shared = (COALESCE(@share, 1) = 1)
+    WHERE inspection_id IN (SELECT id FROM seeded);
 DROP TEMPORARY TABLE seeded;
 
 -- 프로필을 seed 직후 상태로 되돌림. 항목은 A안만 남기고(뺀 것은 다시 넣음), weight는 미리 넣은 후기 2개만큼
