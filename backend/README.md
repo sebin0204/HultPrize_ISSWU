@@ -59,6 +59,13 @@ powershell -ExecutionPolicy Bypass -File scripts/seed-demo.ps1
 ```
 
 ### 착용 후기 형식 이전 (한 번만)
+이전과 데모 계정 재생성을 한 번에 하려면 아래 스크립트를 실행함. 바뀔 건수를 보여 주고 확인을 받은 뒤 옮기며, 새 서버를 켜라고 하면 다른 창에서 `.\gradlew bootRun`을 실행함. 이메일과 비밀번호는 실행 중에 입력함.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/recreate-demo.ps1
+```
+
+이전만 하려면 다음과 같이 함.
 예전 느낌 코드로 저장한 후기가 있는 DB는 **새 서버를 켜기 전에** 옮김 (`docs/codes.md` 4-4). 먼저 `@apply = 0`으로 실행해 바뀔 건수를 확인하고, 이상이 없으면 `1`로 다시 실행함. 표에 없는 값이 있으면 아무것도 바꾸지 않고 멈춤. 옮긴 뒤에는 예전 버전의 서버를 켜지 않음.
 
 ```powershell
