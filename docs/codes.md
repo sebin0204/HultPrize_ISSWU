@@ -7,7 +7,7 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 
 ## 1. 체크 항목 (TriggerCode)
 
-온보딩 체크 칩, AI 탐지 결과, 판정 항목에 공통으로 쓰임.
+온보딩 체크 칩, AI 탐지 결과, 판정 항목에 공통으로 쓰임. `STRUCTURE`·`SENSATION` 코드는 착용 후기의 불편 항목에도 씀 (4-2).
 
 - 코드 순서(정렬 기준)는 `MATERIAL` → `STRUCTURE` → `SENSATION` 표 순서를 따름
 - 탐지 규칙: 리뷰 한 문장이 여러 코드의 근거가 될 수 있음 (예: 울 옷의 "따가워요" → `WOOL`과 `PRICKLY_TEXTURE` 둘 다). 놓치는 것보다 겹치는 게 안전함
@@ -111,16 +111,31 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 
 ## 4. 착용 후기 (F-17)
 
-### 4-1. 느낌 (WearFeedback)
+### 4-1. 느낌 (WearFeeling)
+
+첫 질문. 둘 중 하나를 고름
 
 | code | label |
 |---|---|
-| `TICKLISH` | 간지러웠음 |
-| `PRICKLY` | 따가웠음 |
-| `TIGHT` | 조였음 |
-| `COMFORTABLE` | 잘 입음 |
+| `COMFORTABLE` | 잘 입었어요 |
+| `UNCOMFORTABLE` | 불편했어요 |
 
-### 4-2. 불편 부위 (BodyPart)
+### 4-2. 불편 항목
+
+`UNCOMFORTABLE`일 때 여러 개를 고름. 새 코드를 두지 않고 1장의 `STRUCTURE`·`SENSATION` TriggerCode를 그대로 씀. `MATERIAL` 코드는 쓰지 않음. label도 1장의 것을 씀
+
+| 화면 묶음 | code |
+|---|---|
+| 촉감 | `ROUGH_TEXTURE`, `PRICKLY_TEXTURE`, `CHAFING`, `STATIC`, `STIFF` |
+| 옷 구조 | `NECK_TAG`, `PATCH_TRIM`, `EMBELLISHMENT`, `BACK_PRINT`, `THICK_SEAM` |
+| 무게·열감 | `HEAVY_FABRIC`, `THICK_FABRIC`, `WARM_FABRIC` |
+| 압박감 | `NECK_TIGHT`, `CUFF_TIGHT`, `WAIST_BAND` |
+
+- 직접 입력("그 외", `otherText`)을 AI가 분류한 `otherCode`도 위 16개 중 하나이거나 `null`임 (api.md 2-4)
+
+### 4-3. 불편 부위 (BodyPart)
+
+`UNCOMFORTABLE`일 때만 고름
 
 | code | label |
 |---|---|
@@ -134,6 +149,23 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 | `OTHER` | 기타 |
 
 - 불편 부위 "없음"은 코드 없이 빈 배열로 보냄
+
+### 4-4. 예전 후기 옮기기
+
+예전 느낌 코드(`feedbacks`)로 저장된 후기는 아래 표대로 한 번 옮김. `memo`, `rating`, 남긴 시각은 그대로 둠
+
+| 예전 값 | `feeling` | `discomforts` | `bodyParts` |
+|---|---|---|---|
+| `PRICKLY` | `UNCOMFORTABLE` | `PRICKLY_TEXTURE` | 그대로 |
+| `TICKLISH` | `UNCOMFORTABLE` | `PRICKLY_TEXTURE` | 그대로 |
+| `TIGHT` (부위에 `NECK`) | `UNCOMFORTABLE` | `NECK_TIGHT` | 그대로 |
+| `TIGHT` (부위에 `ARM`) | `UNCOMFORTABLE` | `CUFF_TIGHT` | 그대로 |
+| `TIGHT` (부위에 `WAIST`) | `UNCOMFORTABLE` | `WAIST_BAND` | 그대로 |
+| `COMFORTABLE` | `COMFORTABLE` | 빈 배열 | 빈 배열로 비움 |
+
+- 한 후기에 값이 여러 개면 새 항목을 모두 합치고 같은 것은 한 번만 남김. `TIGHT`의 부위가 여러 개면 해당하는 항목을 모두 넣음
+- `otherText`, `otherCode`는 `null`
+- 옮기는 스크립트는 **표에 없는 값을 하나라도 만나면 아무것도 바꾸지 않고 멈춰서 알려 줌** (어느 검사의 어떤 값인지). 표에 없는 값: 모르는 느낌 코드, `TIGHT`인데 부위가 없거나 `NECK`·`ARM`·`WAIST` 밖의 부위가 있는 것, `COMFORTABLE`이 다른 느낌과 같이 있는 것
 
 ---
 
