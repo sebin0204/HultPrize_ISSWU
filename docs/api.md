@@ -181,15 +181,18 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 
 ```json
 "wearReview": {
-  "feedbacks": ["PRICKLY"],
+  "feeling": "UNCOMFORTABLE",
+  "discomforts": ["PRICKLY_TEXTURE"],
+  "otherText": "소매 끝 실밥이 계속 닿아요",
+  "otherCode": "THICK_SEAM",
   "bodyParts": ["NECK"],
   "memo": "목 뒤가 따갑다고 함",
   "rating": 2,
   "createdAt": "2026-12-11T10:00:00"
 }
 ```
-- `feedbacks`, `bodyParts`, `memo`, `rating`은 후기를 보낼 때(1-7)와 같은 값이고, `createdAt`(후기를 남긴 시각)만 더함
-- `memo`, `rating`은 안 썼으면 `null`, `bodyParts`는 안 골랐으면 빈 배열
+- `feeling`, `discomforts`, `otherText`, `bodyParts`, `memo`, `rating`은 후기를 보낼 때(1-7)와 같은 값이고, `otherCode`(2-4)와 `createdAt`(후기를 남긴 시각)을 더함
+- `otherText`, `otherCode`, `memo`, `rating`은 없으면 `null`, `discomforts`, `bodyParts`는 안 골랐으면 빈 배열
 - 검사 기록 목록(1-5)에는 넣지 않고 지금처럼 `wearReviewed`만 줌
 
 **내 기준 축 관련 주의** (`basis = PROFILE`일 때만)
@@ -269,15 +272,47 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 ### 1-7. 착용 후기 (F-17~F-19)
 
 **`POST /api/inspections/{id}/wear-review`**
+
+- 요청·응답 형식이 이전과 호환되지 않으므로 **BE와 FE는 같은 날 머지함**. 예전에 저장한 후기는 codes.md 4-4대로 옮김
+
 ```json
-{ "feedbacks": ["PRICKLY"], "bodyParts": ["NECK"], "memo": "목 뒤가 따갑다고 함", "rating": 2 }
+{
+  "feeling": "UNCOMFORTABLE",
+  "discomforts": ["PRICKLY_TEXTURE", "NECK_TAG"],
+  "otherText": "소매 끝 실밥이 계속 닿아요",
+  "bodyParts": ["NECK"],
+  "memo": "목 뒤가 따갑다고 함",
+  "rating": 2
+}
 ```
-- `feedbacks`: 1개 이상 필수. `bodyParts`, `memo`, `rating`은 선택
-- `COMFORTABLE`은 다른 느낌과 같이 보낼 수 없음
-- `feedbacks`가 없거나 비어 있거나, `COMFORTABLE`이 다른 느낌과 같이 오면 `400 INVALID_INPUT`
-- `rating`: 1~5 정수
-- `memo`: 최대 500자. 넘으면 `400 INVALID_INPUT`
+```json
+{ "feeling": "COMFORTABLE", "memo": "하루 종일 편했음", "rating": 5 }
+```
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `feeling` | string | O | `COMFORTABLE` 또는 `UNCOMFORTABLE` (codes.md 4-1) |
+| `discomforts` | string[] | X | 불편 항목 (codes.md 4-2). `UNCOMFORTABLE`일 때만. 같은 값은 한 번만 남김 |
+| `otherText` | string | X | "그 외" 직접 입력. `UNCOMFORTABLE`일 때만. 앞뒤 공백을 자르고 100자 이하. 빈 글이면 안 보낸 것으로 봄 |
+| `bodyParts` | string[] | X | 불편 부위 (codes.md 4-3). `UNCOMFORTABLE`일 때만 |
+| `memo` | string | X | 나만 보는 메모. 최대 500자. 분류하지 않고, 공유 기능이 생겨도 공개하지 않음 |
+| `rating` | integer | X | 1~5 |
+
+- `UNCOMFORTABLE`이면 `discomforts`와 `otherText` 중 하나는 있어야 함. 세부 코드 없이 `otherText`만 있어도 됨
+- 다음은 `400 INVALID_INPUT`
+  - `feeling`이 없음
+  - `COMFORTABLE`인데 `discomforts`, `otherText`, `bodyParts` 중 하나라도 값이 있음 (빈 배열과 `null`은 괜찮음)
+  - `UNCOMFORTABLE`인데 `discomforts`가 비어 있고 `otherText`도 없음
+  - `discomforts`에 `MATERIAL` 코드나 없는 코드가 있음
+  - `otherText`나 `memo`가 길이를 넘음, `rating`이 1~5가 아님
 - 같은 검사에 후기를 두 번 보내면 `400 INVALID_INPUT` (`message`: "이미 후기를 남긴 검사예요")
+
+**`otherText` 분류 (`otherCode`)**
+- `otherText`가 있으면 BE가 AI 분석 서비스(2-4)로 분류해 `otherCode`에 저장함. 맞는 코드가 없으면 `null`
+- AI 호출이 실패하거나 시간을 넘겨도 후기는 저장하고 `otherCode`만 `null`로 둠. 나중에 다시 분류하지 않음
+- 요청에 `otherCode`를 보내도 쓰지 않음
+- `otherText`는 개인적인 내용일 수 있음. 로그에 남기지 않고, 분류와 본인의 후기 조회 말고는 쓰지 않음
+
 - 응답: `201`
 ```json
 {
@@ -286,15 +321,32 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
   ]
 }
 ```
-- `reason`은 항목 종류에 따라 아래 문구를 씀. `N`은 불편 기록이 있었던 검사 수
+- `reason`은 항목 종류에 따라 아래 문구를 씀. `N`은 아래 "프로필 추가 제안"에서 센 수
 
 | 항목 종류 | 문구 | 예 |
 |---|---|---|
 | `MATERIAL` | `{label}이/가 들어간 옷에서 불편 기록이 N번 있었어요` (받침이 있으면 "이", 없으면 "가") | 아크릴이 들어간 옷에서 불편 기록이 3번 있었어요 |
-| `STRUCTURE`, `SENSATION` | `'{label}' 항목이 발견된 옷에서 불편 기록이 N번 있었어요` | '제품 태그' 항목이 발견된 옷에서 불편 기록이 3번 있었어요 |
+| `STRUCTURE`, `SENSATION` | `'{label}' 때문에 불편했던 기록이 N번 있었어요` | '제품 태그' 때문에 불편했던 기록이 3번 있었어요 |
 
-- 착용 후기로 올리는 weight(+0.5, F-18)는 프로필 항목에만 적용함. 관련 주의 항목(1-4)에는 적용하지 않음
-- 프로필 제안 횟수는 관련 주의와 상관없이 탐지 기록 기준으로 셈
+- "불편 기록"은 `feeling = UNCOMFORTABLE`인 후기임. **고른 코드**는 그 후기의 `discomforts`와 `otherCode`를 합친 것
+
+**weight 상향 (F-18)** — 불편 기록을 남기면 아래 프로필 항목의 weight를 +0.5 올림. 한 후기에서 항목마다 한 번만
+
+| 항목 종류 | 올리는 대상 |
+|---|---|
+| `STRUCTURE`, `SENSATION` | 프로필에 있고 이번 후기에서 고른 코드 (그 검사의 판정과 상관없음) |
+| `MATERIAL` | 그 검사 결과에서 `CAUTION`인 프로필 항목 (`basis = PROFILE`일 때) |
+
+**프로필 추가 제안 (F-19)**
+
+| 항목 종류 | `N`으로 세는 것 | 이번에 제안할 수 있는 코드 |
+|---|---|---|
+| `STRUCTURE`, `SENSATION` | 그 코드를 고른 불편 기록 수 | 이번 후기에서 고른 코드 |
+| `MATERIAL` | 그 소재가 탐지된 검사의 불편 기록 수 | 이번 검사에서 탐지된 소재 |
+
+- 지금 프로필에 있는 코드는 제안하지 않음
+- `N`이 3의 배수(3, 6, 9…)가 될 때만 제안함
+- 횟수는 남아 있는 후기로 셈. 예전에 저장한 후기도 옮긴 값(codes.md 4-4)으로 같은 규칙에 따라 셈. 이미 올라간 weight는 다시 계산하지 않음
 - `profileSuggestions`가 있으면 FE는 "프로필에 추가할까요?" 팝업을 보여 줌 (F-19)
 - 사용자가 수락하면 FE는 `PUT /api/profile`로 항목을 추가해 저장함 (1-1처럼 모든 필드를 보냄)
 
@@ -363,7 +415,10 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
       "inspectionId": 15,
       "productName": "울 혼방 라운드 니트",
       "imageUrl": "https://example.com/img.jpg",
-      "feedbacks": ["PRICKLY"],
+      "feeling": "UNCOMFORTABLE",
+      "discomforts": ["PRICKLY_TEXTURE"],
+      "otherText": "소매 끝 실밥이 계속 닿아요",
+      "otherCode": "THICK_SEAM",
       "bodyParts": ["NECK"],
       "memo": "목 뒤가 따갑다고 함",
       "rating": 2,
@@ -373,7 +428,10 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
       "inspectionId": 14,
       "productName": null,
       "imageUrl": null,
-      "feedbacks": ["COMFORTABLE"],
+      "feeling": "COMFORTABLE",
+      "discomforts": [],
+      "otherText": null,
+      "otherCode": null,
       "bodyParts": [],
       "memo": "하루 종일 편했음",
       "rating": 5,
@@ -383,7 +441,10 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
       "inspectionId": 12,
       "productName": "케이블 니트",
       "imageUrl": "https://example.com/img2.jpg",
-      "feedbacks": ["PRICKLY", "TICKLISH"],
+      "feeling": "UNCOMFORTABLE",
+      "discomforts": ["PRICKLY_TEXTURE", "CUFF_TIGHT"],
+      "otherText": null,
+      "otherCode": null,
       "bodyParts": ["NECK", "ARM"],
       "memo": "입자마자 벗음",
       "rating": null,
@@ -392,8 +453,8 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
   ]
 }
 ```
-- `reviews`: 후기를 남긴 시각(`createdAt`) 최신순. `COMFORTABLE`(잘 입음) 후기도 포함
-  - `feedbacks`, `bodyParts`, `memo`, `rating`, `createdAt`의 값 규칙은 1-4의 `wearReview`와 같음 (`memo`·`rating`은 없으면 `null`, `bodyParts`는 없으면 빈 배열)
+- `reviews`: 후기를 남긴 시각(`createdAt`) 최신순. `COMFORTABLE`(잘 입었어요) 후기도 포함
+  - `feeling`, `discomforts`, `otherText`, `otherCode`, `bodyParts`, `memo`, `rating`, `createdAt`의 값 규칙은 1-4의 `wearReview`와 같음 (`otherText`·`otherCode`·`memo`·`rating`은 없으면 `null`, `discomforts`·`bodyParts`는 없으면 빈 배열)
   - `productName`, `imageUrl`은 그 검사의 값. 없으면 `null` (캡처 검사의 `imageUrl`은 `null`)
 - 후기가 하나도 없으면 `{ "reviews": [] }`
 - 페이지 나누기는 MVP에서 하지 않음
@@ -402,8 +463,8 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 
 **FE 참고**
 - 마이페이지 "내 착용 기록" 카드: `reviews` 개수("후기 N개") + 전체 보기
-- 전체 보기 화면: `reviews` 목록. 탭(전체 / 불편했던 옷 / 잘 맞았던 옷)과 탭 숫자는 `feedbacks`에 `COMFORTABLE`이 있는지로 FE가 거르고 셈
-- 목록의 한 줄을 누르면 결과지로 바로 가지 않고 후기 상세 창(만족도(`rating`)·느낌·부위·메모 전체)이 열리고, 거기서 "이 옷 결과지 보기"로 `GET /api/inspections/{inspectionId}` 화면으로 이동함
+- 전체 보기 화면: `reviews` 목록. 탭(전체 / 불편했던 옷 / 잘 맞았던 옷)과 탭 숫자는 `feeling`이 `COMFORTABLE`인지로 FE가 거르고 셈
+- 목록의 한 줄을 누르면 결과지로 바로 가지 않고 후기 상세 창(만족도(`rating`)·느낌·불편 항목·직접 입력·부위·메모 전체)이 열리고, 거기서 "이 옷 결과지 보기"로 `GET /api/inspections/{inspectionId}` 화면으로 이동함
 - 결과지 상품명 아래 "구매함 · 착용 후기 남김" 상태 줄의 "후기 보기"를 눌러도 같은 후기 상세 창이 열림 (1-4의 `wearReview` 사용)
 
 ---
@@ -463,3 +524,21 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 ### 2-3. 상태 확인
 
 **`GET /health`** → `{ "status": "ok" }`
+
+### 2-4. 후기 직접 입력 분류 (F-17)
+
+**`POST /classify-discomfort`**
+```json
+{ "text": "소매 끝 실밥이 계속 닿아요" }
+```
+- `text`: 착용 후기의 `otherText`(1-7). 앞뒤 공백을 자른 1~100자
+- 응답: `200`
+```json
+{ "code": "THICK_SEAM" }
+```
+- `code`: 후기 불편 항목 16개(codes.md 4-2) 중 글에 가장 가까운 것 **하나**. 맞는 것이 없거나 애매하면 `null`. `MATERIAL` 코드는 주지 않음
+- `text`가 비어 있거나 100자를 넘으면 `400 INVALID_INPUT`
+- LLM 호출이 실패하거나 결과를 해석하지 못하면 `502 ANALYSIS_FAILED`
+- LLM 키나 모델이 없으면(mock) `{ "code": null }`
+- 시간 제한: AI의 LLM 호출은 8초, 재시도 없음. BE는 연결 3초, 응답 10초까지 기다리고 넘으면 `otherCode`를 `null`로 저장함
+- `text`는 개인적인 내용일 수 있으므로 AI와 BE 모두 로그에 남기거나 저장해 두지 않음 (BE가 후기에 저장하는 것은 제외)
