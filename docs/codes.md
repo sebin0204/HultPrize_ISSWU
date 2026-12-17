@@ -81,10 +81,12 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 
 | code | label | 의미 |
 |---|---|---|
-| `SAFE` | 안심 | 해당 항목이 상품에서 탐지되지 않음 |
+| `SAFE` | 안심 | 해당 항목이 상품 정보와 리뷰를 확인했는데 탐지되지 않음 |
 | `CAUTION` | 주의 | 해당 항목이 상품 정보 또는 리뷰에서 탐지됨 |
+| `UNKNOWN` | 확인 불가 | 항목을 판단할 정보를 읽지 못함 (소재 정보를 못 읽음, 캡처에서 관련 내용을 찾지 못함, 링크 검사인데 리뷰가 없음) |
 
 - `SAFE`의 "탐지되지 않음"은 "문제없음"과 다름. 찾지 못한 경우는 `note`로 구분함 (api.md 1-4)
+- `UNKNOWN`은 `basis = PROFILE`일 때만 나옴. 안심 개수와 주의 개수에 넣지 않고 따로 셈 (api.md 1-4)
 
 ### 3-2. 판정 기준 (JudgeBasis)
 
@@ -152,7 +154,7 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 
 ### 4-4. 예전 후기 옮기기
 
-예전 느낌 코드(`feedbacks`)로 저장된 후기는 아래 표대로 한 번 옮김. `memo`, `rating`, 남긴 시각은 그대로 둠
+예전 느낌 코드(`feedbacks`)로 저장된 후기는 아래 표대로 한 번 옮김. `memo`(지금의 `content`), `rating`, 남긴 시각은 그대로 둠
 
 | 예전 값 | `feeling` | `discomforts` | `bodyParts` |
 |---|---|---|---|
@@ -190,15 +192,17 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 
 | code | label |
 |---|---|
-| `TSHIRT` | 티셔츠 |
-| `KNIT` | 니트 |
-| `SHIRT_BLOUSE` | 셔츠·블라우스 |
-| `SWEATSHIRT_HOODIE` | 맨투맨·후드 |
-| `PANTS` | 바지 |
-| `SKIRT` | 스커트 |
+| `TOP` | 상의 |
+| `BOTTOM` | 하의 |
 | `DRESS` | 원피스 |
 | `OUTER` | 아우터 |
+| `SOCKS` | 양말 |
+| `HAT_GLOVE_SCARF` | 모자·장갑·목도리 |
 | `OTHER` | 기타 |
+
+- 위에 없는 옷(속옷, 수영복, 신발 등)은 `OTHER`
+- 이 코드 교체는 **FE와 같은 날 머지함**
+- 예전 코드로 저장된 상품은 BE가 한 번 옮김: `TSHIRT`, `KNIT`, `SHIRT_BLOUSE`, `SWEATSHIRT_HOODIE` → `TOP`, `PANTS`, `SKIRT` → `BOTTOM`, `DRESS`·`OUTER`·`OTHER`는 그대로
 
 ## 7. 쇼핑몰 (ShopCode)
 
