@@ -1,4 +1,4 @@
-﻿# 착용 후기 형식을 옮기고 데모 계정을 다시 만든 뒤, 2245061에서 거친 소재 제안을 확인하고 seed 직후 상태로 되돌림.
+﻿# 후기 형식과 후기 글(content), 옷 종류 코드를 옮기고 데모 계정을 다시 만든 뒤, 2245061에서 거친 소재 제안을 확인하고 seed 직후 상태로 되돌림.
 # 이메일과 비밀번호는 실행할 때 입력받으며 파일에 남기지 않음. 실행법은 backend/README.md 참고.
 param([string]$BaseUrl = "http://localhost:8080")
 
@@ -13,17 +13,20 @@ function Invoke-Sql($prefix, $file) {
     if ($LASTEXITCODE -ne 0) { throw "SQL 실패: $file" }
 }
 
-Write-Host "== 1. 착용 후기 이전: 바뀔 건수 확인"
+Write-Host "== 1. 후기 형식 이전(예전 느낌 코드): 바뀔 건수 확인"
 Invoke-Sql "SET @apply = 0;" "scripts/migrate-wear-reviews.sql"
+Write-Host "== 1-2. 후기 글(memo -> content)과 옷 종류 코드 이전: 바뀔 건수 확인"
+Invoke-Sql "SET @apply = 0;" "scripts/migrate-wireframe-v2.sql"
 if ((Read-Host "위 내용대로 옮길까요? (y/N)") -eq "y") {
     Invoke-Sql "SET @apply = 1;" "scripts/migrate-wear-reviews.sql"
+    Invoke-Sql "SET @apply = 1;" "scripts/migrate-wireframe-v2.sql"
 } else { Write-Host "옮기지 않고 끝냄"; exit 1 }
 
 Write-Host "== 2. 새 서버 확인"
 while ($true) {
     try {
         $docs = (Invoke-WebRequest "$BaseUrl/v3/api-docs" -UseBasicParsing).Content
-        if ($docs -notmatch "discomforts") { throw "예전 버전 서버임" }
+        if ($docs -notmatch "unknownCount") { throw "예전 버전 서버임" }
         break
     } catch {
         Read-Host "예전 서버가 켜져 있으면 끄고, 다른 창의 backend에서 .\gradlew bootRun 을 실행한 뒤 Enter ($($_.Exception.Message))" | Out-Null
@@ -63,7 +66,6 @@ try {
     $token = (Invoke-Api POST "/api/auth/login" @{ email = $env:DEMO_EMAIL; password = (Get-PlainPassword) }).accessToken
     $headers.Authorization = "Bearer $token"
     $id = (Invoke-Api POST "/api/inspections" @{ url = "https://www.29cm.co.kr/products/2245061" }).inspectionId
-    Invoke-Api POST "/api/inspections/$id/purchase" $null
     $result = Invoke-Api POST "/api/inspections/$id/wear-review" @{ feeling = "UNCOMFORTABLE"; discomforts = @("ROUGH_TEXTURE"); bodyParts = @("NECK") }
     if (@($result.profileSuggestions).code -contains "ROUGH_TEXTURE") {
         Write-Host "확인: 거친 소재 제안이 뜸" -ForegroundColor Green
@@ -72,7 +74,7 @@ try {
     }
     $result.profileSuggestions | ForEach-Object { Write-Host "  $($_.code): $($_.reason)" }
 
-    Write-Host "== 5. 확인용 검사를 지우고 seed 직후 상태로 되돌리기"
+    Write-Host "== 5. 확인용 검사를 지우고 seed 직후 상태로 되돌리기 (데모 후기 공유는 켬)"
     Invoke-Sql "SET @email = '$email';" "scripts/reset-demo.sql"
     $left = @((Invoke-Api GET "/api/inspections" $null).inspections)
     Write-Host "데모 계정 검사 $($left.Count)건. 끝"

@@ -229,10 +229,10 @@ class RestAiClientTests {
 
     @Test
     void classifiesGarmentAsInDocument() throws Exception {
-        response = "{\"garmentType\":\"KNIT\"}";
+        response = "{\"garmentType\":\"TOP\"}";
 
         assertThat(client(Duration.ofSeconds(5)).classifyGarment("  " + "가".repeat(250) + " "))
-                .contains(GarmentType.KNIT);
+                .contains(GarmentType.TOP);
         // 이름은 앞 200자만 보냄
         assertThat(objectMapper.readTree(receivedBody.get()).get("name").asText()).isEqualTo("가".repeat(200));
     }
@@ -254,7 +254,7 @@ class RestAiClientTests {
 
     @Test
     void leavesGarmentEmptyWhenAiIsTooSlow() {
-        response = "{\"garmentType\":\"KNIT\"}";
+        response = "{\"garmentType\":\"TOP\"}";
         delayMillis = 2_000;
 
         assertThat(client(Duration.ofMillis(200)).classifyGarment("니트")).isEmpty();

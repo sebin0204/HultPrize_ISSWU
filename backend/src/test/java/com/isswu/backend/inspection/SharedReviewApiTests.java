@@ -81,6 +81,8 @@ class SharedReviewApiTests {
             new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'});
 
     private static final AtomicLong PRODUCTS = new AtomicLong(700_000);
+    /** 상품 번호별 가짜 상품 이름. 없으면 "시험 니트". */
+    private static final Map<Long, String> NAMES = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Autowired
     private MockMvc mockMvc;
@@ -107,11 +109,14 @@ class SharedReviewApiTests {
         jdbcTemplate.update("delete from analysis_cache");
         jdbcTemplate.update("delete from product_garments");
         jdbcTemplate.update("update wear_reviews set shared = false");
+        NAMES.clear();
         when(fetcher.fetch(any())).thenAnswer(invocation -> {
             URI uri = invocation.getArgument(0);
-            return uri.getHost().startsWith("review-api")
-                    ? Cm29Fixtures.reviews("까슬해요")
-                    : Cm29Fixtures.page("시험 니트");
+            if (uri.getHost().startsWith("review-api")) {
+                return Cm29Fixtures.reviews("까슬해요");
+            }
+            String id = uri.getPath().replaceAll("\\D+", "");
+            return Cm29Fixtures.page(NAMES.getOrDefault(id.isEmpty() ? 0L : Long.parseLong(id), "시험 니트"));
         });
     }
 
@@ -178,7 +183,7 @@ class SharedReviewApiTests {
         long inspection = inspect(author, product, List.of(), List.of(), "?utm_source=private-query");
         doReturn(Optional.of(TriggerCode.THICK_SEAM)).when(aiClient).classifyDiscomfort(anyString());
         send(author, review(inspection, "\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"ROUGH_TEXTURE\"],"
-                + "\"otherText\":\"비밀직접입력\",\"bodyParts\":[\"NECK\"],\"memo\":\"비밀메모\",\"rating\":2,\"shared\":true"))
+                + "\"otherText\":\"비밀직접입력\",\"bodyParts\":[\"NECK\"],\"content\":\"공개후기글\",\"rating\":2,\"shared\":true"))
                 .andExpect(status().isCreated());
 
         Person viewer = account("보는이");
@@ -190,11 +195,19 @@ class SharedReviewApiTests {
             long own = inspect(person, product, List.of(), List.of());
             responses.add(ok(person, get("/api/inspections/" + own)).get("sharedReviews"));
         }
+        // 세 번째마다 있는 결과지 요약에는 후기 목록이 없음
+        for (int i = 0; i < responses.size(); i++) {
+            if (i % 3 != 2) {
+                assertThat(responses.get(i).toString()).contains("작성자", "https://www.29cm.co.kr/products/" + product);
+            }
+        }
         assertThat(responses).allSatisfy(response -> assertThat(response.toString())
-                .contains("작성자", "https://www.29cm.co.kr/products/" + product)
                 .doesNotContain("비밀", author.email(), "utm_source", "memo", "otherText", "email",
                         "inspectionId", "customNote", "dailyImpact", "triggers", "weight"));
 
+        // 후기 글은 공유한 글이라 목록과 옷별 후기에는 나가고, 결과지 요약에는 후기가 없음
+        assertThat(responses.get(0).toString()).contains("공개후기글");
+        assertThat(responses.get(1).toString()).contains("공개후기글");
         // 문서 예시와 같은 필드만 내보냄
         assertThat(fieldNames(responses.get(0))).isEqualTo(fieldNames(DocumentExamples.apiExample("1-10")));
         assertThat(fieldNames(responses.get(0).at("/reviews/0")))
@@ -230,11 +243,11 @@ class SharedReviewApiTests {
         profile(other, "[\"STATIC\"]");
 
         long knit = newProduct();
-        garment(GarmentType.KNIT);
+        garment(GarmentType.TOP);
         sharedReview(author, knit, "\"feeling\":\"COMFORTABLE\",\"rating\":5",
                 List.of(new AnalysisResult.Material(TriggerCode.WOOL, "울", 30)), List.of());
         long pants = newProduct();
-        garment(GarmentType.PANTS);
+        garment(GarmentType.BOTTOM);
         sharedReview(other, pants, "\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"CHAFING\"],\"rating\":3",
                 List.of(new AnalysisResult.Material(null, "폴리아미드", 100)), List.of());
         long unknown = newProduct();
@@ -248,17 +261,57 @@ class SharedReviewApiTests {
         assertThat(products(viewer, "?comfortable=true")).containsExactly(unknown, knit);
         assertThat(products(viewer, "?comfortable=false")).containsExactly(unknown, pants, knit);
         assertThat(products(viewer, "?similar=true")).containsExactly(knit);
-        assertThat(products(viewer, "?garmentType=KNIT,PANTS")).containsExactly(pants, knit);
+        assertThat(products(viewer, "?garmentType=TOP,BOTTOM")).containsExactly(pants, knit);
         assertThat(products(viewer, "?garmentType=OTHER")).containsExactly(unknown);
         assertThat(products(viewer, "?material=WOOL,NYLON")).containsExactly(pants, knit);
         assertThat(products(viewer, "?material=COTTON")).isEmpty();
         assertThat(products(viewer, "?minRating=3")).containsExactly(pants, knit);
         assertThat(products(viewer, "?minRating=4")).containsExactly(knit);
         assertThat(products(viewer, "?excludeMyMaterials=true")).containsExactly(pants);
-        assertThat(products(viewer, "?comfortable=true&similar=true&garmentType=KNIT&material=WOOL&minRating=4"))
+        assertThat(products(viewer, "?comfortable=true&similar=true&garmentType=TOP&material=WOOL&minRating=4"))
                 .containsExactly(knit);
-        assertThat(products(viewer, "?comfortable=true&garmentType=PANTS")).isEmpty();
+        assertThat(products(viewer, "?comfortable=true&garmentType=BOTTOM")).isEmpty();
         assertThat(total(viewer, "?comfortable=true")).isEqualTo(2);
+    }
+
+    @Test
+    void searchesProductNames() throws Exception {
+        Person author = account("작성자");
+        long knit = newProduct();
+        NAMES.put(knit, "울 혼방 라운드 니트");
+        long pants = newProduct();
+        NAMES.put(pants, "코튼 와이드 팬츠");
+        long english = newProduct();
+        NAMES.put(english, "Cashmere Knit Cardigan");
+        sharedReview(author, knit, "\"feeling\":\"COMFORTABLE\"");
+        sharedReview(author, pants, "\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"]");
+        sharedReview(author, english, "\"feeling\":\"COMFORTABLE\"");
+        Person viewer = guest();
+
+        assertThat(products(viewer, "?q=니트")).containsExactly(knit);
+        // 공백으로 나눈 단어가 모두 들어 있으면 순서와 상관없이 맞음
+        assertThat(products(viewer, "?q=울 니트")).containsExactly(knit);
+        assertThat(products(viewer, "?q=니트 울")).containsExactly(knit);
+        assertThat(products(viewer, "?q=울 팬츠")).isEmpty();
+        // 대소문자를 구분하지 않고 앞뒤 공백은 자름
+        assertThat(products(viewer, "?q=  CASHMERE knit ")).containsExactly(english);
+        // 비어 있으면 안 보낸 것으로 봄
+        assertThat(products(viewer, "?q=   ")).containsExactly(english, pants, knit);
+        // 다른 필터와 함께 씀
+        assertThat(products(viewer, "?q=니트&comfortable=true")).containsExactly(knit);
+        assertThat(products(viewer, "?q=팬츠&comfortable=true")).isEmpty();
+        assertThat(total(viewer, "?q=니트")).isEqualTo(1);
+        // 이름이 없는 상품은 검색에 걸리지 않음
+        jdbcTemplate.update("update inspections set product_name = null where product_url like ?", "%/products/" + knit);
+        assertThat(products(viewer, "?q=니트")).isEmpty();
+        assertThat(products(viewer, "")).hasSize(3);
+    }
+
+    @Test
+    void limitsSearchTextToFiftyCharacters() throws Exception {
+        assertThat(products(guest(), "?q=" + "가".repeat(50))).isEmpty();
+        assertThat(products(guest(), "?q= " + "가".repeat(50) + " ")).isEmpty(); // 자른 뒤 50자
+        expectError(send(guest(), get("/api/shared-reviews?q=" + "가".repeat(51))), 400, "INVALID_INPUT");
     }
 
     @ParameterizedTest
@@ -386,7 +439,7 @@ class SharedReviewApiTests {
         JsonNode none = ok(viewer, get("/api/inspections/" + own)).get("sharedReviews");
         assertThat(none.get("totalCount").asInt()).isZero();
         assertThat(none.get("productId").asLong()).isEqualTo(product);
-        assertThat(none.get("preview")).isEmpty();
+        assertThat(none.has("preview")).isFalse();
         assertThat(none.get("topDiscomforts")).isEmpty();
         assertThat(ok(viewer, get(path)).at("/summary/totalCount").asInt()).isZero();
 
@@ -407,9 +460,7 @@ class SharedReviewApiTests {
 
         JsonNode section = ok(viewer, get("/api/inspections/" + own)).get("sharedReviews");
         assertThat(section.get("totalCount").asInt()).isEqualTo(5);
-        assertThat(section.get("preview")).hasSize(2);
-        assertThat(section.at("/preview/0/discomforts/0").asText()).isEqualTo("CHAFING");
-        assertThat(section.at("/preview/1/discomforts/0").asText()).isEqualTo("NECK_TIGHT");
+        assertThat(section.has("preview")).isFalse(); // 목록은 1-11로 불러옴
         // 링크 검사 응답에도 담김
         assertThat(body(send(viewer, link(product, ""))).at("/sharedReviews/totalCount").asInt()).isEqualTo(5);
 
@@ -437,13 +488,13 @@ class SharedReviewApiTests {
 
         // 분류를 못 해도 검사는 정상이고 다음 검사 때 다시 부름
         send(person, link(product, "")).andExpect(status().isCreated());
-        doReturn(Optional.of(GarmentType.KNIT)).when(aiClient).classifyGarment("시험 니트");
+        doReturn(Optional.of(GarmentType.TOP)).when(aiClient).classifyGarment("시험 니트");
         send(person, link(product, "")).andExpect(status().isCreated());
         send(guest(), link(product, "")).andExpect(status().isCreated());
 
         verify(aiClient, times(2)).classifyGarment("시험 니트");
         assertThat(jdbcTemplate.queryForObject("select garment_type from product_garments", String.class))
-                .isEqualTo("KNIT");
+                .isEqualTo("TOP");
         send(person, multipart("/api/inspections/capture").file(IMAGE)).andExpect(status().isCreated());
         verify(aiClient, times(2)).classifyGarment(anyString());
     }

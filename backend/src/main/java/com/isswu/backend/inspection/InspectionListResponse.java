@@ -13,6 +13,7 @@ public record InspectionListResponse(List<Entry> inspections) {
             String imageUrl,
             int safeCount,
             int cautionCount,
+            int unknownCount,
             boolean purchased,
             boolean wearReviewed,
             @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt) {

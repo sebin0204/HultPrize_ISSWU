@@ -34,7 +34,7 @@ public record InspectionResponse(
     public record Material(TriggerCode code, String label, Integer percent) {
     }
 
-    public record Summary(JudgeBasis basis, int safeCount, int cautionCount, Integer reviewCount) {
+    public record Summary(JudgeBasis basis, int safeCount, int cautionCount, int unknownCount, Integer reviewCount) {
     }
 
     /**
@@ -52,7 +52,7 @@ public record InspectionResponse(
             String otherText,
             TriggerCode otherCode,
             List<BodyPart> bodyParts,
-            String memo,
+            String content,
             Integer rating,
             @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt,
             boolean shared,

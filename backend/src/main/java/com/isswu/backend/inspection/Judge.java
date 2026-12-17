@@ -3,6 +3,7 @@ package com.isswu.backend.inspection;
 import com.isswu.backend.ai.AnalysisResult;
 import com.isswu.backend.ai.AnalysisResult.Detection;
 import com.isswu.backend.code.AxisCode;
+import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.TriggerType;
@@ -41,9 +42,14 @@ final class Judge {
         }
     }
 
-    /** @param weights 프로필 항목별 내부 weight. 비어 있으면 일반 기준으로 판정함 */
-    static Result judge(Map<TriggerCode, Double> weights, AnalysisResult analysis) {
-        return weights.isEmpty() ? judgeByAxes(analysis) : judgeByProfile(weights, analysis);
+    /**
+     * @param weights 프로필 항목별 내부 weight. 비어 있으면 일반 기준으로 판정함
+     * @param source 검사 입력 방식. 탐지되지 않은 항목이 안심인지 확인 불가인지는 무엇을 읽었는지에 따라 달라짐
+     * @param reviewCount 수집한 리뷰 수. 캡처 검사는 null
+     */
+    static Result judge(
+            Map<TriggerCode, Double> weights, AnalysisResult analysis, InspectionSource source, Integer reviewCount) {
+        return weights.isEmpty() ? judgeByAxes(analysis) : judgeByProfile(weights, analysis, source, reviewCount);
     }
 
     /** 프로필 항목들의 관련 축을 중복 없이 codes.md의 축 순서로 모음. */
@@ -53,10 +59,11 @@ final class Judge {
         return List.copyOf(axes);
     }
 
-    private static Result judgeByProfile(Map<TriggerCode, Double> weights, AnalysisResult analysis) {
-        // codes.md 순서로 만든 뒤 안정 정렬함: CAUTION 먼저, 그 안에서는 weight 큰 순
+    private static Result judgeByProfile(
+            Map<TriggerCode, Double> weights, AnalysisResult analysis, InspectionSource source, Integer reviewCount) {
+        // codes.md 순서로 만든 뒤 안정 정렬함: CAUTION(weight 큰 순) → SAFE → UNKNOWN
         Comparator<JudgedItem> order = Comparator
-                .comparing((JudgedItem item) -> item.verdict() != Verdict.CAUTION)
+                .comparingInt((JudgedItem item) -> rank(item.verdict()))
                 .thenComparingDouble(item -> item.verdict() == Verdict.CAUTION
                         ? -weights.get(TriggerCode.valueOf(item.code()))
                         : 0);
@@ -65,15 +72,36 @@ final class Judge {
                 .sorted()
                 .map(code -> {
                     List<Evidence> evidences = evidences(analysis, code::equals);
-                    return new JudgedItem(code.name(), evidences.isEmpty() ? Verdict.SAFE : Verdict.CAUTION, evidences);
+                    Verdict verdict = evidences.isEmpty() ? undetected(code, analysis, source, reviewCount) : Verdict.CAUTION;
+                    return new JudgedItem(code.name(), verdict, evidences);
                 })
                 .sorted(order)
                 .toList();
-        // 프로필 CAUTION → 관련 CAUTION → SAFE
+        // 프로필 CAUTION → 관련 CAUTION → SAFE → UNKNOWN
         List<JudgedItem> items = new ArrayList<>(profileItems);
         int firstSafe = (int) profileItems.stream().filter(item -> item.verdict() == Verdict.CAUTION).count();
         items.addAll(firstSafe, relatedItems(weights.keySet(), analysis));
         return new Result(JudgeBasis.PROFILE, List.copyOf(items));
+    }
+
+    private static int rank(Verdict verdict) {
+        return switch (verdict) {
+            case CAUTION -> 0;
+            case SAFE -> 1;
+            case UNKNOWN -> 2;
+        };
+    }
+
+    /**
+     * 탐지되지 않은 프로필 항목 (api.md 1-4 "확인 불가"). 찾을 정보를 읽지 못했으면 안심이 아니라 확인 불가임.
+     * 소재는 읽은 소재가 하나도 없을 때, 구조·감각은 캡처 검사이거나 링크 검사인데 리뷰가 0개일 때임.
+     */
+    private static Verdict undetected(
+            TriggerCode code, AnalysisResult analysis, InspectionSource source, Integer reviewCount) {
+        boolean unreadable = code.type() == TriggerType.MATERIAL
+                ? analysis.materials().isEmpty()
+                : source == InspectionSource.CAPTURE || Integer.valueOf(0).equals(reviewCount);
+        return unreadable ? Verdict.UNKNOWN : Verdict.SAFE;
     }
 
     /**

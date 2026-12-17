@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -41,7 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class SharedReviewService {
 
     private static final int PAGE_SIZE = 20;
-    private static final int PREVIEW_SIZE = 2;
     private static final int TOP_DISCOMFORTS = 3;
 
     private final WearReviewRepository wearReviewRepository;
@@ -124,8 +124,7 @@ public class SharedReviewService {
                 summary.comfortableCount(),
                 summary.uncomfortableCount(),
                 summary.topDiscomforts(),
-                summary.similarCount(),
-                cards(all.stream().limit(PREVIEW_SIZE).toList(), viewer, garments(all)));
+                summary.similarCount());
     }
 
     /** 최신순. 링크에서 상품을 알 수 없는 예전 기록은 뺌. */
@@ -186,6 +185,9 @@ public class SharedReviewService {
         if (!filter.garmentTypes().isEmpty() && !filter.garmentTypes().contains(garment)) {
             return false;
         }
+        if (!filter.words().isEmpty() && !nameHasAll(shared.review().getInspection().getProductName(), filter.words())) {
+            return false;
+        }
         if (filter.minRating() != null
                 && (review.getRating() == null || review.getRating() < filter.minRating())) {
             return false;
@@ -195,6 +197,15 @@ public class SharedReviewService {
             return false;
         }
         return !filter.excludeMyMaterials() || !hasDislikedMaterial(review.getInspection(), viewer);
+    }
+
+    /** 상품 이름에 모든 단어가 들어 있는지. 대소문자는 구분하지 않고, 이름이 없으면 맞지 않음. */
+    private static boolean nameHasAll(String name, List<String> words) {
+        if (name == null) {
+            return false;
+        }
+        String lower = name.toLowerCase(Locale.ROOT);
+        return words.stream().allMatch(lower::contains);
     }
 
     /** 내 프로필의 소재가 들어갔거나, 소재를 읽지 못한 옷. 싫은 소재가 없으면 아무것도 해당하지 않음. */
@@ -248,6 +259,7 @@ public class SharedReviewService {
                 review.getOtherCode(),
                 mapper.read(review.getBodyPartsJson(), new TypeReference<List<BodyPart>>() {
                 }),
+                review.getContent(),
                 review.getCreatedAt(),
                 new Product(
                         ShopLinks.SHOP_29CM,

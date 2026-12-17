@@ -17,7 +17,7 @@ import java.util.List;
  * @param discomforts 불편 항목. 같은 값은 한 번만 남기고, 보내지 않으면 빈 목록
  * @param otherText 직접 입력. 앞뒤 공백을 자르고 남는 글이 없으면 null임
  * @param bodyParts 보내지 않으면 빈 목록
- * @param memo 앞뒤 공백을 자르고 남는 글이 없으면 null임
+ * @param content 후기 글. 앞뒤 공백을 자르고 남는 글이 없으면 null임. 공유하면 다른 사람에게 보임
  * @param shared 다른 사용자에게 공유할지 (F-25)
  */
 public record WearReviewRequest(
@@ -25,7 +25,7 @@ public record WearReviewRequest(
         List<@NotNull TriggerCode> discomforts,
         @Size(max = 100) String otherText,
         List<@NotNull BodyPart> bodyParts,
-        @Size(max = 500) String memo,
+        @Size(max = 500) String content,
         @Min(1) @Max(5) @JsonDeserialize(using = StrictIntegerDeserializer.class) Integer rating,
         Boolean shared) {
 
@@ -39,6 +39,6 @@ public record WearReviewRequest(
         discomforts = discomforts == null ? List.of() : discomforts.stream().distinct().toList();
         otherText = otherText == null || otherText.isBlank() ? null : otherText.strip();
         bodyParts = bodyParts == null ? List.of() : bodyParts.stream().distinct().toList();
-        memo = memo == null || memo.isBlank() ? null : memo.strip();
+        content = content == null || content.isBlank() ? null : content.strip();
     }
 }

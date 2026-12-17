@@ -5,6 +5,8 @@ import com.isswu.backend.code.MaterialFilter;
 import com.isswu.backend.common.error.ApiException;
 import com.isswu.backend.common.error.ErrorCode;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -16,7 +18,8 @@ record SharedReviewFilter(
         Set<GarmentType> garmentTypes,
         Set<MaterialFilter> materials,
         boolean excludeMyMaterials,
-        Integer minRating) {
+        Integer minRating,
+        List<String> words) {
 
     /** 쿼리 문자열을 읽음. 문서에 없는 값은 INVALID_INPUT. */
     static SharedReviewFilter parse(
@@ -25,14 +28,16 @@ record SharedReviewFilter(
             String garmentType,
             String material,
             String excludeMyMaterials,
-            String minRating) {
+            String minRating,
+            String q) {
         return new SharedReviewFilter(
                 flag(similar),
                 flag(comfortable),
                 codes(garmentType, GarmentType::valueOf),
                 codes(material, MaterialFilter::valueOf),
                 flag(excludeMyMaterials),
-                minRating(minRating));
+                minRating(minRating),
+                words(q));
     }
 
     /** 페이지 번호. 안 보내면 1. */
@@ -62,6 +67,20 @@ record SharedReviewFilter(
         } catch (IllegalArgumentException e) {
             throw new ApiException(ErrorCode.INVALID_INPUT);
         }
+    }
+
+    private static final int MAX_QUERY_LENGTH = 50;
+
+    /** 상품 이름 검색어를 단어로 나눔. 앞뒤 공백을 잘라 비어 있으면 안 보낸 것으로 봄. */
+    private static List<String> words(String value) {
+        if (value == null || value.isBlank()) {
+            return List.of();
+        }
+        String stripped = value.strip();
+        if (stripped.codePointCount(0, stripped.length()) > MAX_QUERY_LENGTH) {
+            throw new ApiException(ErrorCode.INVALID_INPUT);
+        }
+        return Arrays.stream(stripped.toLowerCase(Locale.ROOT).split("\\s+")).toList();
     }
 
     private static Integer minRating(String value) {
