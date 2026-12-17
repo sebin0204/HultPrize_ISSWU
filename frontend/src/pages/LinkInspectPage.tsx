@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import AnalyzingScreen from '../components/AnalyzingScreen'
 import ErrorNotice from '../components/ErrorNotice'
@@ -11,11 +11,23 @@ import { useInspectRun } from '../useInspectRun'
 const STEPS = ['상품 정보 확인 중', '리뷰 분석 중', '내 프로필과 비교 중']
 
 // F-06 상품 링크로 자세히보기 (와이어프레임 '상품 링크로 자세히보기 1~3')
+// 후기 탭의 '내 기준으로 검사하기'는 state로 링크를 넘겨 바로 검사를 시작한다 (api.md 1-10 FE 참고)
 export default function LinkInspectPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const passed = location.state as { url?: string; autoStart?: boolean } | null
   const { phase, activeStep, error, start, cancel } = useInspectRun()
-  const [url, setUrl] = useState('')
-  const [manual, setManual] = useState(false)
+  const [url, setUrl] = useState(passed?.url ?? '')
+  const [manual, setManual] = useState(Boolean(passed?.url))
+
+  useEffect(() => {
+    if (!passed?.autoStart || !passed.url) return
+    const target = passed.url
+    // 뒤로 왔다가 다시 들어와도 또 시작하지 않게 autoStart를 지운다.
+    // (개발 모드에서 화면이 두 번 붙으면 첫 요청은 정리 단계에서 취소되고 두 번째 요청이 이어 간다)
+    navigate(location.pathname, { replace: true, state: { url: target } })
+    void start((signal) => api.inspectByUrl(target, signal))
+  }, [passed, navigate, location.pathname, start])
 
   // 필드를 누르면 클립보드의 링크를 붙여 넣는다. 읽을 수 없으면 직접 입력으로 바꾼다.
   const pasteFromClipboard = async () => {

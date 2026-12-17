@@ -1,7 +1,8 @@
 // 코드 → 한글 라벨·촉감 설명은 이 파일 한 곳에서만 관리한다 (frontend/AGENTS.md).
 // 라벨은 docs/codes.md 기준.
 import type {
-  AxisCode, BodyPart, DiscomfortCode, ErrorCode, MaterialCode, SensationCode, StructureCode, TriggerCode, Verdict, WearFeeling,
+  AxisCode, BodyPart, DiscomfortCode, ErrorCode, GarmentType, MaterialCode, MaterialFilterCode, SensationCode, StructureCode,
+  TriggerCode, Verdict, WearFeeling,
 } from '../api/types'
 
 export interface TriggerInfo {
@@ -94,6 +95,26 @@ export const BODY_PART_LABEL: Record<BodyPart, string> = {
 // 후기 화면에 보여 줄 순서. OTHER는 코드만 있고 화면에는 두지 않는다
 export const BODY_PART_ORDER: BodyPart[] = ['NECK', 'SHOULDER', 'CHEST', 'BACK', 'ARM', 'WAIST', 'LEG']
 
+// 옷 종류 (codes.md 6장). 순서는 표 순서
+export const GARMENT_TYPE_LABEL: Record<GarmentType, string> = {
+  TSHIRT: '티셔츠', KNIT: '니트', SHIRT_BLOUSE: '셔츠·블라우스', SWEATSHIRT_HOODIE: '맨투맨·후드',
+  PANTS: '바지', SKIRT: '스커트', DRESS: '원피스', OUTER: '아우터', OTHER: '기타',
+}
+export const GARMENT_TYPE_ORDER: GarmentType[] = ['TSHIRT', 'KNIT', 'SHIRT_BLOUSE', 'SWEATSHIRT_HOODIE', 'PANTS', 'SKIRT', 'DRESS', 'OUTER', 'OTHER']
+
+// 후기 탭 소재 필터 (codes.md 8장). 순서는 표 순서
+export const MATERIAL_FILTER_LABEL: Record<MaterialFilterCode, string> = {
+  COTTON: '면', LINEN: '린넨', POLYESTER: '폴리에스터', NYLON: '나일론', RAYON: '레이온', WOOL: '울',
+  CASHMERE: '캐시미어', ACRYLIC: '아크릴', SPANDEX: '스판덱스', ANGORA: '앙고라', BRUSHED: '기모',
+}
+export const MATERIAL_FILTER_ORDER: MaterialFilterCode[] = ['COTTON', 'LINEN', 'POLYESTER', 'NYLON', 'RAYON', 'WOOL', 'CASHMERE', 'ACRYLIC', 'SPANDEX', 'ANGORA', 'BRUSHED']
+
+// 쇼핑몰 (codes.md 7장). 목록에 없는 값은 코드를 그대로 보여 준다
+export const SHOP_LABEL: Record<string, string> = { '29CM': '29CM' }
+
+// 닉네임 규칙 (api.md 1-8): 앞뒤 공백을 자르고 2~10자
+export const NICKNAME_MIN = 2
+export const NICKNAME_MAX = 10
 
 // 서버가 message를 주지만, 네트워크 오류처럼 서버 응답이 없을 때 쓸 기본 문구
 export const ERROR_FALLBACK: Record<ErrorCode | 'NETWORK', string> = {

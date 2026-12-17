@@ -5,7 +5,8 @@ const FULL_SCREEN_PREFIXES = ['/welcome', '/onboarding', '/inspect', '/review', 
 
 export default function Layout() {
   const { pathname } = useLocation()
-  const showNav = !FULL_SCREEN_PREFIXES.some((p) => pathname.startsWith(p))
+  // '/review'(후기 쓰기)와 '/reviews'(후기 탭)를 구분하려고 경로 조각 단위로 비교한다
+  const showNav = !FULL_SCREEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))
   return (
     <div className="app">
       <main className="page">
@@ -15,6 +16,7 @@ export default function Layout() {
         <nav className="nav">
           <NavLink to="/" end>홈</NavLink>
           <NavLink to="/history">기록</NavLink>
+          <NavLink to="/reviews">후기</NavLink>
           <NavLink to="/mypage">마이</NavLink>
         </nav>
       )}

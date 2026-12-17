@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { InspectionResult, ResultItem } from '../api/types'
 import AxisGauge from '../components/AxisGauge'
@@ -7,6 +7,8 @@ import DeleteConfirm from '../components/DeleteConfirm'
 import ErrorNotice from '../components/ErrorNotice'
 import FabricLibrary from '../components/FabricLibrary'
 import MaterialBar from '../components/MaterialBar'
+import { SharedReviewRow } from '../components/SharedReview'
+import { productReviewsLink, summaryCounts } from '../sharedReview'
 import WearReviewSheet from '../components/WearReviewSheet'
 import { AXIS_LABEL, VERDICT_LABEL } from '../constants/codes'
 import { displayProductName } from '../productName'
@@ -81,6 +83,23 @@ export default function ResultPage() {
 
       <MaterialBar materials={product.materials} />
 
+      {/* F-29 이 옷에 공유된 후기 (와이어프레임 ④). 링크 검사에만 있고, 0개면 칸을 숨긴다 (api.md 1-4 sharedReviews) */}
+      {result.sharedReviews && result.sharedReviews.totalCount > 0 && (
+        <section className="sr-result">
+          <div className="sr-result-head">
+            <b>Itchless 사용자 후기 {result.sharedReviews.totalCount}개</b>
+            <Link to={productReviewsLink(result.sharedReviews.shop, result.sharedReviews.productId)}>모두 보기 ›</Link>
+          </div>
+          <p className="caption">
+            {summaryCounts(result.sharedReviews)}
+            {result.sharedReviews.similarCount != null && result.sharedReviews.similarCount > 0 && (
+              <b className="sr-similar-text"> · 나와 비슷한 감각 {result.sharedReviews.similarCount}명</b>
+            )}
+          </p>
+          {result.sharedReviews.preview.map((r) => <SharedReviewRow key={r.reviewId} review={r} />)}
+        </section>
+      )}
+
       {/* 화면 순서는 감각 점수 게이지 → 주의 항목 → 안심 항목 (디자인 합의 4번). 항목 카드에는 게이지 없이 근거만 보여 준다 */}
       <h2 className="h2" style={{ marginTop: 24 }}>감각 점수</h2>
       <AxisGauge scores={result.axisScores} highlightAxes={result.highlightAxes} />
@@ -117,7 +136,14 @@ export default function ResultPage() {
         />
       )}
       {reviewOpen && result.wearReview && (
-        <WearReviewSheet review={result.wearReview} productName={product.name} imageUrl={product.imageUrl} onClose={closeReview} />
+        <WearReviewSheet
+          inspectionId={result.inspectionId}
+          review={result.wearReview}
+          productName={product.name}
+          imageUrl={product.imageUrl}
+          onClose={closeReview}
+          onSharedChange={(shared) => setResult((prev) => (prev?.wearReview ? { ...prev, wearReview: { ...prev.wearReview, shared } } : prev))}
+        />
       )}
     </div>
   )

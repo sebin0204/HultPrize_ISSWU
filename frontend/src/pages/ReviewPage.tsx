@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { getToken } from '../api/client'
 import type { BodyPart, DiscomfortCode, InspectionResult, ProfileSuggestion, TriggerCode, WearFeeling } from '../api/types'
 import ErrorNotice from '../components/ErrorNotice'
+import ShareSwitch, { SHARE_BLOCKED_CAPTURE, SHARE_BLOCKED_GUEST } from '../components/ShareSwitch'
 import {
   BODY_PART_LABEL, BODY_PART_ORDER, WEAR_DISCOMFORT_GROUPS, WEAR_DISCOMFORT_ORDER, WEAR_FEELING_LABEL, triggerLabel,
 } from '../constants/codes'
@@ -15,7 +17,7 @@ const FEELINGS: WearFeeling[] = ['COMFORTABLE', 'UNCOMFORTABLE']
 
 // F-17~F-19 착용 후기 (후기 공유 와이어프레임 ①-a, ①-b). 별점은 맨 위, 메모는 맨 아래.
 // "입어 보니 어땠나요?" → 잘 입었어요(바로 메모) / 불편했어요(노란 상자에 불편 항목·직접 입력, 그다음 부위가 펼쳐짐).
-// '다른 사람에게 공유하기' 스위치는 다음 작업이라 아직 두지 않는다.
+// 맨 아래 '다른 사람에게 공유하기' 스위치(기본 꺼짐)는 로그인 + 링크 검사일 때만 켤 수 있다 (api.md 1-7).
 // 불편했어요는 항목이나 직접 입력 중 하나가 있어야 보낼 수 있다 (api.md 1-7)
 export default function ReviewPage() {
   const { id } = useParams()
@@ -31,6 +33,9 @@ export default function ReviewPage() {
   const [parts, setParts] = useState<Set<BodyPart>>(new Set())
   const [rating, setRating] = useState<number | null>(null)
   const [memo, setMemo] = useState('')
+  const [shared, setShared] = useState(false)
+  const [nickname, setNickname] = useState<string | null>(null)
+  const loggedIn = getToken() !== null
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [suggestions, setSuggestions] = useState<ProfileSuggestion[] | null>(null)
@@ -38,6 +43,13 @@ export default function ReviewPage() {
   useEffect(() => {
     api.getInspection(inspectionId).then(setInspection).catch(setLoadError)
   }, [inspectionId])
+
+  // 공유를 켜면 '○○으로 공개돼요'에 지금 닉네임을 보여 준다
+  useEffect(() => {
+    if (loggedIn) api.getMe().then((me) => setNickname(me.nickname)).catch(() => setNickname(null))
+  }, [loggedIn])
+
+  const shareBlocked = !loggedIn ? SHARE_BLOCKED_GUEST : inspection?.source === 'CAPTURE' ? SHARE_BLOCKED_CAPTURE : null
 
   const toggleDiscomfort = (code: DiscomfortCode) => setDiscomforts((prev) => toggled(prev, code))
   const togglePart = (code: BodyPart) => setParts((prev) => toggled(prev, code))
@@ -65,6 +77,7 @@ export default function ReviewPage() {
           : {}),
         ...(trimmedMemo ? { memo: trimmedMemo } : {}),
         ...(rating ? { rating } : {}),
+        ...(shared && !shareBlocked ? { shared: true } : {}),
       })
       // 추천할 기준이 없으면 팝업 없이 '기록했어요' 토스트만 띄운다 (디자인 합의 1번)
       if (res.profileSuggestions.length > 0) setSuggestions(res.profileSuggestions)
@@ -211,6 +224,8 @@ export default function ReviewPage() {
           />
           <div className="note-count">{memo.length}/{MEMO_MAX}</div>
         </section>
+
+        <ShareSwitch checked={shared && !shareBlocked} blockedReason={shareBlocked} nickname={nickname} onChange={setShared} />
 
         <ErrorNotice error={error} />
       </div>
