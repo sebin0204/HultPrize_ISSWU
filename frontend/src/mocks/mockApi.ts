@@ -24,7 +24,7 @@ let history = [...mockHistory]
 // 남긴 후기. 결과를 다시 불러올 때 wearReview로 돌려준다 (api.md 1-4)
 // 처음에는 기록의 '린넨 셔츠'(후기 남김)에 잘 입음 후기 하나가 있다
 const reviews = new Map<number, WearReview>([
-  [9, { feeling: 'COMFORTABLE', discomforts: [], otherText: null, otherCode: null, bodyParts: [], memo: '하루 종일 편했음', rating: 5, createdAt: '2026-12-08T18:20:00', shared: false, shareable: true }],
+  [9, { feeling: 'COMFORTABLE', discomforts: [], otherText: null, otherCode: null, bodyParts: [], content: '하루 종일 편했음', rating: 5, createdAt: '2026-12-08T18:20:00', shared: false, shareable: true }],
 ])
 
 // 가짜 계정. 처음부터 demo@itchless.kr / demo1234 (닉네임 잇슈)로 로그인할 수 있다.
@@ -67,7 +67,7 @@ export const mockApi: Api = {
       ...mockInspection,
       purchased,
       wearReview: reviews.get(id) ?? null,
-      sharedReviews: product.url ? { shop: '29CM', productId: 2245061, ...summarize(forThis), preview: forThis.slice(0, 2) } : null,
+      sharedReviews: product.url ? { shop: '29CM', productId: 2245061, ...summarize(forThis) } : null,
     })
   },
   async listInspections() {
@@ -80,10 +80,6 @@ export const mockApi: Api = {
     if (!history.some((h) => h.inspectionId === id)) throw new ApiError('NOT_FOUND', '검사 기록을 찾을 수 없어요', 404)
     history = history.filter((h) => h.inspectionId !== id)
     reviews.delete(id)
-  },
-  async markPurchased() {
-    await wait()
-    purchased = true
   },
   async submitWearReview(id, review) {
     await wait()
@@ -98,6 +94,9 @@ export const mockApi: Api = {
     if (review.feeling === 'UNCOMFORTABLE' && discomforts.length === 0 && !otherText)
       throw new ApiError('INVALID_INPUT', '요청 형식이 잘못되었어요.', 400)
     if (otherText && otherText.length > 100) throw new ApiError('INVALID_INPUT', '요청 형식이 잘못되었어요.', 400)
+    // 후기를 남기면 자동으로 구매 완료가 된다 (api.md 1-6, 1-7)
+    purchased = true
+    history = history.map((h) => (h.inspectionId === id ? { ...h, purchased: true, wearReviewed: true } : h))
     reviews.set(id, {
       feeling: review.feeling,
       discomforts,
@@ -105,7 +104,7 @@ export const mockApi: Api = {
       // AI 분류는 목업에서 하지 않는다 (실제로도 실패하면 null)
       otherCode: null,
       bodyParts,
-      memo: review.memo ?? null,
+      content: review.content ?? null,
       rating: review.rating ?? null,
       createdAt: new Date().toISOString().slice(0, 19),
       // 게스트는 공유할 수 없다 (서버는 401)
@@ -254,7 +253,8 @@ function withProfile(result: InspectionResult): InspectionResult {
   return {
     ...result,
     items,
-    summary: { ...result.summary, basis: 'DEFAULT', safeCount: items.length - cautionCount, cautionCount },
+    // 일반 기준(DEFAULT)에는 확인 불가가 없다 (wireframe-v2-notes 4장)
+    summary: { ...result.summary, basis: 'DEFAULT', safeCount: items.length - cautionCount, cautionCount, unknownCount: 0 },
     highlightAxes: [],
   }
 }

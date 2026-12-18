@@ -14,7 +14,6 @@ export interface Api {
   inspectByCapture(images: File[], productName?: string, signal?: AbortSignal): Promise<InspectionResult>
   getInspection(id: number): Promise<InspectionResult>
   listInspections(): Promise<{ inspections: HistoryItem[] }>
-  markPurchased(id: number): Promise<void>
   deleteInspection(id: number): Promise<void>
   submitWearReview(id: number, review: WearReviewRequest): Promise<WearReviewResponse>
   listWearReviews(): Promise<{ reviews: WearReviewListItem[] }>

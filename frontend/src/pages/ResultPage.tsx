@@ -1,24 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { InspectionResult, ResultItem } from '../api/types'
+import type { InspectionResult, ResultItem, Verdict } from '../api/types'
 import AxisGauge from '../components/AxisGauge'
 import DeleteConfirm from '../components/DeleteConfirm'
 import ErrorNotice from '../components/ErrorNotice'
 import FabricLibrary from '../components/FabricLibrary'
-import MaterialBar from '../components/MaterialBar'
-import { SharedReviewRow } from '../components/SharedReview'
-import { productReviewsLink, summaryCounts } from '../sharedReview'
+import OtherReviewsTab from '../components/OtherReviewsTab'
+import { BookmarkIcon, ItemChevron } from '../components/icons'
 import WearReviewSheet from '../components/WearReviewSheet'
-import { AXIS_LABEL, VERDICT_LABEL } from '../constants/codes'
+import { AXIS_LABEL, SHOP_LABEL } from '../constants/codes'
 import { displayProductName } from '../productName'
 
-// F-08, F-09 요약과 근거 카드, F-13·F-14 6개 축 게이지, 맨 아래 원단 알아보기.
+// 상품 결과지 (2차 와이어 '검사 결과1', '검사 결과1-1'). 탭: 검사 결과 / 타인 후기.
+// F-08, F-09 요약과 근거 카드(접고 펼침), F-13·F-14 감각 점수(wireframe-v2-notes 4장: 유지), 맨 아래 원단 알아보기.
 export default function ResultPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [result, setResult] = useState<InspectionResult | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const [tab, setTab] = useState<'RESULT' | 'OTHERS'>('RESULT')
   const [reviewOpen, setReviewOpen] = useState(false)
   const closeReview = useCallback(() => setReviewOpen(false), [])
   const [menuOpen, setMenuOpen] = useState(false)
@@ -47,83 +48,105 @@ export default function ResultPage() {
   if (!result) return <p className="muted page-pad">불러오는 중…</p>
 
   const { summary, items, product } = result
-  // 서버도 CAUTION을 먼저 주지만(api.md 1-4), 섹션을 나눠 그리므로 여기서 한 번 더 나눈다
-  const cautions = items.filter((i) => i.verdict === 'CAUTION')
-  const safes = items.filter((i) => i.verdict === 'SAFE')
+  // 섹션은 응답의 items 순서(주의 → 안심 → 확인 불가)대로 나눠 그린다 (wireframe-v2-notes 4장)
+  const sections: { verdict: Verdict; title: string; list: ResultItem[] }[] = [
+    { verdict: 'CAUTION', title: '주의 항목', list: items.filter((i) => i.verdict === 'CAUTION') },
+    { verdict: 'SAFE', title: '안심 항목', list: items.filter((i) => i.verdict === 'SAFE') },
+    { verdict: 'UNKNOWN', title: '확인 불가 항목', list: items.filter((i) => i.verdict === 'UNKNOWN') },
+  ]
+  // 처음에는 첫 번째 주의 카드만 펼친다
+  const firstCaution = items.find((i) => i.verdict === 'CAUTION')?.code
   // 캡처 검사는 쇼핑몰·리뷰 수가 null이라 해당 줄을 숨긴다
-  const meta = [product.shopName, summary.reviewCount != null ? `리뷰 ${summary.reviewCount}개를 분석했어요` : null].filter(Boolean)
+  const shopName = product.shopName ?? null
+  const shared = result.sharedReviews
   return (
-    <div className="page-pad">
-      {/* 오른쪽 위 ⋯ 메뉴: 기록 삭제 (api.md 1-5 DELETE) */}
-      <div className="result-top" ref={menuRef}>
-        <button type="button" className="more-btn" aria-label="더보기" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>⋯</button>
-        {menuOpen && (
-          <div className="more-menu" role="menu">
-            <button type="button" role="menuitem" className="danger" onClick={() => { setMenuOpen(false); setConfirmDelete(true) }}>기록 삭제</button>
-          </div>
-        )}
-      </div>
-      <h1 className="h1">{displayProductName(product.name)}</h1>
-      {meta.length > 0 && <p className="muted" style={{ marginTop: 6 }}>{meta.join(' · ')}</p>}
-      {/* 산 옷인지 헷갈리지 않게 상품명 아래 상태 한 줄. 후기 내용은 '후기 보기'로 상세 창에서 본다 (api.md 1-9 FE 참고) */}
-      {(result.purchased || result.wearReview) && (
-        <p className="result-status">
-          {[result.purchased && '구매함', result.wearReview && '착용 후기 남김'].filter(Boolean).join(' · ')}
-          {result.wearReview && (
-            <button type="button" className="link-btn" onClick={() => setReviewOpen(true)}>후기 보기 ›</button>
+    <div className="result-page">
+      <div className="topbar">
+        {/* 와이어처럼 뒤로 가기 없이 제목만. 아래 북마크·링크 버튼으로 나간다 (1차 디자인 합의와 같음) */}
+        상품 결과지
+        {/* 오른쪽 위 ⋯ 메뉴: 기록 삭제 (api.md 1-5 DELETE) */}
+        <div className="result-top" ref={menuRef}>
+          <button type="button" className="more-btn" aria-label="더보기" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>⋯</button>
+          {menuOpen && (
+            <div className="more-menu" role="menu">
+              <button type="button" role="menuitem" className="danger" onClick={() => { setMenuOpen(false); setConfirmDelete(true) }}>기록 삭제</button>
+            </div>
           )}
-        </p>
-      )}
-      <p>
-        <b>안심 {summary.safeCount}개</b> / <b>주의 {summary.cautionCount}개</b>
-      </p>
-      {summary.basis === 'DEFAULT' && (
-        <p className="muted">프로필이 비어 있어 6개 감각 축 기준으로 판정했어요.</p>
+        </div>
+      </div>
+
+      <div className="result-product">
+        {product.imageUrl ? <img className="result-thumb" src={product.imageUrl} alt="" /> : <span className="result-thumb" />}
+        <div className="result-info">
+          <h1 className="result-name">{displayProductName(product.name)}</h1>
+          {/* 와이어는 쇼핑몰 로고 원 + 이름. 로고 파일이 없어 이름만 쓴다 (1차 디자인 합의: 기본은 글자) */}
+          {shopName && <p className="result-shop">{SHOP_LABEL[shopName] ?? shopName}</p>}
+          {/* 구매 단계가 없어 '착용 후기 남김'만 쓴다 (wireframe-v2-notes 4장). 후기 내용은 '후기 보기'로 상세 창에서 본다 */}
+          {result.wearReview && (
+            <p className="result-status">
+              착용 후기 남김
+              <button type="button" className="link-btn" onClick={() => setReviewOpen(true)}>후기 보기 ›</button>
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* 캡처 검사는 sharedReviews가 null이라 '타인 후기' 탭을 숨긴다 */}
+      {shared && (
+        <div className="tabs result-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'RESULT'} className={tab === 'RESULT' ? 'on' : ''} onClick={() => setTab('RESULT')}>검사 결과</button>
+          <button type="button" role="tab" aria-selected={tab === 'OTHERS'} className={tab === 'OTHERS' ? 'on' : ''} onClick={() => setTab('OTHERS')}>
+            타인 후기 {shared.totalCount}
+          </button>
+        </div>
       )}
 
-      <MaterialBar materials={product.materials} />
-
-      {/* F-29 이 옷에 공유된 후기 (와이어프레임 ④). 링크 검사에만 있고, 0개면 칸을 숨긴다 (api.md 1-4 sharedReviews) */}
-      {result.sharedReviews && result.sharedReviews.totalCount > 0 && (
-        <section className="sr-result">
-          <div className="sr-result-head">
-            <b>Itchless 사용자 후기 {result.sharedReviews.totalCount}개</b>
-            <Link to={productReviewsLink(result.sharedReviews.shop, result.sharedReviews.productId)}>모두 보기 ›</Link>
+      {shared && tab === 'OTHERS' ? (
+        <OtherReviewsTab shop={shared.shop} productId={shared.productId} />
+      ) : (
+        <div className="page-pad result-body">
+          {/* 와이어: 화살표로 이어진 한 줄 (주의 ▶ 안심 ▶ 확인 불가) */}
+          <div className={`result-summary${summary.unknownCount > 0 ? ' three' : ''}`}>
+            <span className="caution">주의 항목 {summary.cautionCount}개</span>
+            <span className="safe">안심 항목 {summary.safeCount}개</span>
+            {summary.unknownCount > 0 && <span className="unknown">확인 불가 {summary.unknownCount}개</span>}
           </div>
-          <p className="caption">
-            {summaryCounts(result.sharedReviews)}
-            {result.sharedReviews.similarCount != null && result.sharedReviews.similarCount > 0 && (
-              <b className="sr-similar-text"> · 나와 비슷한 감각 {result.sharedReviews.similarCount}명</b>
-            )}
-          </p>
-          {result.sharedReviews.preview.map((r) => <SharedReviewRow key={r.reviewId} review={r} />)}
-        </section>
+          {summary.basis === 'DEFAULT' && (
+            <p className="result-basis">프로필이 비어 있어 6개 감각 축 기준으로 판정했어요.</p>
+          )}
+
+          {/* 와이어에는 없지만 감각 점수 칸은 그대로 둔다 (wireframe-v2-notes 4장 '게이지와 점수') */}
+          <section className="score-block">
+            <h2 className="result-h2">감각 점수</h2>
+            <AxisGauge scores={result.axisScores} highlightAxes={result.highlightAxes} />
+            <p className="score-note">
+              점수는 소재와 리뷰를 모두 반영해요. 주의는 실제 불편을 말한 리뷰나 구조 정보가 있을 때 떠요.
+            </p>
+          </section>
+
+          {sections.filter((s) => s.list.length > 0).map((s) => (
+            <section key={s.verdict} className="item-section">
+              <h2 className={`section-chip ${s.verdict.toLowerCase()}`}>{s.title}</h2>
+              {s.list.map((item) => (
+                <ItemCard key={item.code} item={item} defaultOpen={item.code === firstCaution} reviewCount={summary.reviewCount} />
+              ))}
+            </section>
+          ))}
+
+          <FabricLibrary materials={product.materials} />
+        </div>
       )}
 
-      {/* 화면 순서는 감각 점수 게이지 → 주의 항목 → 안심 항목 (디자인 합의 4번). 항목 카드에는 게이지 없이 근거만 보여 준다 */}
-      <h2 className="h2" style={{ marginTop: 24 }}>감각 점수</h2>
-      <AxisGauge scores={result.axisScores} highlightAxes={result.highlightAxes} />
-      {/* 점수(소재+리뷰)와 항목별 주의(불편 리뷰·구조 정보)가 기준이 달라 생기는 오해를 막는 안내 */}
-      <p className="muted" style={{ marginTop: 8 }}>
-        점수는 소재와 리뷰를 모두 반영해요. 주의는 실제 불편을 말한 리뷰나 구조 정보가 있을 때 떠요.
-      </p>
-
-      {cautions.length > 0 && <h2 className="h2" style={{ marginTop: 24 }}>주의 항목</h2>}
-      {cautions.map((item) => <ItemCard key={item.code} item={item} />)}
-      {safes.length > 0 && <h2 className="h2" style={{ marginTop: 24 }}>안심 항목</h2>}
-      {safes.map((item) => <ItemCard key={item.code} item={item} />)}
-
-      <FabricLibrary materials={product.materials} />
-
-      <div className="result-actions">
-        {product.url && (
-          <a className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }} href={product.url} target="_blank" rel="noopener noreferrer">
-            저장 후 링크로 이동
-          </a>
-        )}
-        <button type="button" className={product.url ? 'btn ghost' : 'btn'} onClick={() => navigate('/history')}>
-          기록으로 가기
+      {/* 북마크 = 기존 '저장'(검사 내역으로 가기). 결과는 이미 저장돼 있어 API를 부르지 않는다 (wireframe-v2-notes 4장) */}
+      <div className="result-bottom">
+        <button type="button" className="bookmark-btn" aria-label="검사 내역으로 가기" onClick={() => navigate('/history')}>
+          <BookmarkIcon />
         </button>
+        {product.url ? (
+          <a className="btn" href={product.url} target="_blank" rel="noopener noreferrer">제품 링크로 바로가기</a>
+        ) : (
+          <button type="button" className="btn" onClick={() => navigate('/history')}>검사 내역으로 가기</button>
+        )}
       </div>
 
       {confirmDelete && (
@@ -149,21 +172,50 @@ export default function ResultPage() {
   )
 }
 
-// 주의·안심 항목 카드. 원문 근거가 있으면 그것을, 없고 note가 있으면 '찾지 못함' 안내를 보여 준다
-function ItemCard({ item }: { item: ResultItem }) {
-  const caution = item.verdict === 'CAUTION'
+// 리뷰가 4개 이상이면 3개만 보이고 나머지는 '리뷰 n개 더 보기'로 펼친다
+const REVIEW_PREVIEW = 3
+
+// 항목 카드: 제목 줄을 누르면 근거를 펼친다. 근거는 리뷰 / 상품정보로 나눠 보여 준다
+function ItemCard({ item, defaultOpen, reviewCount }: { item: ResultItem; defaultOpen: boolean; reviewCount: number | null }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const [allReviews, setAllReviews] = useState(false)
+  const reviews = item.evidences.filter((e) => e.source === 'REVIEW')
+  const productInfo = item.evidences.filter((e) => e.source === 'PRODUCT')
+  const shownReviews = allReviews || reviews.length <= REVIEW_PREVIEW ? reviews : reviews.slice(0, REVIEW_PREVIEW)
+  const verdict = item.verdict.toLowerCase()
   return (
-    <div className={`card ${caution ? 'caution' : ''}`}>
-      <span className={`badge ${caution ? 'caution' : 'safe'}`}>{VERDICT_LABEL[item.verdict]}</span>
-      <b>{item.label}</b>
-      {/* 프로필에 없지만 내 기준 축 점수가 높아 더해진 주의 (api.md 1-4 '내 기준 축 관련 주의') */}
-      {item.relatedAxis && <p className="related-axis">내 기준 '{AXIS_LABEL[item.relatedAxis]}'{withParticle(AXIS_LABEL[item.relatedAxis])} 관련</p>}
-      {item.evidences.map((ev, i) => (
-        <p key={i} className="muted">
-          {ev.source === 'PRODUCT' ? '상품 정보' : '후기'}: {ev.text}
-        </p>
-      ))}
-      {item.evidences.length === 0 && item.note && <p className="muted">{item.note}</p>}
+    <div className={`item-card ${verdict}${open ? ' open' : ''}`}>
+      <div className="item-head" onClick={() => setOpen((v) => !v)}>
+        <b className="item-title">{item.label}</b>
+        {/* 프로필에 없지만 내 기준 축 점수가 높아 더해진 주의 (api.md 1-4). 와이어의 게이지 자리(제목 줄 오른쪽)에 둔다 */}
+        {item.relatedAxis && <span className="related-axis">내 기준 '{AXIS_LABEL[item.relatedAxis]}'{withParticle(AXIS_LABEL[item.relatedAxis])} 관련</span>}
+      </div>
+      {open && (
+        <div className="item-body">
+          {/* 캡처 검사(reviewCount null)이거나 리뷰 근거가 없으면 숨긴다 */}
+          {reviewCount != null && reviews.length > 0 && (
+            <p className="item-mention">분석한 리뷰 {reviewCount}개 중 {reviews.length}개에서 언급됐어요</p>
+          )}
+          {shownReviews.map((ev, i) => (
+            <p key={`r${i}`} className="ev-row"><span className="ev-src">리뷰</span><span>{ev.text}</span></p>
+          ))}
+          {reviews.length > REVIEW_PREVIEW && !allReviews && (
+            <button type="button" className="ev-more" onClick={() => setAllReviews(true)}>
+              리뷰 {reviews.length - REVIEW_PREVIEW}개 더 보기
+            </button>
+          )}
+          {productInfo.map((ev, i) => (
+            <p key={`p${i}`} className="ev-row"><span className="ev-src">상품정보</span><span>{ev.text}</span></p>
+          ))}
+          {/* 근거가 없으면 note(찾지 못함·확인 불가 이유)를 그대로 보여 준다 */}
+          {item.evidences.length === 0 && item.note && <p className="ev-row ev-note">{item.note}</p>}
+        </div>
+      )}
+      {/* 와이어: 접혀 있으면 가운데 "자세히보기" + ⌄, 펼치면 근거 아래 ⌃만 */}
+      <button type="button" className="item-toggle" aria-expanded={open} aria-label={open ? `${item.label} 접기` : `${item.label} 자세히보기`} onClick={() => setOpen((v) => !v)}>
+        {!open && <span>자세히보기</span>}
+        <ItemChevron up={open} />
+      </button>
     </div>
   )
 }

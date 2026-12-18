@@ -5,19 +5,21 @@ import { getToken } from '../api/client'
 import type { BodyPart, DiscomfortCode, InspectionResult, ProfileSuggestion, TriggerCode, WearFeeling } from '../api/types'
 import ErrorNotice from '../components/ErrorNotice'
 import ShareSwitch, { SHARE_BLOCKED_CAPTURE, SHARE_BLOCKED_GUEST } from '../components/ShareSwitch'
+import { CloseIcon, StarIcon } from '../components/icons'
 import {
   BODY_PART_LABEL, BODY_PART_ORDER, WEAR_DISCOMFORT_GROUPS, WEAR_DISCOMFORT_ORDER, WEAR_FEELING_LABEL, triggerLabel,
 } from '../constants/codes'
 import { displayProductName } from '../productName'
 
-const MEMO_MAX = 500
+const CONTENT_MAX = 500
 const OTHER_MAX = 100
 const STARS = [1, 2, 3, 4, 5]
 const FEELINGS: WearFeeling[] = ['COMFORTABLE', 'UNCOMFORTABLE']
 
-// F-17~F-19 착용 후기 (후기 공유 와이어프레임 ①-a, ①-b). 별점은 맨 위, 메모는 맨 아래.
-// "입어 보니 어땠나요?" → 잘 입었어요(바로 메모) / 불편했어요(노란 상자에 불편 항목·직접 입력, 그다음 부위가 펼쳐짐).
-// 맨 아래 '다른 사람에게 공유하기' 스위치(기본 꺼짐)는 로그인 + 링크 검사일 때만 켤 수 있다 (api.md 1-7).
+// F-17~F-19 착용 후기 (2차 와이어 '후기 쓰기 n·p·p-1'). 별점은 맨 위, 후기 글은 그 아래.
+// 잘 입었어요 / 불편했어요 → 불편했어요면 상자에 불편한 부위, 불편 항목 4묶음, 맨 아래 직접 입력이 펼쳐진다.
+// 후기 글(content)은 둘 다 있다. 사진 칸은 두지 않는다 (wireframe-v2-notes 5장).
+// 맨 아래 공유 스위치(기본 꺼짐)는 로그인 + 링크 검사일 때만 켤 수 있다 (api.md 1-7).
 // 불편했어요는 항목이나 직접 입력 중 하나가 있어야 보낼 수 있다 (api.md 1-7)
 export default function ReviewPage() {
   const { id } = useParams()
@@ -28,11 +30,10 @@ export default function ReviewPage() {
 
   const [feeling, setFeeling] = useState<WearFeeling | null>(null)
   const [discomforts, setDiscomforts] = useState<Set<DiscomfortCode>>(new Set())
-  const [otherOpen, setOtherOpen] = useState(false)
   const [otherText, setOtherText] = useState('')
   const [parts, setParts] = useState<Set<BodyPart>>(new Set())
   const [rating, setRating] = useState<number | null>(null)
-  const [memo, setMemo] = useState('')
+  const [content, setContent] = useState('')
   const [shared, setShared] = useState(false)
   const [nickname, setNickname] = useState<string | null>(null)
   const loggedIn = getToken() !== null
@@ -55,8 +56,7 @@ export default function ReviewPage() {
   const togglePart = (code: BodyPart) => setParts((prev) => toggled(prev, code))
 
   const uncomfortable = feeling === 'UNCOMFORTABLE'
-  // 입력칸을 닫으면 적어 둔 글은 남겨 두되 보내지 않는다
-  const other = otherOpen ? otherText.trim() : ''
+  const other = otherText.trim()
   const missingDetail = uncomfortable && discomforts.size === 0 && !other
 
   const submit = async () => {
@@ -64,7 +64,7 @@ export default function ReviewPage() {
     setSaving(true)
     setError(null)
     try {
-      const trimmedMemo = memo.trim()
+      const trimmedContent = content.trim()
       // 잘 입었어요는 불편 항목·직접 입력·부위를 보내면 400이라, 골라 둔 값이 있어도 보내지 않는다 (api.md 1-7)
       const res = await api.submitWearReview(inspectionId, {
         feeling,
@@ -75,7 +75,7 @@ export default function ReviewPage() {
               bodyParts: BODY_PART_ORDER.filter((c) => parts.has(c)),
             }
           : {}),
-        ...(trimmedMemo ? { memo: trimmedMemo } : {}),
+        ...(trimmedContent ? { content: trimmedContent } : {}),
         ...(rating ? { rating } : {}),
         ...(shared && !shareBlocked ? { shared: true } : {}),
       })
@@ -93,25 +93,28 @@ export default function ReviewPage() {
   const header = inspection && (
     <div className="rv-head">
       {inspection.product.imageUrl ? <img className="hist-thumb" src={inspection.product.imageUrl} alt="" /> : <div className="hist-thumb" />}
-      <div>
+      <div className="rv-info">
         <b>{displayProductName(inspection.product.name)}</b>
-        <p className="muted" style={{ margin: '4px 0 6px' }}>
+        <p className="rv-mat">
           {inspection.product.materials.map((m) => (m.percent != null ? `${m.label} ${m.percent}%` : m.label)).join(' · ')}
         </p>
-        <span className="badge caution">주의 {inspection.summary.cautionCount}</span>{' '}
-        <span className="badge safe">안심 {inspection.summary.safeCount}</span>
+        <span className="rv-badges">
+          <span className="badge caution">주의 {inspection.summary.cautionCount}</span>
+          <span className="badge safe">안심 {inspection.summary.safeCount}</span>
+          {inspection.summary.unknownCount > 0 && <span className="badge unknown">확인 불가 {inspection.summary.unknownCount}</span>}
+        </span>
       </div>
     </div>
   )
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+    <div className="review-page" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
       <div className="topbar">
-        <button type="button" className="back" aria-label="닫기" onClick={() => navigate(-1)}>×</button>
+        <button type="button" className="back" aria-label="닫기" onClick={() => navigate(-1)}><CloseIcon /></button>
         후기 작성
       </div>
 
-      <div className="page-pad" style={{ flex: 1, paddingTop: 12 }}>
+      <div className="rv-body">
         {loadError ? <ErrorNotice error={loadError} /> : header}
 
         <div className="stars" role="group" aria-label="만족도 (선택)">
@@ -124,13 +127,13 @@ export default function ReviewPage() {
               aria-pressed={rating === n}
               onClick={() => setRating(rating === n ? null : n)}
             >
-              ★
+              <StarIcon on={rating != null && n <= rating} size={23.8} />
             </button>
           ))}
         </div>
 
-        <section className="group">
-          <h2>입어 보니 어땠나요? <em className="req">필수</em></h2>
+        <section className="rv-feeling">
+          <h2 className="sr-only">입어 보니 어땠나요?</h2>
           <div className="feeling-btns" role="radiogroup" aria-label="입어 보니 어땠나요?">
             {FEELINGS.map((f) => (
               <button
@@ -148,89 +151,71 @@ export default function ReviewPage() {
         </section>
 
         {uncomfortable && (
-          <>
-            <section className="group discomfort-box">
-              <h2>어떤 점이 불편했나요? <span className="muted-inline">여러 개 선택</span></h2>
-              {WEAR_DISCOMFORT_GROUPS.map((g) => (
-                <div key={g.title} className="discomfort-group">
-                  <h3>{g.title}</h3>
-                  <div className="chips">
-                    {g.codes.map((code) => (
-                      <button key={code} type="button" className={`chip${discomforts.has(code) ? ' on' : ''}`} aria-pressed={discomforts.has(code)} onClick={() => toggleDiscomfort(code)}>
-                        {triggerLabel(code)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              <div className="discomfort-group">
-                <h3>그 외</h3>
-                <button
-                  type="button"
-                  className={`chip other-chip${otherOpen ? ' on' : ''}`}
-                  aria-expanded={otherOpen}
-                  aria-controls="other-text"
-                  onClick={() => setOtherOpen((v) => !v)}
-                >
-                  + 직접 입력
+          <section className="rv-card discomfort-box">
+            <h2 className="rv-label">불편한 부위를 알려주세요</h2>
+            <div className="chips">
+              {BODY_PART_ORDER.map((code) => (
+                <button key={code} type="button" className={`chip${parts.has(code) ? ' on' : ''}`} aria-pressed={parts.has(code)} onClick={() => togglePart(code)}>
+                  {BODY_PART_LABEL[code]}
                 </button>
-                {otherOpen && (
-                  <>
-                    <textarea
-                      id="other-text"
-                      className="note-input other-input"
-                      value={otherText}
-                      maxLength={OTHER_MAX}
-                      placeholder="예: 세탁하고 나니 더 까칠해졌어요"
-                      aria-label="그 외 불편했던 점 직접 입력"
-                      aria-describedby="other-help"
-                      autoFocus
-                      onChange={(e) => setOtherText(e.target.value)}
-                    />
-                    <div className="other-foot">
-                      <p id="other-help" className="other-help">
-                        입력한 내용은 항목 분류를 위해 AI에 전달돼요. 이름이나 건강 정보 같은 개인정보는 적지 말아 주세요.
-                      </p>
-                      <span className="note-count">{otherText.length}/{OTHER_MAX}</span>
-                    </div>
-                  </>
-                )}
+              ))}
+            </div>
+            {/* 묶음은 codes.md 4-2 그대로(촉감·옷 구조·무게·열감·압박감), 제목은 와이어의 질문 말투 */}
+            {WEAR_DISCOMFORT_GROUPS.map((g) => (
+              <div key={g.title} className="discomfort-group">
+                <h3 className="rv-label">{DISCOMFORT_GROUP_QUESTION[g.title] ?? g.title}</h3>
+                <div className="chips">
+                  {g.codes.map((code) => (
+                    <button key={code} type="button" className={`chip${discomforts.has(code) ? ' on' : ''}`} aria-pressed={discomforts.has(code)} onClick={() => toggleDiscomfort(code)}>
+                      {triggerLabel(code)}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </section>
-
-            <section className="group">
-              <h2>불편한 부위</h2>
-              <div className="chips">
-                {BODY_PART_ORDER.map((code) => (
-                  <button key={code} type="button" className={`chip${parts.has(code) ? ' on' : ''}`} aria-pressed={parts.has(code)} onClick={() => togglePart(code)}>
-                    {BODY_PART_LABEL[code]}
-                  </button>
-                ))}
+            ))}
+            {/* 직접 입력은 상자 맨 아래에 하나 (otherText, 100자, 공유되지 않음) */}
+            <div className="rv-other">
+              <textarea
+                id="other-text"
+                className="note-input other-input"
+                value={otherText}
+                maxLength={OTHER_MAX}
+                placeholder="직접 입력"
+                aria-label="그 외 불편했던 점 직접 입력"
+                aria-describedby="other-help"
+                onChange={(e) => setOtherText(e.target.value)}
+              />
+              <div className="other-foot">
+                <p id="other-help" className="other-help">
+                  입력한 내용은 항목 분류를 위해 AI에 전달돼요. 이름이나 건강 정보 같은 개인정보는 적지 말아 주세요.
+                </p>
+                <span className="note-count">{otherText.length}/{OTHER_MAX}</span>
               </div>
-            </section>
-          </>
+            </div>
+          </section>
         )}
 
-        <section className="group">
-          <h2>나만 보는 메모 (선택)</h2>
-          <textarea
-            className="note-input"
-            style={{ marginTop: 0, minHeight: 96 }}
-            value={memo}
-            maxLength={MEMO_MAX}
-            placeholder="자유롭게 남겨 주세요"
-            aria-label="나만 보는 메모"
-            onChange={(e) => setMemo(e.target.value)}
-          />
-          <div className="note-count">{memo.length}/{MEMO_MAX}</div>
-        </section>
+        {/* 후기 글: 잘 입었어요 / 불편했어요 둘 다. 공유를 켜면 다른 사람에게 보인다 */}
+        {feeling && (
+          <section className="rv-card content-box">
+            <h2 className="rv-label">후기</h2>
+            <textarea
+              className="note-input rv-content"
+              value={content}
+              maxLength={CONTENT_MAX}
+              placeholder="직접 입력"
+              aria-label="후기"
+              onChange={(e) => setContent(e.target.value)}
+            />
+          </section>
+        )}
 
         <ShareSwitch checked={shared && !shareBlocked} blockedReason={shareBlocked} nickname={nickname} onChange={setShared} />
 
         <ErrorNotice error={error} />
       </div>
 
-      <div className="bottom-bar">
+      <div className="rv-foot">
         {missingDetail && (
           <p className="form-hint" role="status">
             어떤 점이 불편했는지 하나 이상 골라 주세요. 딱 맞는 게 없으면 직접 입력에 적어 주세요.
@@ -244,6 +229,14 @@ export default function ReviewPage() {
       {suggestions && <SuggestionSheet suggestions={suggestions} onClose={() => navigate('/history', { replace: true })} />}
     </div>
   )
+}
+
+// 와이어의 묶음 제목 말투("소재 촉감은 어땠나요?")에 codes.md 4-2 묶음 이름을 넣는다
+const DISCOMFORT_GROUP_QUESTION: Record<string, string> = {
+  '촉감': '촉감은 어땠나요?',
+  '옷 구조': '옷 구조 중 불편한 것은?',
+  '무게·열감': '무게·열감은 어땠나요?',
+  '압박감': '압박감은 어땠나요?',
 }
 
 function toggled<T>(prev: Set<T>, value: T): Set<T> {
@@ -281,30 +274,33 @@ function SuggestionSheet({ suggestions, onClose }: { suggestions: ProfileSuggest
     }
   }
 
-  // "울을 내 기준에 추가할까요?" (디자인 합의 1번). 여러 개면 "울, 아크릴을 …"
-  const title = `${withObjectParticle(suggestions.map((s) => s.label).join(', '))} 내 기준에 추가할까요?`
+  // 와이어: 파란 한 줄(reason) + "아크릴을 불편 요소에 추가할까요?" + 세로 버튼 두 개. 여러 개면 칩으로 고른다
+  const single = suggestions.length === 1
+  const title = `${withObjectParticle(suggestions.map((s) => s.label).join(', '))} 불편 요소에 추가할까요?`
 
   return (
     <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="sheet">
-        <h2 className="h2">{title}</h2>
-        <p className="muted" style={{ marginTop: 6 }}>같은 불편이 여러 번 기록되어 제안해요.</p>
-        <ul className="suggest-list">
-          {suggestions.map((s) => (
-            <li key={s.code}>
-              <button type="button" className={`chip${picked.has(s.code) ? ' on' : ''}`} aria-pressed={picked.has(s.code)} onClick={() => toggle(s.code)}>
-                {s.label}
-              </button>
-              <span className="muted">{s.reason}</span>
-            </li>
-          ))}
-        </ul>
+      <div className="sheet suggest-sheet">
+        {single && <p className="suggest-reason">{suggestions[0].reason}</p>}
+        <h2 className="suggest-title">{title}</h2>
+        {!single && (
+          <ul className="suggest-list">
+            {suggestions.map((s) => (
+              <li key={s.code}>
+                <button type="button" className={`chip${picked.has(s.code) ? ' on' : ''}`} aria-pressed={picked.has(s.code)} onClick={() => toggle(s.code)}>
+                  {s.label}
+                </button>
+                <span className="suggest-reason">{s.reason}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <ErrorNotice error={error} />
-        <div className="row">
-          <button type="button" className="btn ghost" disabled={saving} onClick={onClose}>괜찮아요</button>
+        <div className="suggest-actions">
           <button type="button" className="btn" disabled={saving || picked.size === 0} onClick={() => void add()}>
-            {saving ? '저장 중…' : '추가하기'}
+            {saving ? '저장 중…' : '추가할래요'}
           </button>
+          <button type="button" className="btn gray" disabled={saving} onClick={onClose}>아니요, 추가하지 않을래요</button>
         </div>
       </div>
     </div>

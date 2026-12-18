@@ -8,6 +8,7 @@ import { displayProductName } from '../productName'
 import { reviewDate } from '../reviewDate'
 import ErrorNotice from './ErrorNotice'
 import ShareSwitch, { SHARE_BLOCKED_CAPTURE, SHARE_BLOCKED_GUEST } from './ShareSwitch'
+import { StarIcon } from './icons'
 
 // 착용 후기 상세 창 (와이어프레임 B-3). 내 착용 기록의 한 줄, 결과지의 '후기 보기'에서 같이 쓴다.
 // 결과지에서 열면 이미 그 옷의 결과지라 '이 옷 결과지 보기'를 숨긴다 (resultLink 없음)
@@ -16,7 +17,7 @@ import ShareSwitch, { SHARE_BLOCKED_CAPTURE, SHARE_BLOCKED_GUEST } from './Share
 export function ReviewStars({ rating }: { rating: number }) {
   return (
     <span className="review-stars" role="img" aria-label={`만족도 ${rating}점 (5점 만점)`}>
-      {'★'.repeat(rating)}<span>{'★'.repeat(5 - rating)}</span>
+      {[1, 2, 3, 4, 5].map((n) => <StarIcon key={n} on={n <= rating} />)}
     </span>
   )
 }
@@ -37,11 +38,10 @@ export function DiscomfortChips({ discomforts }: { discomforts: DiscomfortCode[]
   )
 }
 
-// OTHER는 코드만 있고 화면에는 두지 않는다 (후기 작성 화면과 같음)
 export function BodyPartChips({ bodyParts }: { bodyParts: BodyPart[] }) {
   return (
     <>
-      {bodyParts.filter((p) => p !== 'OTHER').map((p) => (
+      {bodyParts.map((p) => (
         <span key={p} className="review-chip">{BODY_PART_LABEL[p]}</span>
       ))}
     </>
@@ -135,10 +135,11 @@ export default function WearReviewSheet({ inspectionId, review, productName, ima
             {review.otherCode && <p className="caption sheet-other-code">AI 분류: {triggerLabel(review.otherCode)}</p>}
           </>
         )}
-        {review.memo && (
+        {/* 후기 글(content)은 공유를 켜면 다른 사람에게도 보인다 (api.md 1-7) */}
+        {review.content && (
           <>
-            <p className="sheet-label">나만 보는 메모</p>
-            <p className="sheet-memo">{review.memo}</p>
+            <p className="sheet-label">후기</p>
+            <p className="sheet-memo">{review.content}</p>
           </>
         )}
 

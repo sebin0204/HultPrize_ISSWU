@@ -70,7 +70,7 @@ export const AXIS_LABEL: Record<AxisCode, string> = {
 // 육각형 차트 축 순서
 export const AXIS_ORDER: AxisCode[] = ['ROUGHNESS', 'PRESSURE', 'WEIGHT', 'SEAM', 'TAG', 'HEAT']
 
-export const VERDICT_LABEL: Record<Verdict, string> = { SAFE: '안심', CAUTION: '주의' }
+export const VERDICT_LABEL: Record<Verdict, string> = { SAFE: '안심', CAUTION: '주의', UNKNOWN: '확인 불가' }
 
 // 착용 후기 첫 질문 (codes.md 4-1)
 export const WEAR_FEELING_LABEL: Record<WearFeeling, string> = {
@@ -93,14 +93,14 @@ export const BODY_PART_LABEL: Record<BodyPart, string> = {
 }
 
 // 후기 화면에 보여 줄 순서. OTHER는 코드만 있고 화면에는 두지 않는다
-export const BODY_PART_ORDER: BodyPart[] = ['NECK', 'SHOULDER', 'CHEST', 'BACK', 'ARM', 'WAIST', 'LEG']
+// 후기 쓰기의 칩 순서. 와이어에 없던 '기타'(OTHER)는 맨 끝 (wireframe-v2-notes 5장)
+export const BODY_PART_ORDER: BodyPart[] = ['NECK', 'SHOULDER', 'CHEST', 'BACK', 'ARM', 'WAIST', 'LEG', 'OTHER']
 
 // 옷 종류 (codes.md 6장). 순서는 표 순서
 export const GARMENT_TYPE_LABEL: Record<GarmentType, string> = {
-  TSHIRT: '티셔츠', KNIT: '니트', SHIRT_BLOUSE: '셔츠·블라우스', SWEATSHIRT_HOODIE: '맨투맨·후드',
-  PANTS: '바지', SKIRT: '스커트', DRESS: '원피스', OUTER: '아우터', OTHER: '기타',
+  TOP: '상의', BOTTOM: '하의', DRESS: '원피스', OUTER: '아우터', SOCKS: '양말', HAT_GLOVE_SCARF: '모자·장갑·목도리', OTHER: '기타',
 }
-export const GARMENT_TYPE_ORDER: GarmentType[] = ['TSHIRT', 'KNIT', 'SHIRT_BLOUSE', 'SWEATSHIRT_HOODIE', 'PANTS', 'SKIRT', 'DRESS', 'OUTER', 'OTHER']
+export const GARMENT_TYPE_ORDER: GarmentType[] = ['TOP', 'BOTTOM', 'DRESS', 'OUTER', 'SOCKS', 'HAT_GLOVE_SCARF', 'OTHER']
 
 // 후기 탭 소재 필터 (codes.md 8장). 순서는 표 순서
 export const MATERIAL_FILTER_LABEL: Record<MaterialFilterCode, string> = {
