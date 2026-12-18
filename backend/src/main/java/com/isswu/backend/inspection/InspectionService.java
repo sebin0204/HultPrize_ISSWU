@@ -143,14 +143,20 @@ public class InspectionService {
             Inspection fresh =
                     mapper.toEntity(user, source, productName, url, imageUrl, reviewCount, analysis, judged);
             Inspection saved = link == null ? inspectionRepository.save(fresh) : saveOrOverwrite(user, link, fresh);
-            // 새로 만들었거나 덮어쓴 검사에는 후기가 없음
-            return mapper.toResponse(saved, null, sharedReviewService.resultSection(user, saved));
+            // 새로 만든 검사에는 후기가 없고, 후기가 있는 기록을 덮어썼으면 그 후기가 그대로 있음 (api.md 1-2)
+            return mapper.toResponse(
+                    saved,
+                    wearReviewRepository.findByInspectionId(saved.getId()).orElse(null),
+                    sharedReviewService.resultSection(user, saved));
         });
     }
 
-    /** 같은 상품의 덮어쓸 수 있는 기록이 있으면 가장 최근 것을 덮어쓰고, 없으면 새로 만듦 (api.md 1-2). */
+    /**
+     * 같은 상품의 기록이 있으면 구매 표시나 후기와 상관없이 가장 최근 것을 덮어쓰고, 없으면 새로 만듦 (api.md 1-2).
+     * 구매 표시, 후기, 후기의 공유 상태는 기록에 그대로 남음.
+     */
     private Inspection saveOrOverwrite(User user, ProductLink link, Inspection fresh) {
-        return inspectionRepository.findOverwritable(user.getId(), InspectionSource.URL).stream()
+        return inspectionRepository.findBySource(user.getId(), InspectionSource.URL).stream()
                 .filter(inspection -> isSameProduct(inspection.getProductUrl(), link))
                 .findFirst()
                 .map(inspection -> {

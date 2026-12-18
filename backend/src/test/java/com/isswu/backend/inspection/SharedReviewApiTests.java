@@ -327,8 +327,9 @@ class SharedReviewApiTests {
     void pagesByTwentyWithTotalCount() throws Exception {
         Person author = account("작성자");
         long product = newProduct();
+        // 같은 사람이 같은 옷에 후기를 두 번 쓸 수 없으므로 사람마다 한 개씩
         for (int i = 0; i < 21; i++) {
-            sharedReview(author, product, "\"feeling\":\"COMFORTABLE\"");
+            sharedReview(i == 0 ? author : account("작성자" + i), product, "\"feeling\":\"COMFORTABLE\"");
         }
 
         JsonNode first = ok(author, get("/api/shared-reviews"));
@@ -357,7 +358,6 @@ class SharedReviewApiTests {
         Person similar = account("비슷");
         profile(similar, "[\"STATIC\",\"CHAFING\"]");
         sharedReview(similar, product, "\"feeling\":\"COMFORTABLE\"");
-        sharedReview(similar, product, "\"feeling\":\"COMFORTABLE\"");
         Person different = account("다름");
         profile(different, "[\"LINEN\"]");
         sharedReview(different, product, "\"feeling\":\"COMFORTABLE\"");
@@ -367,16 +367,16 @@ class SharedReviewApiTests {
         assertThat(mine.get("similarAvailable").asBoolean()).isTrue();
         assertThat(mine.at("/summary/similarCount").asInt()).isEqualTo(1); // 사람 수이고 나는 뺌
         assertThat(mine.get("reviews")).extracting(card -> card.get("similarSense").asBoolean())
-                .containsExactly(false, true, true, false);
+                .containsExactly(false, true, false);
         assertThat(mine.get("reviews")).extracting(card -> card.get("mine").asBoolean())
-                .containsExactly(false, false, false, true);
-        assertThat(total(viewer, "?similar=true")).isEqualTo(2);
+                .containsExactly(false, false, true);
+        assertThat(total(viewer, "?similar=true")).isEqualTo(1);
 
         for (Person person : List.of(account("빈프로필"), guest())) {
             JsonNode response = ok(person, get(path + "?similar=true"));
             assertThat(response.get("similarAvailable").asBoolean()).isFalse();
             assertThat(response.at("/summary/similarCount").isNull()).isTrue();
-            assertThat(total(person, "?similar=true")).isEqualTo(4);
+            assertThat(total(person, "?similar=true")).isEqualTo(3);
             assertThat(response.get("reviews")).allSatisfy(
                     card -> assertThat(card.get("similarSense").asBoolean()).isFalse());
         }
