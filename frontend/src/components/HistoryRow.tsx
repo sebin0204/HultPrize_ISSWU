@@ -17,7 +17,10 @@ export default function HistoryRow({ item }: { item: HistoryItem }) {
           {item.unknownCount > 0 && <span className="badge unknown">확인 불가 {item.unknownCount}</span>}
         </span>
       </Link>
-      {!item.wearReviewed && (
+      {/* 후기를 이미 썼으면 자리를 비우지 않고 '후기 보기'(결과지에서 후기 상세 창을 연다) */}
+      {item.wearReviewed ? (
+        <Link className="btn small hist-review-btn hist-review-view" to={`/result/${item.inspectionId}`} state={{ openReview: true }}>후기 보기</Link>
+      ) : (
         <Link className="btn small hist-review-btn" to={`/review/${item.inspectionId}`}>후기 쓰기</Link>
       )}
     </div>

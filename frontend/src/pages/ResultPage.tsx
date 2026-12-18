@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { InspectionResult, ResultItem, Verdict } from '../api/types'
 import AxisGauge from '../components/AxisGauge'
@@ -40,9 +40,15 @@ export default function ResultPage() {
     }
   }, [menuOpen])
 
+  // 검사 내역의 '후기 보기'로 들어오면 후기 상세 창을 바로 연다
+  const location = useLocation()
+  const openReviewOnLoad = (location.state as { openReview?: boolean } | null)?.openReview === true
   useEffect(() => {
-    api.getInspection(Number(id)).then(setResult).catch(setError)
-  }, [id])
+    api.getInspection(Number(id)).then((r) => {
+      setResult(r)
+      if (openReviewOnLoad && r.wearReview) setReviewOpen(true)
+    }).catch(setError)
+  }, [id, openReviewOnLoad])
 
   if (error) return <div className="page-pad"><ErrorNotice error={error} /></div>
   if (!result) return <p className="muted page-pad">불러오는 중…</p>
@@ -54,8 +60,8 @@ export default function ResultPage() {
     { verdict: 'SAFE', title: '안심 항목', list: items.filter((i) => i.verdict === 'SAFE') },
     { verdict: 'UNKNOWN', title: '확인 불가 항목', list: items.filter((i) => i.verdict === 'UNKNOWN') },
   ]
-  // 처음에는 첫 번째 주의 카드만 펼친다
-  const firstCaution = items.find((i) => i.verdict === 'CAUTION')?.code
+  // 처음에는 첫 번째 주의 카드만 펼친다. 펼칠 내용(근거·안내 문구)이 없는 카드는 건너뛴다
+  const firstCaution = items.find((i) => i.verdict === 'CAUTION' && (i.evidences.length > 0 || !!i.note))?.code
   // 캡처 검사는 쇼핑몰·리뷰 수가 null이라 해당 줄을 숨긴다
   const shopName = product.shopName ?? null
   const shared = result.sharedReviews
@@ -177,24 +183,26 @@ const REVIEW_PREVIEW = 3
 
 // 항목 카드: 제목 줄을 누르면 근거를 펼친다. 근거는 리뷰 / 상품정보로 나눠 보여 준다
 function ItemCard({ item, defaultOpen, reviewCount }: { item: ResultItem; defaultOpen: boolean; reviewCount: number | null }) {
-  const [open, setOpen] = useState(defaultOpen)
+  // 펼쳐도 보여 줄 근거·안내 문구가 없으면 '자세히보기'를 숨기고 접힌 채로 둔다 (wireframe-v2-notes, docs #90)
+  const hasBody = item.evidences.length > 0 || !!item.note
+  const [open, setOpen] = useState(defaultOpen && hasBody)
   const [allReviews, setAllReviews] = useState(false)
   const reviews = item.evidences.filter((e) => e.source === 'REVIEW')
   const productInfo = item.evidences.filter((e) => e.source === 'PRODUCT')
   const shownReviews = allReviews || reviews.length <= REVIEW_PREVIEW ? reviews : reviews.slice(0, REVIEW_PREVIEW)
   const verdict = item.verdict.toLowerCase()
   return (
-    <div className={`item-card ${verdict}${open ? ' open' : ''}`}>
-      <div className="item-head" onClick={() => setOpen((v) => !v)}>
+    <div className={`item-card ${verdict}${open ? ' open' : ''}${hasBody ? '' : ' no-body'}`}>
+      <div className="item-head" onClick={hasBody ? () => setOpen((v) => !v) : undefined}>
         <b className="item-title">{item.label}</b>
         {/* 프로필에 없지만 내 기준 축 점수가 높아 더해진 주의 (api.md 1-4). 와이어의 게이지 자리(제목 줄 오른쪽)에 둔다 */}
         {item.relatedAxis && <span className="related-axis">내 기준 '{AXIS_LABEL[item.relatedAxis]}'{withParticle(AXIS_LABEL[item.relatedAxis])} 관련</span>}
       </div>
       {open && (
         <div className="item-body">
-          {/* 캡처 검사(reviewCount null)이거나 리뷰 근거가 없으면 숨긴다 */}
-          {reviewCount != null && reviews.length > 0 && (
-            <p className="item-mention">분석한 리뷰 {reviewCount}개 중 {reviews.length}개에서 언급됐어요</p>
+          {/* 주의 카드에만. 캡처 검사(reviewCount null)이거나 리뷰 근거가 없으면 숨긴다 (api.md 1-4 FE 참고) */}
+          {item.verdict === 'CAUTION' && reviewCount != null && reviews.length > 0 && (
+            <p className="item-mention">분석한 리뷰 {reviewCount}개에서 {reviews.length}번 언급됐어요</p>
           )}
           {shownReviews.map((ev, i) => (
             <p key={`r${i}`} className="ev-row"><span className="ev-src">리뷰</span><span>{ev.text}</span></p>
@@ -212,10 +220,12 @@ function ItemCard({ item, defaultOpen, reviewCount }: { item: ResultItem; defaul
         </div>
       )}
       {/* 와이어: 접혀 있으면 가운데 "자세히보기" + ⌄, 펼치면 근거 아래 ⌃만 */}
-      <button type="button" className="item-toggle" aria-expanded={open} aria-label={open ? `${item.label} 접기` : `${item.label} 자세히보기`} onClick={() => setOpen((v) => !v)}>
-        {!open && <span>자세히보기</span>}
-        <ItemChevron up={open} />
-      </button>
+      {hasBody && (
+        <button type="button" className="item-toggle" aria-expanded={open} aria-label={open ? `${item.label} 접기` : `${item.label} 자세히보기`} onClick={() => setOpen((v) => !v)}>
+          {!open && <span>자세히보기</span>}
+          <ItemChevron up={open} />
+        </button>
+      )}
     </div>
   )
 }

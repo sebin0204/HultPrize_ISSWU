@@ -11,6 +11,8 @@ export default function WelcomePage() {
         <Link to="/login" className="btn welcome-login">로그인</Link>
         <Link to="/signup" className="btn welcome-signup">회원가입</Link>
       </div>
+      {/* 가입하지 않고 바로 써 보는 길. 회원가입보다 눈에 덜 띄게 작은 글자 링크로 둔다 */}
+      <Link to="/onboarding" className="welcome-guest">로그인 없이 둘러보기</Link>
     </div>
   )
 }
