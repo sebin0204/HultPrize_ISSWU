@@ -206,6 +206,95 @@ class JudgeTests {
         return new Detection(code, EvidenceSource.REVIEW, code.label());
     }
 
+    @Test
+    void profileMaterialInMaterialsWithoutDetectionIsCautionNotSafe() {
+        // AI가 materials에는 담고 detected에는 빠뜨린 경우: 안심이 아니라 주의이고 근거를 만들어 넣음
+        AnalysisResult analysis = analysis(
+                List.of(new AnalysisResult.Material(TriggerCode.ANGORA, "앙고라", null),
+                        new AnalysisResult.Material(TriggerCode.ACRYLIC, "아크릴", 18),
+                        new AnalysisResult.Material(null, "면", 10)),
+                Map.of());
+
+        Judge.Result result = judge(Map.of(TriggerCode.ANGORA, 1.0, TriggerCode.ACRYLIC, 1.0, TriggerCode.WOOL, 1.0), analysis);
+
+        assertThat(result.items()).containsExactly(
+                new Judge.JudgedItem("ANGORA", Verdict.CAUTION,
+                        List.of(new Evidence(EvidenceSource.PRODUCT, "앙고라 (비율 표기 없음)"))),
+                new Judge.JudgedItem("ACRYLIC", Verdict.CAUTION,
+                        List.of(new Evidence(EvidenceSource.PRODUCT, "아크릴 18%"))),
+                new Judge.JudgedItem("WOOL", Verdict.SAFE, List.of()));
+    }
+
+    @Test
+    void keepsAiEvidenceWhenDetectionExists() {
+        AnalysisResult analysis = analysis(
+                List.of(new AnalysisResult.Material(TriggerCode.ANGORA, "앙고라", null)),
+                Map.of(),
+                new Detection(TriggerCode.ANGORA, EvidenceSource.PRODUCT, "Angora"));
+
+        Judge.Result result = judge(Map.of(TriggerCode.ANGORA, 1.0), analysis);
+
+        // AI의 원문 근거가 있으면 그것만 쓰고 만든 문구를 더하지 않음
+        assertThat(result.items()).containsExactly(new Judge.JudgedItem(
+                "ANGORA", Verdict.CAUTION, List.of(new Evidence(EvidenceSource.PRODUCT, "Angora"))));
+    }
+
+    @Test
+    void doesNotUseMaterialsWithoutCodeAsEvidence() {
+        AnalysisResult analysis = analysis(List.of(new AnalysisResult.Material(null, "앙고라", null)), Map.of());
+
+        Judge.Result result = judge(Map.of(TriggerCode.ANGORA, 1.0), analysis);
+
+        assertThat(verdictOf(result, TriggerCode.ANGORA)).isEqualTo(Verdict.SAFE);
+    }
+
+    @Test
+    void defaultAxisCautionWithoutDetectionUsesRelatedMaterials() {
+        AnalysisResult analysis = analysis(
+                List.of(new AnalysisResult.Material(TriggerCode.ANGORA, "앙고라", null),
+                        new AnalysisResult.Material(TriggerCode.SPANDEX, "스판덱스", 46)),
+                Map.of(AxisCode.ROUGHNESS, 4, AxisCode.PRESSURE, 3));
+
+        Judge.Result result = judge(Map.of(), analysis);
+
+        Judge.JudgedItem roughness = result.items().get(0);
+        assertThat(roughness.code()).isEqualTo("ROUGHNESS");
+        assertThat(roughness.verdict()).isEqualTo(Verdict.CAUTION);
+        assertThat(roughness.evidences())
+                .containsExactly(new Evidence(EvidenceSource.PRODUCT, "앙고라 (비율 표기 없음)"));
+        assertThat(result.items().get(1).evidences())
+                .containsExactly(new Evidence(EvidenceSource.PRODUCT, "스판덱스 46%"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"URL, 10", "URL, 0", "CAPTURE, "})
+    void everyCautionItemHasAtLeastOneEvidence(InspectionSource source, Integer reviewCount) {
+        // 탐지가 없거나, 소재만 있거나, 점수만 높은 여러 입력을 프로필 기준과 일반 기준으로 모두 확인함
+        List<AnalysisResult> analyses = List.of(
+                // AI의 축 점수는 materials와 detected로 계산하므로 둘 다 비었는데 점수만 높은 응답은 다루지 않음
+                analysis(List.of(new AnalysisResult.Material(TriggerCode.ACRYLIC, "아크릴", 60)),
+                        Map.of(AxisCode.ROUGHNESS, 5, AxisCode.HEAT, 3)),
+                analysis(List.of(), Map.of(AxisCode.TAG, 4), TAG_REVIEW),
+                analysis(List.of(new AnalysisResult.Material(TriggerCode.ANGORA, "앙고라", null),
+                                new AnalysisResult.Material(TriggerCode.WOOL, "울", 30)),
+                        Map.of(AxisCode.ROUGHNESS, 4)),
+                analysis(List.of(new AnalysisResult.Material(TriggerCode.NYLON, "나일론", null)),
+                        Map.of(AxisCode.ROUGHNESS, 5, AxisCode.TAG, 3), TAG_REVIEW, WOOL_REVIEW));
+        List<Map<TriggerCode, Double>> profiles = List.of(
+                Map.of(),
+                Map.of(TriggerCode.ANGORA, 1.0, TriggerCode.WOOL, 1.0, TriggerCode.NYLON, 2.0),
+                Map.of(TriggerCode.NECK_TAG, 1.0, TriggerCode.STATIC, 1.0));
+
+        for (AnalysisResult analysis : analyses) {
+            for (Map<TriggerCode, Double> profile : profiles) {
+                Judge.Result result = Judge.judge(profile, analysis, source, reviewCount);
+                assertThat(result.items())
+                        .filteredOn(item -> item.verdict() == Verdict.CAUTION)
+                        .allSatisfy(item -> assertThat(item.evidences()).as(item.code()).isNotEmpty());
+            }
+        }
+    }
+
     /** docs/api.md 1-4 "확인 불가" 표. 소재 코드는 STATIC이 아닌 WOOL, 구조는 NECK_TAG, 감각은 STATIC임. */
     @ParameterizedTest
     @CsvSource({
