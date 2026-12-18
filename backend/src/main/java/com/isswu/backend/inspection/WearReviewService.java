@@ -140,6 +140,8 @@ public class WearReviewService {
         // 같은 사용자의 후기를 차례로 처리해 중복 저장, weight 갱신 누락, 횟수 어긋남을 막음
         profileService.lock(user);
         Inspection inspection = findReviewable(user, inspectionId);
+        // 후기를 남기면 자동으로 구매 완료 (api.md 1-6)
+        inspection.markPurchased();
         wearReviewRepository.save(new WearReview(
                 inspection,
                 request.feeling(),
@@ -147,7 +149,7 @@ public class WearReviewService {
                 request.otherText(),
                 otherCode,
                 write(request.bodyParts()),
-                request.memo(),
+                request.content(),
                 request.rating(),
                 request.wantsShare()));
 

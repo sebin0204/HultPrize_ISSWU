@@ -138,7 +138,7 @@ class InspectionApiTests {
         // 공유 후기 칸은 문서에 따로 적혀 있음. 공유한 후기가 없는 게스트의 값
         expected.set("sharedReviews", objectMapper.readTree("""
                 {"shop":"29CM","productId":123,"totalCount":0,"comfortableCount":0,"uncomfortableCount":0,
-                 "topDiscomforts":[],"similarCount":null,"preview":[]}"""));
+                 "topDiscomforts":[],"similarCount":null}"""));
         assertThat(created).isEqualTo(expected);
     }
 
@@ -214,11 +214,17 @@ class InspectionApiTests {
         send(guest, postUrl())
                 .andExpect(jsonPath("$.items[0].code").value("PRICKLY_TEXTURE"))
                 .andExpect(jsonPath("$.items[0].note").value(nullValue()))
-                .andExpect(jsonPath("$.items[1].code").value("LINEN"))
-                .andExpect(jsonPath("$.items[1].note").value("소재 정보를 찾지 못했어요"))
-                .andExpect(jsonPath("$.items[2].code").value("STATIC"))
-                .andExpect(jsonPath("$.items[2].note").value("리뷰에서 관련 언급을 찾지 못했어요"))
-                .andExpect(jsonPath("$.items[2].evidences").isEmpty());
+                .andExpect(jsonPath("$.items[1].code").value("STATIC"))
+                .andExpect(jsonPath("$.items[1].verdict").value("SAFE"))
+                .andExpect(jsonPath("$.items[1].note").value("리뷰에서 관련 언급을 찾지 못했어요"))
+                .andExpect(jsonPath("$.items[1].evidences").isEmpty())
+                // 소재를 못 읽은 소재 항목은 안심이 아니라 확인 불가이고 맨 뒤임
+                .andExpect(jsonPath("$.items[2].code").value("LINEN"))
+                .andExpect(jsonPath("$.items[2].verdict").value("UNKNOWN"))
+                .andExpect(jsonPath("$.items[2].note").value("소재 정보를 찾지 못했어요"))
+                .andExpect(jsonPath("$.summary.safeCount").value(1))
+                .andExpect(jsonPath("$.summary.cautionCount").value(1))
+                .andExpect(jsonPath("$.summary.unknownCount").value(1));
     }
 
     @Test

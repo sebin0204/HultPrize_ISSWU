@@ -13,8 +13,8 @@ $dailyImpact = 4
 # 후기 탭의 "별점 3점 이상"에도 보이게 함. reset-demo.sql의 별점과 같아야 함
 $rating = 3
 $seeds = @(
-    @{ product = "2803591"; memo = "목이 따갑다고 함" },
-    @{ product = "2752452"; memo = "입자마자 벗음" }
+    @{ product = "2803591"; content = "목이 따갑다고 함" },
+    @{ product = "2752452"; content = "입자마자 벗음" }
 )
 
 if (-not $env:DEMO_EMAIL -or -not $env:DEMO_PASSWORD) {
@@ -71,7 +71,7 @@ if ($same) {
     Write-Host "프로필을 저장함"
 }
 
-# 3. 검사, 구매 표시, 후기
+# 3. 검사와 후기 (후기를 남기면 자동으로 구매 완료)
 $existing = @{}
 foreach ($entry in @((Invoke-Api GET "/api/inspections").body.inspections)) {
     $url = (Invoke-Api GET "/api/inspections/$($entry.inspectionId)").body.product.url
@@ -88,13 +88,9 @@ foreach ($seed in $seeds) {
     } else {
         Write-Host "$product 검사가 이미 있음"
     }
-    if (-not $entry.purchased) {
-        Invoke-Api POST "/api/inspections/$($entry.inspectionId)/purchase" | Out-Null
-        Write-Host "$product 구매 표시함"
-    }
     if (-not $entry.wearReviewed) {
         $review = @{ feeling = "UNCOMFORTABLE"; discomforts = @("PRICKLY_TEXTURE", "ROUGH_TEXTURE"); bodyParts = @("NECK")
-            memo = $seed.memo; rating = $rating }
+            content = $seed.content; rating = $rating }
         Invoke-Api POST "/api/inspections/$($entry.inspectionId)/wear-review" $review | Out-Null
         Write-Host "$product 후기를 남김"
     }

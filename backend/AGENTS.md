@@ -45,7 +45,7 @@
 | `profile_triggers` | id, user_id, trigger_code, weight(default 1.0) |
 | `inspections` | id, user_id, source, product_name, product_url, image_url, materials_json, axis_scores_json, basis, purchased, created_at |
 | `inspection_items` | id, inspection_id, code, verdict, evidences_json, sort_order, related_axis |
-| `wear_reviews` | id, inspection_id(unique), feeling, discomforts, other_text, other_code, body_parts, memo, rating, shared(default false), created_at |
+| `wear_reviews` | id, inspection_id(unique), feeling, discomforts, other_text, other_code, body_parts, content, rating, shared(default false), created_at |
 | `analysis_cache` | id, product_url(unique), analysis_json, created_at |
 | `product_garments` | id, shop, product_no (둘이 unique), garment_type |
 
@@ -110,6 +110,11 @@
 - `basis = DEFAULT`의 근거는 `codes.md`의 "관련 축" 표를 역으로 써서, 축별로 관련 항목의 `detected` 근거를 모음
 - `reviewCount`는 검사 시점의 수집 리뷰 수를 `inspections.review_count`에 저장함. `shopName`과 `items[].note`는 저장하지 않고 응답할 때 만듦
 
+### 확인 불가 (UNKNOWN, 판정표는 api.md 1-4)
+- 프로필 기준 검사에서만 씀. 소재를 못 읽은 소재 항목, 캡처의 구조·감각 항목, 리뷰 0개 링크 검사의 구조·감각 항목이 해당함. `DEFAULT`는 쓰지 않음
+- 정렬은 주의 → 안심 → 확인 불가. 이미 저장된 기록은 그대로 두고 다시 검사하면 새 규칙을 적용함
+- 후기 탭의 상품 이름 검색(`q`)은 공백으로 나눈 단어가 모두 들어 있어야 맞고 대소문자를 구분하지 않음. 50자를 넘으면 `INVALID_INPUT`
+
 ### 검사 기록 (F-15, F-16)
 - 다른 사용자의 검사를 조회하면 `NOT_FOUND`
 - 구매 표시는 `purchased` 플래그만 저장함. 착용 후기 알림은 FE가 기록 화면에서 처리함
@@ -122,13 +127,13 @@
 - 제안 횟수: 구조·감각 코드는 그 코드를 고른(`discomforts` + `other_code`) 불편 후기 수, 소재 코드는 그 소재가 탐지된 검사의 불편 후기 수
 - 이 횟수가 3의 배수(3, 6, 9...)가 되는 순간에만 `profileSuggestions`에 넣음
 - 거절 기록용 API나 컬럼은 만들지 않음
-- 후기는 검사당 한 번. 구매 표시를 하지 않은 검사에도 남길 수 있음
-- `memo`는 앞뒤 공백을 잘라 저장하고 남는 글이 없으면 `null`. 500자 제한은 자른 뒤에 적용함
+- 후기는 검사당 한 번. 후기를 저장하면 `purchased`가 자동으로 true가 됨 (구매 표시 API는 동작만 남겨 둠)
+- `content`(예전 `memo`)는 앞뒤 공백을 잘라 저장하고 남는 글이 없으면 `null`. 500자 제한은 자른 뒤에 적용함
 - 제안은 지금 프로필에 없는 코드 중, 구조·감각은 이번 후기에서 고른 것, 소재는 이번 검사에서 탐지된 것만 넣음
 - `otherText` 분류(api.md 2-4)는 DB 잠금 밖에서 하고 실패하면 `other_code`만 null로 저장함. 직접 입력은 로그에 남기지 않고, 거절할 요청이면 AI에 보내지 않음
 
 ### 후기 공유와 커뮤니티 (F-25~F-29)
-- 공개 응답은 `SharedReviewResponses`의 값만 내보냄. 메모, 직접 입력, 이메일, 감각 프로필, 작성자의 검사 ID는 담지 않음
+- 공개 응답은 `SharedReviewResponses`의 값만 내보냄. 후기 글(`content`)은 나가지만 직접 입력, 이메일, 감각 프로필, 작성자의 검사 ID는 담지 않음
 - 상품은 저장된 링크에서 읽은 쇼핑몰+상품 번호로 구분하고, 공개하는 링크는 그 번호로 만든 기본 링크임
 - 공유 후기 조회는 전부 읽어 메모리에서 거르고 나눔. MVP 규모 전제이며 후기가 많아지면 DB 조회로 바꿔야 함
 - 옷 종류는 링크 검사 때 상품당 한 번 분류해 `product_garments`에 저장함. 실패해도 검사는 정상이고 다음 링크 검사 때 다시 부름

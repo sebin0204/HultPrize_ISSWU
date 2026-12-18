@@ -7,6 +7,7 @@ import com.isswu.backend.ai.AnalysisResult;
 import com.isswu.backend.ai.AnalysisResult.Detection;
 import com.isswu.backend.code.AxisCode;
 import com.isswu.backend.code.EvidenceSource;
+import com.isswu.backend.code.InspectionSource;
 import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.Verdict;
@@ -25,7 +26,7 @@ class JudgeTests {
 
     @Test
     void groupsAllEvidencesByProfileCode() {
-        Judge.Result result = Judge.judge(
+        Judge.Result result = judge(
                 Map.of(TriggerCode.WOOL, 1.0, TriggerCode.LINEN, 1.0),
                 analysis(Map.of(), WOOL_PRODUCT, TAG_REVIEW, WOOL_REVIEW));
 
@@ -39,7 +40,7 @@ class JudgeTests {
 
     @Test
     void sortsCautionFirstThenByWeightThenByCodeOrder() {
-        Judge.Result result = Judge.judge(
+        Judge.Result result = judge(
                 Map.of(
                         TriggerCode.ANGORA, 5.0, // SAFE는 weight가 커도 CAUTION 뒤에서 codes.md 순서를 따름
                         TriggerCode.POLYESTER, 1.0,
@@ -61,7 +62,7 @@ class JudgeTests {
     @ParameterizedTest
     @CsvSource({"0, SAFE", "2, SAFE", "3, CAUTION", "5, CAUTION"})
     void usesScoreThreeAsDefaultCautionLine(int score, Verdict expected) {
-        Judge.Result result = Judge.judge(Map.of(), analysis(Map.of(AxisCode.SEAM, score)));
+        Judge.Result result = judge(Map.of(), analysis(Map.of(AxisCode.SEAM, score)));
 
         assertThat(result.items())
                 .filteredOn(item -> item.code().equals("SEAM"))
@@ -71,7 +72,7 @@ class JudgeTests {
 
     @Test
     void judgesEveryAxisWhenProfileIsEmpty() {
-        Judge.Result result = Judge.judge(Map.of(), analysis(Map.of(AxisCode.TAG, 3, AxisCode.HEAT, 5)));
+        Judge.Result result = judge(Map.of(), analysis(Map.of(AxisCode.TAG, 3, AxisCode.HEAT, 5)));
 
         assertThat(result.basis()).isEqualTo(JudgeBasis.DEFAULT);
         assertThat(result.items())
@@ -87,7 +88,7 @@ class JudgeTests {
 
     @Test
     void collectsAxisEvidencesFromRelatedCodes() {
-        Judge.Result result = Judge.judge(Map.of(), analysis(Map.of(), WOOL_PRODUCT, TAG_REVIEW));
+        Judge.Result result = judge(Map.of(), analysis(Map.of(), WOOL_PRODUCT, TAG_REVIEW));
 
         assertThat(evidenceTexts(result, "ROUGHNESS")).containsExactly("울 30%");
         assertThat(evidenceTexts(result, "HEAT")).containsExactly("울 30%");
@@ -100,14 +101,14 @@ class JudgeTests {
         Detection wool = new Detection(TriggerCode.WOOL, EvidenceSource.REVIEW, "따가워요");
         Detection prickly = new Detection(TriggerCode.PRICKLY_TEXTURE, EvidenceSource.REVIEW, "따가워요");
 
-        Judge.Result result = Judge.judge(Map.of(), analysis(Map.of(), wool, prickly));
+        Judge.Result result = judge(Map.of(), analysis(Map.of(), wool, prickly));
 
         assertThat(evidenceTexts(result, "ROUGHNESS")).containsExactly("따가워요");
     }
 
     @Test
     void marksEverythingSafeWhenNothingIsDetected() {
-        Judge.Result result = Judge.judge(Map.of(TriggerCode.WOOL, 1.0), analysis(Map.of()));
+        Judge.Result result = judge(Map.of(TriggerCode.WOOL, 1.0), analysis(Map.of()));
 
         assertThat(result.items()).containsExactly(new Judge.JudgedItem("WOOL", Verdict.SAFE, List.of()));
     }
@@ -122,7 +123,7 @@ class JudgeTests {
     @ParameterizedTest
     @CsvSource({"2, 0", "3, 1", "5, 1"})
     void addsRelatedItemOnlyWhenMyAxisScoresThreeOrMore(int score, int added) {
-        Judge.Result result = Judge.judge(
+        Judge.Result result = judge(
                 Map.of(TriggerCode.WOOL, 1.0),
                 analysis(Map.of(AxisCode.ROUGHNESS, score), detect(TriggerCode.ROUGH_TEXTURE)));
 
@@ -132,7 +133,7 @@ class JudgeTests {
     @Test
     void doesNotAddRelatedItemForAxisOutsideProfile() {
         // 울의 관련 축은 까슬거림·열감이라 압박 점수가 높아도 넥라인 조임은 넣지 않음
-        Judge.Result result = Judge.judge(
+        Judge.Result result = judge(
                 Map.of(TriggerCode.WOOL, 1.0),
                 analysis(Map.of(AxisCode.PRESSURE, 5), detect(TriggerCode.NECK_TIGHT)));
 
@@ -141,7 +142,7 @@ class JudgeTests {
 
     @Test
     void neverAddsMaterialAsRelatedItem() {
-        Judge.Result result = Judge.judge(
+        Judge.Result result = judge(
                 Map.of(TriggerCode.WOOL, 1.0),
                 analysis(
                         Map.of(AxisCode.ROUGHNESS, 5, AxisCode.HEAT, 5),
@@ -157,7 +158,7 @@ class JudgeTests {
         Detection first = new Detection(TriggerCode.ROUGH_TEXTURE, EvidenceSource.REVIEW, "거칠어요");
         Detection second = new Detection(TriggerCode.ROUGH_TEXTURE, EvidenceSource.REVIEW, "까슬해요");
 
-        Judge.Result result = Judge.judge(
+        Judge.Result result = judge(
                 Map.of(TriggerCode.WOOL, 1.0),
                 analysis(Map.of(AxisCode.ROUGHNESS, 4, AxisCode.HEAT, 4), first, second));
 
@@ -172,7 +173,7 @@ class JudgeTests {
 
     @Test
     void putsRelatedItemsBetweenProfileCautionAndSafeInCodeOrder() {
-        Judge.Result result = Judge.judge(
+        Judge.Result result = judge(
                 Map.of(TriggerCode.WOOL, 1.0, TriggerCode.LINEN, 3.0, TriggerCode.PRICKLY_TEXTURE, 2.0),
                 analysis(
                         Map.of(AxisCode.ROUGHNESS, 4, AxisCode.HEAT, 3),
@@ -195,7 +196,7 @@ class JudgeTests {
 
     @Test
     void doesNotAddRelatedItemsWithoutProfile() {
-        Judge.Result result = Judge.judge(
+        Judge.Result result = judge(
                 Map.of(), analysis(Map.of(AxisCode.ROUGHNESS, 5), detect(TriggerCode.ROUGH_TEXTURE)));
 
         assertThat(result.items()).hasSize(AxisCode.values().length).allMatch(item -> item.relatedAxis() == null);
@@ -205,8 +206,95 @@ class JudgeTests {
         return new Detection(code, EvidenceSource.REVIEW, code.label());
     }
 
+    /** docs/api.md 1-4 "확인 불가" 표. 소재 코드는 STATIC이 아닌 WOOL, 구조는 NECK_TAG, 감각은 STATIC임. */
+    @ParameterizedTest
+    @CsvSource({
+        // 소재를 읽음: 링크·캡처, 리뷰 유무와 상관없이 안심
+        "URL, 10, true, WOOL, SAFE",
+        "URL, 0, true, WOOL, SAFE",
+        "CAPTURE, , true, WOOL, SAFE",
+        // 소재를 못 읽음
+        "URL, 10, false, WOOL, UNKNOWN",
+        "URL, 0, false, WOOL, UNKNOWN",
+        "CAPTURE, , false, WOOL, UNKNOWN",
+        // 구조: 리뷰를 본 링크 검사만 안심
+        "URL, 10, true, NECK_TAG, SAFE",
+        "URL, 10, false, NECK_TAG, SAFE",
+        "URL, 0, true, NECK_TAG, UNKNOWN",
+        "CAPTURE, , true, NECK_TAG, UNKNOWN",
+        "CAPTURE, , false, NECK_TAG, UNKNOWN",
+        // 감각
+        "URL, 10, true, STATIC, SAFE",
+        "URL, 0, true, STATIC, UNKNOWN",
+        "CAPTURE, , true, STATIC, UNKNOWN"
+    })
+    void judgesUndetectedProfileItems(
+            InspectionSource source, Integer reviewCount, boolean hasMaterials, TriggerCode code, Verdict expected) {
+        AnalysisResult analysis = analysis(
+                hasMaterials ? List.of(new AnalysisResult.Material(null, "면", 100)) : List.of(), Map.of());
+
+        Judge.Result result = Judge.judge(Map.of(code, 1.0), analysis, source, reviewCount);
+
+        assertThat(verdictOf(result, code)).isEqualTo(expected);
+    }
+
+    @Test
+    void detectedItemsAreCautionEvenWhenNothingWasRead() {
+        // 캡처에서 소재를 못 읽었어도 상품 정보에서 탐지한 소재와 구조는 주의임
+        AnalysisResult analysis = analysis(List.of(), Map.of(), WOOL_PRODUCT, TAG_REVIEW);
+
+        Judge.Result result = Judge.judge(
+                Map.of(TriggerCode.WOOL, 1.0, TriggerCode.NECK_TAG, 1.0), analysis, InspectionSource.CAPTURE, null);
+
+        assertThat(result.items()).extracting(Judge.JudgedItem::verdict)
+                .containsExactly(Verdict.CAUTION, Verdict.CAUTION);
+    }
+
+    @Test
+    void ordersCautionThenSafeThenUnknown() {
+        // 리뷰가 0개인 링크 검사: 소재(린넨)는 읽었으니 안심, 감각(정전기)은 확인 불가, 울은 상품 정보로 주의
+        AnalysisResult analysis = analysis(Map.of(), WOOL_PRODUCT);
+
+        Judge.Result result = Judge.judge(
+                Map.of(TriggerCode.STATIC, 1.0, TriggerCode.LINEN, 1.0, TriggerCode.WOOL, 1.0),
+                analysis,
+                InspectionSource.URL,
+                0);
+
+        assertThat(result.items()).extracting(Judge.JudgedItem::code, Judge.JudgedItem::verdict).containsExactly(
+                tuple("WOOL", Verdict.CAUTION), tuple("LINEN", Verdict.SAFE), tuple("STATIC", Verdict.UNKNOWN));
+        assertThat(result.items().get(2).evidences()).isEmpty();
+        assertThat(result.items().get(2).relatedAxis()).isNull();
+    }
+
+    @Test
+    void neverUsesUnknownByAxes() {
+        Judge.Result result = Judge.judge(Map.of(), analysis(List.of(), Map.of()), InspectionSource.CAPTURE, null);
+
+        assertThat(result.basis()).isEqualTo(JudgeBasis.DEFAULT);
+        assertThat(result.items()).extracting(Judge.JudgedItem::verdict).containsOnly(Verdict.SAFE);
+    }
+
     private static AnalysisResult analysis(Map<AxisCode, Integer> axisScores, Detection... detected) {
-        return new AnalysisResult("상품", null, List.of(), List.of(detected), axisScores);
+        return analysis(List.of(new AnalysisResult.Material(null, "면", 100)), axisScores, detected);
+    }
+
+    private static AnalysisResult analysis(
+            List<AnalysisResult.Material> materials, Map<AxisCode, Integer> axisScores, Detection... detected) {
+        return new AnalysisResult("상품", null, materials, List.of(detected), axisScores);
+    }
+
+    /** 소재를 읽은 링크 검사이고 리뷰가 있음. */
+    private static Judge.Result judge(Map<TriggerCode, Double> weights, AnalysisResult analysis) {
+        return Judge.judge(weights, analysis, InspectionSource.URL, 10);
+    }
+
+    private static Verdict verdictOf(Judge.Result result, TriggerCode code) {
+        return result.items().stream()
+                .filter(item -> item.code().equals(code.name()))
+                .findFirst()
+                .orElseThrow()
+                .verdict();
     }
 
     private static List<String> evidenceTexts(Judge.Result result, String code) {

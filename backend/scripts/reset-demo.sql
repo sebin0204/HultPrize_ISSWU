@@ -23,6 +23,8 @@ DROP TEMPORARY TABLE scene;
 -- 별점은 seed-demo.ps1과 같게 맞추고, 공유는 @share대로 켜거나 끔
 UPDATE wear_reviews SET rating = 3, shared = (COALESCE(@share, 1) = 1)
     WHERE inspection_id IN (SELECT id FROM seeded);
+-- 후기를 남긴 검사는 구매 완료
+UPDATE inspections SET purchased = true WHERE id IN (SELECT id FROM seeded);
 DROP TEMPORARY TABLE seeded;
 
 -- 프로필을 seed 직후 상태로 되돌림. 항목은 A안만 남기고(뺀 것은 다시 넣음), weight는 미리 넣은 후기 2개만큼

@@ -83,6 +83,7 @@ class InspectionMapper {
                 .map(item -> toItem(inspection, item, !materials.isEmpty()))
                 .toList();
         int cautionCount = (int) items.stream().filter(item -> item.verdict() == Verdict.CAUTION).count();
+        int unknownCount = (int) items.stream().filter(item -> item.verdict() == Verdict.UNKNOWN).count();
 
         return new InspectionResponse(
                 inspection.getId(),
@@ -96,8 +97,9 @@ class InspectionMapper {
                         materials),
                 new Summary(
                         inspection.getBasis(),
-                        items.size() - cautionCount,
+                        items.size() - cautionCount - unknownCount,
                         cautionCount,
+                        unknownCount,
                         inspection.getReviewCount()),
                 items,
                 read(inspection.getAxisScoresJson(), new TypeReference<EnumMap<AxisCode, Integer>>() {
@@ -112,12 +114,16 @@ class InspectionMapper {
         int cautionCount = (int) inspection.getItems().stream()
                 .filter(item -> item.getVerdict() == Verdict.CAUTION)
                 .count();
+        int unknownCount = (int) inspection.getItems().stream()
+                .filter(item -> item.getVerdict() == Verdict.UNKNOWN)
+                .count();
         return new InspectionListResponse.Entry(
                 inspection.getId(),
                 inspection.getProductName(),
                 inspection.getImageUrl(),
-                inspection.getItems().size() - cautionCount,
+                inspection.getItems().size() - cautionCount - unknownCount,
                 cautionCount,
+                unknownCount,
                 inspection.isPurchased(),
                 wearReviewed,
                 inspection.getCreatedAt());
@@ -135,7 +141,7 @@ class InspectionMapper {
                 values.otherText(),
                 values.otherCode(),
                 values.bodyParts(),
-                values.memo(),
+                values.content(),
                 values.rating(),
                 values.createdAt(),
                 values.shared(),
@@ -156,7 +162,7 @@ class InspectionMapper {
                 review.getOtherCode(),
                 read(review.getBodyPartsJson(), new TypeReference<List<BodyPart>>() {
                 }),
-                review.getMemo(),
+                review.getContent(),
                 review.getRating(),
                 review.getCreatedAt(),
                 review.isShared(),

@@ -139,7 +139,7 @@ public class InspectionService {
         return transaction.execute(status -> {
             // 덮어쓸 기록을 고르는 동안 같은 사용자의 구매 표시, 후기, 삭제, 다른 검사를 기다리게 함
             profileService.lock(user);
-            Judge.Result judged = Judge.judge(profileService.getWeights(user), analysis);
+            Judge.Result judged = Judge.judge(profileService.getWeights(user), analysis, source, reviewCount);
             Inspection fresh =
                     mapper.toEntity(user, source, productName, url, imageUrl, reviewCount, analysis, judged);
             Inspection saved = link == null ? inspectionRepository.save(fresh) : saveOrOverwrite(user, link, fresh);

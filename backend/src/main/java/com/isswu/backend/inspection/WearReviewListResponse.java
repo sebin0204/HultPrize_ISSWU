@@ -19,7 +19,7 @@ public record WearReviewListResponse(List<Entry> reviews) {
             String otherText,
             TriggerCode otherCode,
             List<BodyPart> bodyParts,
-            String memo,
+            String content,
             Integer rating,
             @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt,
             boolean shared,

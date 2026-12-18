@@ -16,16 +16,16 @@ if (([Uri]$BaseUrl).Host -notin @("localhost", "127.0.0.1")) {
 # 비슷한 감각이 보이는 경우와 아닌 경우가 모두 나오게 함 (데모 프로필: WOOL, PRICKLY_TEXTURE, NECK_TIGHT)
 $accounts = @(
     @{ email = "community-dev1@example.com"; nickname = "하늘"; triggers = @("PRICKLY_TEXTURE", "WOOL"); reviews = @(
-            @{ product = "2245061"; feeling = "UNCOMFORTABLE"; discomforts = @("PRICKLY_TEXTURE"); bodyParts = @("NECK"); rating = 2 },
-            @{ product = "3355094"; feeling = "COMFORTABLE"; discomforts = @(); bodyParts = @(); rating = 5 },
-            @{ product = "2803591"; feeling = "UNCOMFORTABLE"; discomforts = @("PRICKLY_TEXTURE", "NECK_TIGHT"); bodyParts = @("NECK"); rating = 1 }) },
+            @{ product = "2245061"; feeling = "UNCOMFORTABLE"; discomforts = @("PRICKLY_TEXTURE"); bodyParts = @("NECK"); rating = 2; content = "목 쪽이 따가워서 오래 못 입었어요" },
+            @{ product = "3355094"; feeling = "COMFORTABLE"; discomforts = @(); bodyParts = @(); rating = 5; content = "부드럽고 하루 종일 편했어요" },
+            @{ product = "2803591"; feeling = "UNCOMFORTABLE"; discomforts = @("PRICKLY_TEXTURE", "NECK_TIGHT"); bodyParts = @("NECK"); rating = 1; content = "입히자마자 목을 긁어서 바로 벗겼어요" }) },
     @{ email = "community-dev2@example.com"; nickname = "바람결"; triggers = @("NECK_TIGHT", "NECK_TAG"); reviews = @(
-            @{ product = "2245061"; feeling = "UNCOMFORTABLE"; discomforts = @("NECK_TAG"); bodyParts = @("NECK"); rating = 3 },
-            @{ product = "3445861"; feeling = "COMFORTABLE"; discomforts = @(); bodyParts = @(); rating = 4 }) },
+            @{ product = "2245061"; feeling = "UNCOMFORTABLE"; discomforts = @("NECK_TAG"); bodyParts = @("NECK"); rating = 3; content = "태그를 잘라내야 입을 수 있었어요" },
+            @{ product = "3445861"; feeling = "COMFORTABLE"; discomforts = @(); bodyParts = @(); rating = 4; content = "허리 밴딩이 부드러워요" }) },
     @{ email = "community-dev3@example.com"; nickname = "콩이"; triggers = @("LINEN", "WARM_FABRIC"); reviews = @(
-            @{ product = "3355094"; feeling = "COMFORTABLE"; discomforts = @(); bodyParts = @(); rating = 4 },
-            @{ product = "2752452"; feeling = "UNCOMFORTABLE"; discomforts = @("WARM_FABRIC"); bodyParts = @(); rating = 2 },
-            @{ product = "3445861"; feeling = "UNCOMFORTABLE"; discomforts = @("WAIST_BAND"); bodyParts = @("WAIST"); rating = 3 }) }
+            @{ product = "3355094"; feeling = "COMFORTABLE"; discomforts = @(); bodyParts = @(); rating = 4; content = "촉감이 순해서 만족해요" },
+            @{ product = "2752452"; feeling = "UNCOMFORTABLE"; discomforts = @("WARM_FABRIC"); bodyParts = @(); rating = 2; content = "실내에서는 너무 더웠어요" },
+            @{ product = "3445861"; feeling = "UNCOMFORTABLE"; discomforts = @("WAIST_BAND"); bodyParts = @("WAIST"); rating = 3; content = "앉으면 허리가 조금 조여요" }) }
 )
 
 $headers = @{}
@@ -92,7 +92,7 @@ try {
                 Invoke-Api PUT "$path/shared" @{ shared = $true } | Out-Null
             } else {
                 $body = @{ feeling = $review.feeling; discomforts = $review.discomforts; bodyParts = $review.bodyParts
-                    rating = $review.rating; shared = $true }
+                    rating = $review.rating; content = $review.content; shared = $true }
                 Invoke-Api POST $path $body | Out-Null
                 Write-Host "$($account.nickname): $product 공유 후기를 남김"
             }

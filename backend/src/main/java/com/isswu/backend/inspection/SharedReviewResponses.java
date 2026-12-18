@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * 공유 후기 응답 (docs/api.md 1-10, 1-11, 1-4). 다른 사용자에게 보이므로 여기 적힌 값만 내보냄.
- * 메모, 직접 입력, 이메일, 감각 프로필, 작성자의 검사 ID는 담지 않음.
+ * 후기 글({@code content})은 공유하기로 한 글이라 담고, 직접 입력, 이메일, 감각 프로필, 작성자의 검사 ID는 담지 않음.
  */
 public final class SharedReviewResponses {
 
@@ -27,6 +27,7 @@ public final class SharedReviewResponses {
             List<TriggerCode> discomforts,
             TriggerCode otherCode,
             List<BodyPart> bodyParts,
+            String content,
             @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime createdAt,
             Product product) {
     }
@@ -62,7 +63,7 @@ public final class SharedReviewResponses {
             Summary summary, int page, boolean hasNext, boolean similarAvailable, List<Card> reviews) {
     }
 
-    /** 검사 결과지의 후기 칸. */
+    /** 검사 결과지의 후기 요약. 목록은 1-11로 불러옴. */
     public record ResultSection(
             String shop,
             long productId,
@@ -70,7 +71,6 @@ public final class SharedReviewResponses {
             int comfortableCount,
             int uncomfortableCount,
             List<DiscomfortCount> topDiscomforts,
-            Integer similarCount,
-            List<Card> preview) {
+            Integer similarCount) {
     }
 }

@@ -87,6 +87,19 @@ powershell -ExecutionPolicy Bypass -File scripts/recreate-demo.ps1
     docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -t -u$MYSQL_USER $MYSQL_DATABASE'
 ```
 
+### 2차 와이어 이전 (후기 글 `content`, 옷 종류 코드)
+`wear_reviews.memo`는 `content`로, 예전 옷 종류 코드(`TSHIRT` 등)는 새 코드(`TOP`, `BOTTOM`)로 옮김 (`docs/api.md` 1-7, `docs/codes.md` 6장).
+**새 서버를 켜기 전에** 먼저 `@apply = 0`으로 실행해 바뀔 건수를 확인하고, 이상이 없으면 `@apply = 1`로 실행함.
+표에 없는 옷 종류 값이나 500자를 넘는 `memo`가 있으면 아무것도 바꾸지 않고 멈춤. `memo` 컬럼과 `analysis_cache`는 건드리지 않고, 여러 번 실행해도 됨.
+`recreate-demo.ps1`은 이 이전을 함께 실행함.
+
+```powershell
+@("SET @apply = 0;") + (Get-Content scripts/migrate-wireframe-v2.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) |
+    docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -t -u$MYSQL_USER $MYSQL_DATABASE'
+```
+
+이미 저장한 검사 기록은 그대로이고(확인 불가 판정 없음), 다시 검사하면 새 규칙이 적용됨. 옷 종류는 AI 서버의 `/classify-garment`도 새 코드를 돌려줘야 분류됨.
+
 ### 판정 규칙이 바뀌면
 저장된 검사 결과는 새 규칙으로 바뀌지 않고, seed는 있는 기록을 건너뜀. **`delete-demo.sql` → `seed-demo.ps1` 순서로 데모 계정을 새로 만듦.**
 `delete-demo.sql`은 데모 이메일 계정과 그 프로필·검사·후기·구매 표시를 모두 지움(`analysis_cache`는 그대로).

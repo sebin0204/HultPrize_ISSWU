@@ -49,8 +49,9 @@ public class WearReview {
     @Column(name = "body_parts", nullable = false, columnDefinition = "text")
     private String bodyPartsJson;
 
-    @Column(columnDefinition = "text")
-    private String memo;
+    /** 공개 후기 글 (예전의 memo). 공유를 켜면 다른 사람에게 보임. */
+    @Column(length = 500)
+    private String content;
 
     private Integer rating;
 
@@ -73,7 +74,7 @@ public class WearReview {
             String otherText,
             TriggerCode otherCode,
             String bodyPartsJson,
-            String memo,
+            String content,
             Integer rating,
             boolean shared) {
         this.inspection = inspection;
@@ -82,7 +83,7 @@ public class WearReview {
         this.otherText = otherText;
         this.otherCode = otherCode;
         this.bodyPartsJson = bodyPartsJson;
-        this.memo = memo;
+        this.content = content;
         this.rating = rating;
         this.shared = shared;
     }
@@ -123,8 +124,8 @@ public class WearReview {
         return bodyPartsJson;
     }
 
-    String getMemo() {
-        return memo;
+    String getContent() {
+        return content;
     }
 
     Integer getRating() {

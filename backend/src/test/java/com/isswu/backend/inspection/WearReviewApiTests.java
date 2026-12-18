@@ -82,7 +82,7 @@ class WearReviewApiTests {
 
         JsonNode response = body(review(guest, reviewed, """
                 {"feeling":"UNCOMFORTABLE","discomforts":["PRICKLY_TEXTURE","NECK_TIGHT","PRICKLY_TEXTURE"],
-                 "bodyParts":["NECK","NECK"],"memo":"  따가움  ","rating":2}""")
+                 "bodyParts":["NECK","NECK"],"content":"  따가움  ","rating":2}""")
                 .andExpect(status().isCreated()));
 
         assertThat(response).isEqualTo(objectMapper.readTree("{\"profileSuggestions\":[]}"));
@@ -92,7 +92,7 @@ class WearReviewApiTests {
                 .containsEntry("other_text", null)
                 .containsEntry("other_code", null)
                 .containsEntry("body_parts", "[\"NECK\"]")
-                .containsEntry("memo", "따가움")
+                .containsEntry("content", "따가움")
                 .containsEntry("rating", 2);
         verify(aiClient, never()).classifyDiscomfort(any());
         JsonNode history = body(send(guest, get("/api/inspections"))).get("inspections");
@@ -158,7 +158,7 @@ class WearReviewApiTests {
     void limitsLengthOfMemoAndOtherText() throws Exception {
         UUID guest = UUID.randomUUID();
         long id = inspect(guest, TriggerCode.WOOL);
-        String body = "{\"feeling\":\"UNCOMFORTABLE\",\"otherText\":\"%s\",\"memo\":\"%s\"}";
+        String body = "{\"feeling\":\"UNCOMFORTABLE\",\"otherText\":\"%s\",\"content\":\"%s\"}";
 
         expectError(review(guest, id, body.formatted("가".repeat(101), "")), 400, "INVALID_INPUT");
         expectError(review(guest, id, body.formatted("가", "가".repeat(501))), 400, "INVALID_INPUT");
@@ -294,7 +294,7 @@ class WearReviewApiTests {
         long id = inspect(guest, TriggerCode.WOOL);
         String sent = "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"PRICKLY_TEXTURE\"],"
                 + "\"otherText\":\"실밥\",\"bodyParts\":[\"NECK\",\"ARM\"],"
-                + "\"memo\":\"목 뒤가 따갑다고 함\",\"rating\":2}";
+                + "\"content\":\"목 뒤가 따갑다고 함\",\"rating\":2}";
         when(aiClient.classifyDiscomfort("실밥")).thenReturn(Optional.of(TriggerCode.THICK_SEAM));
         review(guest, id, sent).andExpect(status().isCreated());
 
@@ -321,7 +321,7 @@ class WearReviewApiTests {
         assertThat(returned.get("otherText").isNull()).isTrue();
         assertThat(returned.get("otherCode").isNull()).isTrue();
         assertThat(returned.get("bodyParts")).isEqualTo(objectMapper.createArrayNode());
-        assertThat(returned.get("memo").isNull()).isTrue();
+        assertThat(returned.get("content").isNull()).isTrue();
         assertThat(returned.get("rating").isNull()).isTrue();
     }
 
@@ -342,7 +342,7 @@ class WearReviewApiTests {
         // 나중에 검사한 것에 먼저 후기를 남기고 시각을 바꿔, 검사 순서가 아니라 후기 시각으로 정렬하는지 확인함
         review(guest, newer, COMFORTABLE).andExpect(status().isCreated());
         review(guest, older, "{\"feeling\":\"UNCOMFORTABLE\",\"discomforts\":[\"STATIC\"],"
-                        + "\"bodyParts\":[\"NECK\"],\"memo\":\"따가움\",\"rating\":2}")
+                        + "\"bodyParts\":[\"NECK\"],\"content\":\"따가움\",\"rating\":2}")
                 .andExpect(status().isCreated());
         reviewedAt(newer, "2026-12-09 09:00:00");
         reviewedAt(older, "2026-12-10 09:00:00");
@@ -352,10 +352,10 @@ class WearReviewApiTests {
         assertThat(reviews).isEqualTo(objectMapper.readTree("""
                 [{"inspectionId":%d,"productName":"니트","imageUrl":null,"feeling":"UNCOMFORTABLE",
                   "discomforts":["STATIC"],"otherText":null,"otherCode":null,"bodyParts":["NECK"],
-                  "memo":"따가움","rating":2,"createdAt":"2026-12-10T09:00:00","shared":false,"shareable":false},
+                  "content":"따가움","rating":2,"createdAt":"2026-12-10T09:00:00","shared":false,"shareable":false},
                  {"inspectionId":%d,"productName":"니트","imageUrl":null,"feeling":"COMFORTABLE",
                   "discomforts":[],"otherText":null,"otherCode":null,"bodyParts":[],
-                  "memo":null,"rating":null,"createdAt":"2026-12-09T09:00:00","shared":false,"shareable":false}]"""
+                  "content":null,"rating":null,"createdAt":"2026-12-09T09:00:00","shared":false,"shareable":false}]"""
                 .formatted(older, newer)));
     }
 

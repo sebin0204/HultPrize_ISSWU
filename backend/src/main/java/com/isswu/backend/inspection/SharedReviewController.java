@@ -24,7 +24,7 @@ public class SharedReviewController {
     }
 
     @Operation(summary = "후기 탭 목록, 최신순 20개씩 (F-28)",
-            description = "garmentType, material은 쉼표로 여러 개. minRating은 3 또는 4")
+            description = "garmentType, material은 쉼표로 여러 개. minRating은 3 또는 4. q는 상품 이름 검색(단어가 모두 들어 있는 것)")
     @GetMapping("/shared-reviews")
     public SharedReviewResponses.ReviewPage list(
             @CurrentUser User user,
@@ -34,9 +34,10 @@ public class SharedReviewController {
             @RequestParam(name = "garmentType", required = false) String garmentType,
             @RequestParam(name = "material", required = false) String material,
             @RequestParam(name = "excludeMyMaterials", required = false) String excludeMyMaterials,
-            @RequestParam(name = "minRating", required = false) String minRating) {
+            @RequestParam(name = "minRating", required = false) String minRating,
+            @RequestParam(name = "q", required = false) String q) {
         SharedReviewFilter filter = SharedReviewFilter.parse(
-                similar, comfortable, garmentType, material, excludeMyMaterials, minRating);
+                similar, comfortable, garmentType, material, excludeMyMaterials, minRating, q);
         return sharedReviewService.list(user, filter, SharedReviewFilter.page(page));
     }
 
