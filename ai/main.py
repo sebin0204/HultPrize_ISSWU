@@ -13,7 +13,7 @@
   축 점수는 위에서 만든 materials·detected로 계산함(axis_scorer, 기준: prompts/axis_scoring.md)
 - /classify-discomfort (F-17, api.md 2-4): 착용 후기 직접 입력 문장을 후기 불편 항목 16개 중 하나로 분류함.
   키나 모델이 없으면 {"code": null}. 입력 문장은 로그에 남기지 않음
-- /classify-garment (F-27, api.md 2-5): 상품 이름을 옷 종류 9개 중 하나로 분류함.
+- /classify-garment (F-27, api.md 2-5): 상품 이름을 옷 종류 7개 중 하나로 분류함.
   키워드로 먼저 찾고, 없을 때만 LLM(4초, 재시도 없음)에 물음. 키나 모델이 없으면 {"garmentType": null}
 """
 

@@ -25,34 +25,46 @@ CODES_MD = Path(__file__).resolve().parents[2] / "docs" / "codes.md"
 
 # (상품 이름, 기대 결과). 위 5개는 로컬 DB에 있는 실제 29CM 상품 이름
 KEYWORD_EXAMPLES = [
-    ("[27차]twist turtleneck knitwear_dry pink", GarmentType.KNIT),
-    ("울 블렌드 자수 터틀넥 니트", GarmentType.KNIT),
-    ("9oz USA Cotton Tubular Tee Grey", GarmentType.TSHIRT),
-    ("Vertical banding pants_2colors", GarmentType.PANTS),
-    ("울 혼방 라운드 니트", GarmentType.KNIT),
+    ("[27차]twist turtleneck knitwear_dry pink", GarmentType.TOP),
+    ("울 블렌드 자수 터틀넥 니트", GarmentType.TOP),
+    ("9oz USA Cotton Tubular Tee Grey", GarmentType.TOP),
+    ("Vertical banding pants_2colors", GarmentType.BOTTOM),
+    ("울 혼방 라운드 니트", GarmentType.TOP),
     # 마지막 낱말이 옷 종류
     ("니트 원피스", GarmentType.DRESS),
     ("셔츠 원피스", GarmentType.DRESS),
-    ("데님 셔츠", GarmentType.SHIRT_BLOUSE),
-    ("하프 집업 맨투맨", GarmentType.SWEATSHIRT_HOODIE),
-    # 같은 자리에서 끝나면 긴 키워드
-    ("라운드 반팔 티셔츠", GarmentType.TSHIRT),
-    ("오버핏 후드티", GarmentType.SWEATSHIRT_HOODIE),
-    ("후드 집업", GarmentType.SWEATSHIRT_HOODIE),
-    ("스웨트셔츠", GarmentType.SWEATSHIRT_HOODIE),
+    ("데님 셔츠", GarmentType.TOP),
+    ("하프 집업 맨투맨", GarmentType.TOP),
+    ("니트 비니", GarmentType.HAT_GLOVE_SCARF),
+    ("비니 패턴 니트", GarmentType.TOP),
+    # 같은 자리에서 끝나면 긴 키워드 ("후드 집업"은 아우터 "집업"보다 긴 상의 키워드)
+    ("라운드 반팔 티셔츠", GarmentType.TOP),
+    ("오버핏 후드티", GarmentType.TOP),
+    ("후드 집업", GarmentType.TOP),
+    ("스웨트셔츠", GarmentType.TOP),
     # 종류별
-    ("크롭 반팔티", GarmentType.TSHIRT),
-    ("[2PACK] 베이직 나시", GarmentType.TSHIRT),
-    ("캐시미어 블렌드 터틀넥", GarmentType.KNIT),
-    ("케이블 가디건", GarmentType.KNIT),
-    ("코튼 블라우스", GarmentType.SHIRT_BLOUSE),
-    ("와이드 데님 팬츠", GarmentType.PANTS),
-    ("밴딩 슬랙스", GarmentType.PANTS),
-    ("플리츠 스커트", GarmentType.SKIRT),
+    ("크롭 반팔티", GarmentType.TOP),
+    ("[2PACK] 베이직 나시", GarmentType.TOP),
+    ("캐시미어 블렌드 터틀넥", GarmentType.TOP),
+    ("케이블 가디건", GarmentType.TOP),
+    ("코튼 블라우스", GarmentType.TOP),
+    ("와이드 데님 팬츠", GarmentType.BOTTOM),
+    ("밴딩 슬랙스", GarmentType.BOTTOM),
+    ("플리츠 스커트", GarmentType.BOTTOM),
+    ("부츠컷 데님 팬츠", GarmentType.BOTTOM),
     ("울 블렌드 코트", GarmentType.OUTER),
     ("경량 패딩 조끼", GarmentType.OUTER),
     ("폴라 플리스 집업", GarmentType.OUTER),
+    ("[3PACK] 울 양말", GarmentType.SOCKS),
+    ("Cotton Crew Socks", GarmentType.SOCKS),
+    ("울 머플러", GarmentType.HAT_GLOVE_SCARF),
+    ("캐시미어 목도리", GarmentType.HAT_GLOVE_SCARF),
+    ("니트 장갑", GarmentType.HAT_GLOVE_SCARF),
+    ("코튼 버킷햇", GarmentType.HAT_GLOVE_SCARF),
+    ("Logo Ball Cap", GarmentType.HAT_GLOVE_SCARF),
     ("점프슈트", GarmentType.OTHER),
+    ("레더 첼시 부츠", GarmentType.OTHER),
+    ("캔버스 스니커즈", GarmentType.OTHER),
 ]
 
 
@@ -82,18 +94,28 @@ class KeywordTest(unittest.TestCase):
                 self.assertIsNone(garment_classifier.classify_by_keyword(name))
 
     def test_not_garment_when_item_word_is_last(self):
-        self.assertTrue(garment_classifier.is_not_garment("니트 비니"))
-        self.assertTrue(garment_classifier.is_not_garment("울 머플러"))
-        self.assertFalse(garment_classifier.is_not_garment("비니 패턴 니트"))
+        self.assertTrue(garment_classifier.is_not_garment("니트 파우치"))
+        self.assertTrue(garment_classifier.is_not_garment("레더 숄더백"))
+        self.assertTrue(garment_classifier.is_not_garment("Canvas Tote Bag"))
+        self.assertFalse(garment_classifier.is_not_garment("파우치 패턴 니트"))
         self.assertFalse(garment_classifier.is_not_garment("울 블렌드 코트"))
+
+    def test_socks_and_hats_are_no_longer_not_garment(self):
+        for name in ("니트 비니", "울 머플러", "울 양말", "니트 장갑"):
+            with self.subTest(name=name):
+                self.assertFalse(garment_classifier.is_not_garment(name))
 
 
 class ParseTest(unittest.TestCase):
-    def test_allowed_value(self):
-        self.assertEqual(garment_classifier.parse_llm_output('{"garmentType": "OUTER"}'), GarmentType.OUTER)
+    def test_allowed_values(self):
+        for code in GarmentType:
+            with self.subTest(code=code):
+                self.assertEqual(garment_classifier.parse_llm_output(f'{{"garmentType": "{code.value}"}}'), code)
 
     def test_null_or_unknown_becomes_none(self):
-        for raw in ('{"garmentType": null}', "{}", '{"garmentType": "HAT"}', '{"garmentType": "knit"}'):
+        # 예전 9개 코드(KNIT, PANTS 등)도 7개 밖이라 None
+        for raw in ('{"garmentType": null}', "{}", '{"garmentType": "HAT"}', '{"garmentType": "top"}',
+                    '{"garmentType": "KNIT"}', '{"garmentType": "PANTS"}'):
             with self.subTest(raw=raw):
                 self.assertIsNone(garment_classifier.parse_llm_output(raw))
 
@@ -108,13 +130,13 @@ class ClassifyTest(unittest.IsolatedAsyncioTestCase):
     async def test_keyword_hit_does_not_call_llm(self):
         module, create = fake_openai(chat_response('{"garmentType": "OTHER"}'))
         with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
-            self.assertEqual(await garment_classifier.classify("  울 혼방 라운드 니트 ", use_llm=True), GarmentType.KNIT)
+            self.assertEqual(await garment_classifier.classify("  울 혼방 라운드 니트 ", use_llm=True), GarmentType.TOP)
         create.assert_not_called()
 
     async def test_not_garment_does_not_call_llm(self):
-        module, create = fake_openai(chat_response('{"garmentType": "KNIT"}'))
+        module, create = fake_openai(chat_response('{"garmentType": "TOP"}'))
         with _env(LLM_API_KEY="k", LLM_MODEL="m"), mock.patch.dict(sys.modules, {"openai": module}):
-            self.assertIsNone(await garment_classifier.classify("니트 비니", use_llm=True))
+            self.assertIsNone(await garment_classifier.classify("니트 파우치", use_llm=True))
         create.assert_not_called()
 
     async def test_no_keyword_asks_llm_with_4_second_timeout_without_retry(self):
@@ -146,6 +168,11 @@ class ClassifyTest(unittest.IsolatedAsyncioTestCase):
     def test_prompt_loads(self):
         self.assertIn("garmentType", garment_classifier.load_system_prompt())
 
+    def test_prompt_lists_exactly_the_7_codes(self):
+        prompt = garment_classifier.load_system_prompt()
+        table = prompt.split("## 종류", 1)[1].split("\n## ", 1)[0]
+        self.assertEqual(re.findall(r"^\| ([A-Z_]+) \|", table, re.M), [g.value for g in GarmentType])
+
 
 class EndpointTest(unittest.TestCase):
     def test_without_llm_env_returns_null(self):
@@ -156,7 +183,7 @@ class EndpointTest(unittest.TestCase):
     def test_returns_keyword_result(self):
         with _env(LLM_API_KEY="k", LLM_MODEL="m"):
             res = client.post("/classify-garment", json={"name": "Vertical banding pants_2colors"})
-        self.assertEqual((res.status_code, res.json()), (200, {"garmentType": "PANTS"}))
+        self.assertEqual((res.status_code, res.json()), (200, {"garmentType": "BOTTOM"}))
 
     def test_name_length_rules(self):
         with _env(LLM_API_KEY="k", LLM_MODEL="m"):
