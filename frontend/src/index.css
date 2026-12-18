@@ -919,3 +919,38 @@ a.sr-name:hover { text-decoration: underline; }
 .onboarding .note-input { max-width: none; padding-top: 17.4px; }
 .onboarding .ob-note + .note-input { margin-top: 74.4px; }
 .onboarding .impact-list { margin-top: 94.9px; }
+
+/* ===== 테스트 피드백 (세빈 2026-12-18) ===== */
+/* 감각 점수 라벨: 칸 오른쪽에 0점 / 1~2점 / 3~5점(빨강) (api.md 1-4) */
+.result-page .gauge { gap: 8px; }
+.result-page .gauge-name { flex: 1; min-width: 0; white-space: nowrap; }
+.result-page .gauge-cells { flex: none; gap: 3px; }
+.result-page .gauge-cells i { width: 22px; }
+.gauge-label { flex: none; width: 92px; font-size: 12px; line-height: 16px; color: #777; text-align: right; white-space: nowrap; }
+.gauge-label.warn { color: #ff5a54; font-weight: 500; }
+/* 펼칠 내용이 없는 카드: '자세히보기' 자리를 없앤다 */
+.result-page .item-card.no-body { height: 60px; }
+.result-page .item-card.no-body .item-head { cursor: default; }
+/* 주의/안심/확인 불가 칩과 띠: 글자는 줄바꿈하지 않고, 넘치면 칩 단위로 다음 줄 */
+.badge { white-space: nowrap; flex: none; }
+.hist-badges { flex-wrap: wrap; }
+.history-page .hist-badges { gap: 6px; row-gap: 4px; }
+.history-page .badge { padding: 0 7px; }
+.result-page .result-summary span { white-space: nowrap; }
+.result-page .result-summary.three span { font-size: 14px; letter-spacing: -0.3px; }
+.history-page .hist-item { height: auto; min-height: 100px; padding-bottom: 14px; }
+/* 후기를 쓴 기록의 '후기 보기': 같은 자리, 흰 바탕 파란 테두리로 '후기 쓰기'와 구분 */
+.history-page .hist-review-btn.hist-review-view { background: #fff; color: #51b1ff; border: 1px solid #51b1ff; box-sizing: border-box; }
+/* 첫 화면: 회원가입이 가장 눈에 띄게(흰 바탕), 로그인은 테두리, 둘러보기는 작은 글자 링크 */
+.welcome-signup { background: #fff; color: var(--blue-dark); border: 0; }
+.welcome-login { background: transparent; color: #fff; border: 1px solid #fff; }
+.welcome-guest { align-self: center; margin-top: 14px; padding: 4px 8px; font-size: 13px; color: rgba(255, 255, 255, 0.85); text-decoration: underline; text-underline-offset: 3px; }
+/* 관심 있을 것 같은 후기: 와이어의 고정 높이(349) 대신 내용 높이에 맞춘다 */
+.reviews-page .interest-scroll { align-items: flex-start; }
+.reviews-page .interest-card { min-height: 0; }
+/* 앞 칸의 화살표(오른쪽으로 17.5px 겹침)에 글자가 가리지 않게, 둘째 칸부터는 그만큼 왼쪽을 비우고 가운데 맞춤 */
+.result-page .result-summary span + span { padding-left: 17px; }
+/* iPhone 16(393px)에서 주의·안심·확인 불가 칩 3개가 한 줄에 들어가게 */
+.history-page .hist-badges { gap: 4px; }
+.history-page .badge { padding: 0 6px; font-size: 13px; }
+.history-page .hist-item { gap: 10px; }
