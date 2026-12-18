@@ -316,8 +316,9 @@ class InspectionApiTests {
         // 비율이 없어도 판정에는 씀
         assertThat(created.at("/items/0/code").asText()).isEqualTo("WOOL");
         assertThat(created.at("/items/0/verdict").asText()).isEqualTo("CAUTION");
-        // 읽은 소재가 있으므로 안심 소재에는 안내가 없음
-        assertThat(created.at("/items/1/note").isNull()).isTrue();
+        // 소재를 읽었는데 그 소재가 없으면 안심이고, 없다는 안내가 붙음
+        assertThat(created.at("/items/1/verdict").asText()).isEqualTo("SAFE");
+        assertThat(created.at("/items/1/note").asText()).isEqualTo("이 옷의 소재 구성에 린넨이 없어요");
         send(guest, get("/api/inspections"))
                 .andExpect(jsonPath("$.inspections[0].productName").value("면 혼방 니트"));
     }

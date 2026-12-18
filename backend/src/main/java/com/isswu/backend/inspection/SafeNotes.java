@@ -20,10 +20,24 @@ final class SafeNotes {
     private SafeNotes() {
     }
 
+    /** 소재를 읽었는데 그 소재가 없을 때. 예: "이 옷의 소재 구성에 아크릴이 없어요" */
+    static String notInMaterials(String materialName) {
+        return "이 옷의 소재 구성에 " + materialName + subjectParticle(materialName) + " 없어요";
+    }
+
+    /** 마지막 글자에 받침이 있으면 "이", 없으면 "가". 한글이 아니면 "이(가)" */
+    static String subjectParticle(String word) {
+        char last = word.charAt(word.length() - 1);
+        if (last < '\uAC00' || last > '\uD7A3') {
+            return "이(가)";
+        }
+        return (last - '\uAC00') % 28 == 0 ? "가" : "이";
+    }
+
     /**
      * @param code basis가 PROFILE이면 TriggerCode
      * @param hasMaterials 읽은 소재가 하나라도 있는지. 코드나 비율이 없는 소재도 셈
-     * @return PROFILE의 SAFE·UNKNOWN 항목이 아니거나 안내할 것이 없으면 null
+     * @return PROFILE의 SAFE·UNKNOWN 항목이 아니면 null
      */
     static String of(JudgeBasis basis, InspectionSource source, Verdict verdict, String code, boolean hasMaterials) {
         if (basis != JudgeBasis.PROFILE || verdict == Verdict.CAUTION) {
@@ -31,7 +45,7 @@ final class SafeNotes {
         }
         boolean url = source == InspectionSource.URL;
         return switch (TriggerCode.valueOf(code).type()) {
-            case MATERIAL -> hasMaterials ? null : NO_MATERIAL_INFO;
+            case MATERIAL -> hasMaterials ? notInMaterials(TriggerCode.valueOf(code).label()) : NO_MATERIAL_INFO;
             // 링크 검사의 확인 불가는 리뷰가 0개인 경우뿐임
             case STRUCTURE -> url ? (verdict == Verdict.UNKNOWN ? NO_REVIEWS : STRUCTURE_URL) : STRUCTURE_CAPTURE;
             case SENSATION -> url ? (verdict == Verdict.UNKNOWN ? NO_REVIEWS : SENSATION_URL) : SENSATION_CAPTURE;
