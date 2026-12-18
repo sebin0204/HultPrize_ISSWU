@@ -122,7 +122,7 @@ class VerdictAndReviewApiTests {
         JsonNode result = capture(guest);
 
         assertThat(verdicts(result)).containsExactly("LINEN:SAFE", "NECK_TAG:UNKNOWN");
-        assertThat(item(result, "LINEN").get("note").isNull()).isTrue();
+        assertThat(item(result, "LINEN").get("note").asText()).isEqualTo("이 옷의 소재 구성에 린넨이 없어요");
         assertThat(item(result, "NECK_TAG").get("note").asText()).isEqualTo(CAPTURE_STRUCTURE);
     }
 
@@ -139,7 +139,7 @@ class VerdictAndReviewApiTests {
         // 소재는 읽었으니 판정대로: 울은 상품 정보로 주의, 린넨은 안심(note 없음)
         assertThat(verdicts(result))
                 .containsExactly("WOOL:CAUTION", "LINEN:SAFE", "NECK_TAG:UNKNOWN", "STATIC:UNKNOWN");
-        assertThat(item(result, "LINEN").get("note").isNull()).isTrue();
+        assertThat(item(result, "LINEN").get("note").asText()).isEqualTo("이 옷의 소재 구성에 린넨이 없어요");
         assertThat(item(result, "NECK_TAG").get("note").asText()).isEqualTo(NO_REVIEWS);
         assertThat(item(result, "STATIC").get("note").asText()).isEqualTo(NO_REVIEWS);
         assertThat(result.at("/summary/unknownCount").asInt()).isEqualTo(2);

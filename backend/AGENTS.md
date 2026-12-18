@@ -93,6 +93,7 @@
 - 캡처 검사의 `inspections.image_url`은 `null`
 - AI의 `productName`이 40자를 넘거나 마침표로 끝나면 설명 문장으로 보고 이름으로 쓰지 않음 (`CaptureProductName`)
 - 안심 항목의 안내 문구는 `SafeNotes`에서만 관리함
+- 안심 소재 항목의 note는 "이 옷의 소재 구성에 {소재 이름}이(가) 없어요"이고 조사는 받침으로 정함. `note`는 저장하지 않고 응답할 때 만들므로 이미 저장된 기록에서도 새 문구로 보임 (판정은 그대로)
 
 ### 회원가입·로그인
 - Spring Security 필터는 쓰지 않음. `CurrentUserArgumentResolver`에서 토큰과 `X-Guest-Id`를 처리함
