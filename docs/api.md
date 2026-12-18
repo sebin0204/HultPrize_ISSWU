@@ -250,13 +250,14 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 
 | 항목 종류 | 상황 (탐지되지 않았을 때) | `source = URL` | `source = CAPTURE` |
 |---|---|---|---|
-| `MATERIAL` | `product.materials`에 소재가 있음 | `SAFE`, `note`는 `null` | 같음 |
+| `MATERIAL` | `product.materials`에 소재가 있음 | `SAFE`, "이 옷의 소재 구성에 {소재 이름}이(가) 없어요" | 같음 |
 | `MATERIAL` | `product.materials`가 비어 있음(`code`가 `null`인 소재도 없음) | `UNKNOWN`, "소재 정보를 찾지 못했어요" | 같음 |
 | `STRUCTURE` | 링크 검사는 수집한 리뷰가 1개 이상 / 캡처에 없음 | `SAFE`, "상품 정보와 리뷰에서 관련 내용을 찾지 못했어요" | `UNKNOWN`, "캡처에서 관련 내용을 찾지 못했어요" |
 | `SENSATION` | 링크 검사는 수집한 리뷰가 1개 이상 / 캡처에 없음 | `SAFE`, "리뷰에서 관련 언급을 찾지 못했어요" | `UNKNOWN`, "캡처에서 관련 언급을 찾지 못했어요" |
 | `STRUCTURE`, `SENSATION` | 링크 검사인데 수집한 리뷰가 0개 (`summary.reviewCount = 0`) | `UNKNOWN`, "리뷰가 없어 확인하지 못했어요" | (캡처는 리뷰 개수가 없음) |
 
 - `UNKNOWN` 항목의 `evidences`는 빈 배열, `relatedAxis`는 `null`
+- `MATERIAL`의 `SAFE` 문구: `{소재 이름}`은 그 항목의 `label`(`codes.md` 1-1, 예: 울, 아크릴). 조사 "이/가"는 이름의 마지막 글자에 받침이 있으면 "이", 없으면 "가" (아크릴**이**, 나일론**이**, 울**이**, 폴리에스터**가**). `MATERIAL`의 `SAFE`도 `note`가 있음(`null`이 아님)
 - 링크 검사에서 리뷰가 0개여도 `MATERIAL` 항목은 위 표대로 소재를 읽었는지로만 판정함
 - 이 변경(`UNKNOWN`, `unknownCount`)과 `sharedReviews.preview` 제거는 **FE와 같은 날 머지함**
 - 개수: `safeCount`(안심), `cautionCount`(주의)에 넣지 않고 `unknownCount`로 따로 셈. 화면의 "안심 n개 / 주의 n개"는 그대로이고, `unknownCount`가 0보다 크면 "확인 불가 n개"를 더해 보여 줌
