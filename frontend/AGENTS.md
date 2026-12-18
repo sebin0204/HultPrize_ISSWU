@@ -6,7 +6,7 @@
 - React + Vite + TypeScript, 모바일 웹 기준 화면 폭 390px
 - 라우팅: react-router-dom
 - 차트: Recharts `RadarChart` (육각형)
-- API 주소는 환경변수 `VITE_API_BASE_URL`. `VITE_USE_MOCK=true`(기본)면 `src/mocks`의 가짜 데이터로 동작하고, `false`면 실제 백엔드를 호출함
+- API 주소는 환경변수 `VITE_API_BASE_URL`. `VITE_USE_MOCK=true`면 `src/mocks`의 가짜 데이터로 동작하고, `false`면 실제 백엔드를 호출함. 값이 없으면 개발 서버는 mock, 운영 빌드는 실제 백엔드(같은 주소의 `/api`)
 - 실행 방법과 폴더 구성은 `README.md` 참고
 
 ## 담당 기능 (화면)

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import ErrorNotice from '../components/ErrorNotice'
+import PrivacyNotice from '../components/PrivacyNotice'
 import { NICKNAME_MAX, NICKNAME_MIN } from '../constants/codes'
 import { startSession } from '../auth'
 import { isOnboarded } from '../onboarding'
@@ -28,13 +29,16 @@ export default function SignupPage() {
   const [confirm, setConfirm] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  // 개인정보 수집·이용 동의(필수). 동의하지 않으면 가입 버튼이 눌리지 않는다. 서버로는 보내지 않는다 (api.md 1-8에 필드 없음)
+  const [agreed, setAgreed] = useState(false)
+  const [showPrivacy, setShowPrivacy] = useState(false)
 
   const nick = nickname.trim()
   const nicknameError = nick && (nick.length < NICKNAME_MIN || nick.length > NICKNAME_MAX) ? `닉네임은 ${NICKNAME_MIN}~${NICKNAME_MAX}자로 입력해 주세요.` : null
   const passwordError = password ? passwordProblem(password) : null
   // 비밀번호 확인은 여기서만 비교하고 서버로 보내지 않는다
   const confirmError = confirm && confirm !== password ? '비밀번호가 서로 달라요.' : null
-  const ready = Boolean(nick && email.trim() && password && confirm && !nicknameError && !passwordError && !confirmError)
+  const ready = Boolean(nick && email.trim() && password && confirm && !nicknameError && !passwordError && !confirmError && agreed)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -79,6 +83,16 @@ export default function SignupPage() {
           <input className="field" type="password" autoComplete="new-password" maxLength={PASSWORD_MAX} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           {confirmError && <span className="field-error">{confirmError}</span>}
         </label>
+        <div className="consent">
+          <div className="consent-row">
+            <label className="consent-check">
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+              <span>(필수) 개인정보 수집·이용에 동의해요</span>
+            </label>
+            <button type="button" className="consent-more" onClick={() => setShowPrivacy(true)}>〉자세히 보기</button>
+          </div>
+          <p className="consent-note">입력한 정보와 검사·후기 기록은 서비스 제공과 헐트 프라이즈 발표용 통계에만 쓰고, 2027년 2월 1일에 모두 삭제해요.</p>
+        </div>
         <ErrorNotice error={error} />
         <button type="submit" className="btn" disabled={sending || !ready}>
           {sending ? '가입 중…' : '가입하기'}
@@ -87,6 +101,7 @@ export default function SignupPage() {
           이미 계정이 있나요? <Link to="/login" replace>로그인</Link>
         </p>
       </form>
+      {showPrivacy && <PrivacyNotice onClose={() => setShowPrivacy(false)} />}
     </div>
   )
 }
