@@ -1,0 +1,10 @@
+# 이미지에 넣지 않는 것: 비밀 값, 빌드 결과, 테스트와 스크립트
+.env
+.env.*
+*.env
+build/
+.gradle/
+.idea/
+src/test/
+scripts/
+*.md
