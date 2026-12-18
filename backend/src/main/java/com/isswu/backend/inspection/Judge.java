@@ -8,6 +8,7 @@ import com.isswu.backend.code.JudgeBasis;
 import com.isswu.backend.code.TriggerCode;
 import com.isswu.backend.code.TriggerType;
 import com.isswu.backend.code.Verdict;
+import com.isswu.backend.code.EvidenceSource;
 import com.isswu.backend.inspection.InspectionResponse.Evidence;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -72,6 +73,10 @@ final class Judge {
                 .sorted()
                 .map(code -> {
                     List<Evidence> evidences = evidences(analysis, code::equals);
+                    if (evidences.isEmpty()) {
+                        // AI가 근거를 빠뜨렸어도 소재 목록에 있으면 그 소재는 주의임 (api.md 1-4)
+                        evidences = materialEvidences(analysis, code::equals);
+                    }
                     Verdict verdict = evidences.isEmpty() ? undetected(code, analysis, source, reviewCount) : Verdict.CAUTION;
                     return new JudgedItem(code.name(), verdict, evidences);
                 })
@@ -128,13 +133,17 @@ final class Judge {
 
     private static Result judgeByAxes(AnalysisResult analysis) {
         Stream<JudgedItem> items = Arrays.stream(AxisCode.values())
-                .map(axis -> new JudgedItem(
-                        axis.name(),
-                        analysis.axisScores().getOrDefault(axis, 0) >= CAUTION_SCORE
-                                ? Verdict.CAUTION
-                                : Verdict.SAFE,
-                        // 리뷰 한 문장이 여러 코드의 근거일 수 있어 같은 축에서는 한 번만 담음
-                        evidences(analysis, code -> code.relatedAxes().contains(axis)).stream().distinct().toList()));
+                .map(axis -> {
+                    boolean caution = analysis.axisScores().getOrDefault(axis, 0) >= CAUTION_SCORE;
+                    // 리뷰 한 문장이 여러 코드의 근거일 수 있어 같은 축에서는 한 번만 담음
+                    List<Evidence> evidences = evidences(analysis, code -> code.relatedAxes().contains(axis))
+                            .stream().distinct().toList();
+                    if (caution && evidences.isEmpty()) {
+                        // 주의 항목의 근거는 1개 이상이어야 하므로 관련 소재를 근거로 씀 (api.md 1-4)
+                        evidences = materialEvidences(analysis, code -> code.relatedAxes().contains(axis));
+                    }
+                    return new JudgedItem(axis.name(), caution ? Verdict.CAUTION : Verdict.SAFE, evidences);
+                });
         // 안정 정렬이므로 같은 판정 안에서는 codes.md 순서가 유지됨
         return new Result(
                 JudgeBasis.DEFAULT,
@@ -145,6 +154,19 @@ final class Judge {
         return analysis.detected().stream()
                 .filter(detection -> matches.test(detection.code()))
                 .map(Judge::toEvidence)
+                .toList();
+    }
+
+    /**
+     * 탐지 근거는 없지만 읽은 소재 목록에 있는 소재의 상품 정보 근거 (api.md 1-4).
+     * 비율이 있으면 "앙고라 30%", 없으면 "앙고라 (비율 표기 없음)". 코드 없는 소재는 판정에 쓰지 않음.
+     */
+    static List<Evidence> materialEvidences(AnalysisResult analysis, Predicate<TriggerCode> matches) {
+        return analysis.materials().stream()
+                .filter(material -> material.code() != null && matches.test(material.code()))
+                .map(material -> new Evidence(
+                        EvidenceSource.PRODUCT,
+                        material.name() + (material.percent() == null ? " (비율 표기 없음)" : " " + material.percent() + "%")))
                 .toList();
     }
 

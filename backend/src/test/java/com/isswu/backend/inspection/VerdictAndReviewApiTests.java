@@ -127,6 +127,28 @@ class VerdictAndReviewApiTests {
     }
 
     @Test
+    void cautionsProfileMaterialReadWithoutPercentEvenWhenAiGaveNoEvidence() throws Exception {
+        UUID guest = guestWithProfile("[\"ANGORA\",\"ACRYLIC\",\"WOOL\"]");
+        analysis(List.of(new AnalysisResult.Material(TriggerCode.ANGORA, "앙고라", null),
+                new AnalysisResult.Material(TriggerCode.ACRYLIC, "아크릴", 18)), List.of());
+
+        JsonNode result = capture(guest);
+
+        assertThat(verdicts(result)).containsExactly("ANGORA:CAUTION", "ACRYLIC:CAUTION", "WOOL:SAFE");
+        assertThat(item(result, "ANGORA").get("evidences")).hasSize(1);
+        assertThat(item(result, "ANGORA").at("/evidences/0/source").asText()).isEqualTo("PRODUCT");
+        assertThat(item(result, "ANGORA").at("/evidences/0/text").asText()).isEqualTo("앙고라 (비율 표기 없음)");
+        assertThat(item(result, "ACRYLIC").at("/evidences/0/text").asText()).isEqualTo("아크릴 18%");
+        assertThat(item(result, "ANGORA").get("note").isNull()).isTrue();
+        // 응답의 모든 주의 항목에는 근거가 하나 이상 있음
+        for (JsonNode each : result.get("items")) {
+            if ("CAUTION".equals(each.get("verdict").asText())) {
+                assertThat(each.get("evidences")).isNotEmpty();
+            }
+        }
+    }
+
+    @Test
     void marksSensationAndStructureUnknownForLinkWithoutReviews() throws Exception {
         UUID guest = guestWithProfile("[\"STATIC\",\"LINEN\",\"NECK_TAG\",\"WOOL\"]");
         analysis(List.of(new AnalysisResult.Material(TriggerCode.WOOL, "울", 30)), List.of(
