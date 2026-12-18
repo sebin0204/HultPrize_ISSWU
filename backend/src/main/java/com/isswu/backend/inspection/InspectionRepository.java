@@ -17,11 +17,10 @@ public interface InspectionRepository extends JpaRepository<Inspection, Long> {
             order by i.createdAt desc, i.id desc""")
     List<Inspection> findHistory(Long userId);
 
-    /** 다시 검사하면 덮어쓸 수 있는 기록 (구매 표시와 착용 후기가 없는 것). 최신순. */
+    /** 다시 검사하면 덮어쓸 후보. 구매 표시나 후기와 상관없이 해당 검사 방식의 기록 전부, 최신순. */
     @Query("""
             select i from Inspection i
-            where i.user.id = :userId and i.source = :source and i.purchased = false
-              and not exists (select r.id from WearReview r where r.inspection = i)
+            where i.user.id = :userId and i.source = :source
             order by i.createdAt desc, i.id desc""")
-    List<Inspection> findOverwritable(Long userId, InspectionSource source);
+    List<Inspection> findBySource(Long userId, InspectionSource source);
 }

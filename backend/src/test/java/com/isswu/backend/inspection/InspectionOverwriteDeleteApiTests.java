@@ -111,37 +111,75 @@ class InspectionOverwriteDeleteApiTests {
     void overwritesOnlyTheNewestOfExistingDuplicates() throws Exception {
         UUID guest = UUID.randomUUID();
         long older = inspect(guest, PRODUCT);
-        send(guest, post("/api/inspections/" + older + "/purchase")).andExpect(status().isNoContent());
-        long newer = inspect(guest, PRODUCT);
-        jdbcTemplate.update("update inspections set purchased = false where id = ?", older);
+        jdbcTemplate.update("update inspections set created_at = '2026-01-01 00:00:00' where id = ?", older);
+        // 예전 규칙으로 쌓인 같은 상품의 중복 기록을 흉내 냄
+        jdbcTemplate.update("insert into inspections (user_id, source, product_name, product_url, materials_json,"
+                + " axis_scores_json, basis, purchased, created_at, review_count)"
+                + " select user_id, source, product_name, product_url, materials_json, axis_scores_json, basis,"
+                + " true, '2026-02-01 00:00:00', review_count from inspections where id = ?", older);
+        long newer = jdbcTemplate.queryForObject("select max(id) from inspections", Long.class);
 
         assertThat(inspect(guest, PRODUCT)).isEqualTo(newer);
-        assertThat(historyIds(guest)).containsExactlyInAnyOrder(older, newer);
+        assertThat(historyIds(guest)).containsExactly(newer, older);
     }
 
     @Test
-    void keepsPurchasedRecordAndCreatesNewOne() throws Exception {
+    void overwritesPurchasedRecordAndKeepsPurchase() throws Exception {
         UUID guest = UUID.randomUUID();
         long purchased = inspect(guest, PRODUCT);
         send(guest, post("/api/inspections/" + purchased + "/purchase")).andExpect(status().isNoContent());
 
-        long created = inspect(guest, PRODUCT);
+        JsonNode again = inspectBody(guest, PRODUCT);
 
-        assertThat(created).isNotEqualTo(purchased);
-        assertThat(inspect(guest, PRODUCT)).isEqualTo(created);
-        assertThat(historyIds(guest)).containsExactlyInAnyOrder(purchased, created);
+        assertThat(again.get("inspectionId").asLong()).isEqualTo(purchased);
+        assertThat(again.get("purchased").asBoolean()).isTrue();
+        assertThat(again.get("wearReview").isNull()).isTrue();
+        assertThat(historyIds(guest)).containsExactly(purchased);
     }
 
     @Test
-    void keepsReviewedRecordAndCreatesNewOne() throws Exception {
+    void overwritesReviewedRecordAndKeepsReviewPurchaseAndShare() throws Exception {
         UUID guest = UUID.randomUUID();
         long reviewed = inspect(guest, PRODUCT);
         review(guest, reviewed);
+        jdbcTemplate.update("update wear_reviews set shared = true where inspection_id = ?", reviewed);
+        long reviewId = jdbcTemplate.queryForObject(
+                "select id from wear_reviews where inspection_id = ?", Long.class, reviewed);
+        saveProfile(guest, "[\"NECK_TAG\"]");
 
-        long created = inspect(guest, PRODUCT);
+        JsonNode again = inspectBody(guest, PRODUCT);
 
-        assertThat(created).isNotEqualTo(reviewed);
-        assertThat(historyIds(guest)).containsExactlyInAnyOrder(reviewed, created);
+        // 같은 기록이고 후기, 구매 표시, 공유 상태가 그대로임
+        assertThat(again.get("inspectionId").asLong()).isEqualTo(reviewed);
+        assertThat(again.get("purchased").asBoolean()).isTrue();
+        assertThat(again.at("/wearReview/feeling").asText()).isEqualTo("UNCOMFORTABLE");
+        assertThat(again.at("/wearReview/discomforts/0").asText()).isEqualTo("PRICKLY_TEXTURE");
+        assertThat(again.at("/wearReview/shared").asBoolean()).isTrue();
+        assertThat(again.get("items").findValuesAsText("code")).containsExactly("NECK_TAG");
+        assertThat(body(send(guest, get("/api/inspections/" + reviewed)))).isEqualTo(again);
+        assertThat(historyIds(guest)).containsExactly(reviewed);
+        assertThat(jdbcTemplate.queryForObject(
+                        "select id from wear_reviews where inspection_id = ?", Long.class, reviewed))
+                .isEqualTo(reviewId);
+        assertThat(count("wear_reviews", reviewed)).isEqualTo(1);
+        assertThat(body(send(guest, get("/api/inspections"))).at("/inspections/0/wearReviewed").asBoolean())
+                .isTrue();
+    }
+
+    @Test
+    void doesNotChangeWeightsWhenOverwritingReviewedRecord() throws Exception {
+        UUID guest = UUID.randomUUID();
+        saveProfile(guest, "[\"PRICKLY_TEXTURE\"]");
+        long reviewed = inspect(guest, PRODUCT);
+        review(guest, reviewed);
+        double weight = jdbcTemplate.queryForObject(
+                "select weight from profile_triggers where trigger_code = 'PRICKLY_TEXTURE'", Double.class);
+
+        inspect(guest, PRODUCT);
+
+        assertThat(jdbcTemplate.queryForObject(
+                        "select weight from profile_triggers where trigger_code = 'PRICKLY_TEXTURE'", Double.class))
+                .isEqualTo(weight);
     }
 
     @Test
@@ -241,6 +279,10 @@ class InspectionOverwriteDeleteApiTests {
         return body(send(guest, multipart("/api/inspections/capture").file(IMAGE)).andExpect(status().isCreated()))
                 .get("inspectionId")
                 .asLong();
+    }
+
+    private JsonNode inspectBody(UUID guest, String url) throws Exception {
+        return body(inspectResult(guest, url).andExpect(status().isCreated()));
     }
 
     private void review(UUID guest, long id) throws Exception {
