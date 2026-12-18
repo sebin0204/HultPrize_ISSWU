@@ -1,0 +1,5 @@
+# 리눅스 서버에서 쓰는 파일은 줄바꿈을 LF로 둠
+*.sh text eol=lf
+*.Dockerfile text eol=lf
+Caddyfile text eol=lf
+*.yml text eol=lf

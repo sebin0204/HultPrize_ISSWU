@@ -1,0 +1,21 @@
+# 운영(인터뷰용 배포) 설정. SPRING_PROFILES_ACTIVE=prod 일 때만 application.yml 위에 덮어씀. docs/deploy.md 참고.
+spring:
+  datasource:
+    # compose 안에서 DB 서비스 이름은 mysql
+    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${DB_NAME:isswu}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+
+# 운영에서는 Swagger를 켜지 않음
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+app:
+  cors:
+    # 목록은 합쳐지지 않고 통째로 바뀜. 배포 주소만 허용함 (DOMAIN은 https 없이, 예: 3-34-12-56.sslip.io)
+    allowed-origins:
+      - https://${DOMAIN}
+  crawl:
+    # 시연 상품은 서버를 시작할 때 미리 캐싱함
+    precache-on-start: ${CRAWL_PRECACHE:true}

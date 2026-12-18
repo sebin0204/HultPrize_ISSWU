@@ -1,0 +1,112 @@
+# 인터뷰용 배포 (EC2 한 대). 사용법은 docs/deploy.md 참고.
+# 같은 폴더의 .env(서버에서 만들고 커밋하지 않음)를 읽음. 이름은 .env.example 참고.
+# 로컬 개발용 backend/docker-compose.yml과 프로젝트 이름이 달라 볼륨이 섞이지 않음.
+name: isswu-prod
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-isswu}
+      MYSQL_USER: ${DB_USERNAME:-isswu}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?deploy/.env에 DB_PASSWORD를 설정해야 함}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?deploy/.env에 DB_ROOT_PASSWORD를 설정해야 함}
+      TZ: Asia/Seoul
+    # 메모리 2~4GB 서버용: 버퍼 풀을 작게, 성능 스키마와 연결 수를 줄임
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=40
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  ai:
+    build:
+      context: ../ai
+    restart: unless-stopped
+    environment:
+      # 키가 없으면 mock 응답이 오고 그대로 캐싱되므로 반드시 설정함
+      LLM_API_KEY: ${LLM_API_KEY:?deploy/.env에 LLM_API_KEY를 설정해야 함}
+      LLM_MODEL: ${LLM_MODEL:?deploy/.env에 LLM_MODEL을 설정해야 함}
+    # 워커는 1개 (메모리 절약)
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../deploy/backend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: mysql
+      DB_NAME: ${DB_NAME:-isswu}
+      DB_USERNAME: ${DB_USERNAME:-isswu}
+      DB_PASSWORD: ${DB_PASSWORD:?deploy/.env에 DB_PASSWORD를 설정해야 함}
+      JWT_SECRET: ${JWT_SECRET:?deploy/.env에 JWT_SECRET을 설정해야 함}
+      AI_BASE_URL: http://ai:8000
+      AI_CACHE_VERSION: ${AI_CACHE_VERSION:-ai-6}
+      CRAWL_PRECACHE: ${CRAWL_PRECACHE:-true}
+      DOMAIN: ${DOMAIN:?deploy/.env에 DOMAIN을 설정해야 함}
+      TZ: Asia/Seoul
+      JAVA_OPTS: -Xms128m -Xmx512m -XX:+UseSerialGC
+    healthcheck:
+      # 서버가 포트를 열면(스프링이 다 뜨면) 정상으로 봄
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  caddy:
+    build:
+      context: ../frontend
+      dockerfile: ../deploy/caddy.Dockerfile
+      args:
+        VITE_USE_MOCK: "false"
+        # 비워 두면 같은 주소의 /api로 요청함
+        VITE_API_BASE_URL: ""
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?deploy/.env에 DOMAIN을 설정해야 함}
+    # 밖으로 여는 포트는 이 둘뿐임
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  mysql-data:
+  caddy-data:
+  caddy-config:

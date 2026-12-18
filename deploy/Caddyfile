@@ -1,0 +1,29 @@
+# DOMAIN은 deploy/.env의 값 (예: 13-54-12-34.sslip.io). 인증서는 Caddy가 알아서 받음.
+# 로컬 확인용 DOMAIN=localhost이면 Caddy의 로컬 인증서를 씀.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API는 백엔드로. 캡처는 장당 10MB, 요청 전체 50MB까지 (backend application.yml의 업로드 제한과 같음)
+	handle /api/* {
+		request_body {
+			max_size 50MB
+		}
+		reverse_proxy backend:8080 {
+			transport http {
+				# 캡처 분석은 최악 약 2분 (docs/api.md 2-1)
+				response_header_timeout 200s
+			}
+		}
+	}
+
+	# 나머지는 빌드한 프론트. 없는 경로는 index.html (SPA)
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@index path / /index.html
+		header @index Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
