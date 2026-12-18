@@ -171,6 +171,8 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 - `safeCount + cautionCount + unknownCount` = `items` 개수. `unknownCount`는 `verdict = UNKNOWN`인 항목 수로, 없으면 `0` (아래 "확인 불가")
 - `product.shopName`: 링크가 29CM이면 `"29CM"`. 캡처 검사는 `null`
 - `summary.reviewCount`: 수집한 리뷰 수(정수). 캡처 검사는 `null`
+- FE 참고: `axisScores`는 **6줄 막대(5칸)** 로 보여 줌(육각형 차트 아님). 점수만큼 칸을 채우고 옆에 라벨을 붙임. 0점 "언급이 없어요", 1~2점 "조금 언급돼요", 3~5점 "불편할 수 있어요"(빨강). "안전해요", "위험 지수" 같은 표현은 쓰지 않음
+- FE 참고: `CAUTION` 카드에 "분석한 리뷰 n개 중 m개에서 언급됐어요"를 보여 줌. n은 `summary.reviewCount`, m은 그 항목 `evidences` 중 `source`가 `REVIEW`인 개수. 캡처 검사(`reviewCount`가 `null`)이거나 m이 0이면 이 문구를 숨김. 새 필드는 없음
 - `product.materials`: 읽은 소재를 전부 담음. `codes.md`에 없는 소재는 `code`가 `null`이고 `label`은 AI가 준 `name`. 순서는 AI 응답을 따름. 비율을 모르는 소재는 `percent`가 `null`
 - FE 참고: `percent`가 `null`인 소재는 소재 막대에서 빼고 목록에 "비율 정보 없음"으로 표시
 - 안심/주의 판정에는 `code`가 있는 소재만 씀. 비율이 없어도 그대로 씀 (예: "울 소재 니트"면 `WOOL`은 `CAUTION` 대상)
