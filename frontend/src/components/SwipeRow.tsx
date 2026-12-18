@@ -84,7 +84,8 @@ export default function SwipeRow({ open, onOpenChange, onDelete, children }: Pro
       <button
         type="button"
         className="swipe-delete"
-        style={{ width: ACTION_WIDTH }}
+        // 닫혀 있을 때는 투명하게 둔다 (줄 가장자리에 빨간 선이 비치지 않게). 포커스를 받으면 줄이 열린다
+        style={{ width: ACTION_WIDTH, opacity: x === 0 ? 0 : 1 }}
         onFocus={() => onOpenChange(true)}
         onClick={onDelete}
       >

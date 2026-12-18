@@ -11,6 +11,7 @@ function sharedReviewsQuery(q: SharedReviewsQuery): string {
   if (q.material?.length) params.set('material', q.material.join(','))
   if (q.excludeMyMaterials) params.set('excludeMyMaterials', 'true')
   if (q.minRating) params.set('minRating', String(q.minRating))
+  if (q.q?.trim()) params.set('q', q.q.trim())
   return params.toString()
 }
 
@@ -29,7 +30,6 @@ export const realApi: Api = {
   },
   getInspection: (id) => apiFetch(`/api/inspections/${id}`),
   listInspections: () => apiFetch('/api/inspections'),
-  markPurchased: (id) => apiFetch(`/api/inspections/${id}/purchase`, { method: 'POST' }),
   deleteInspection: (id) => apiFetch(`/api/inspections/${id}`, { method: 'DELETE' }),
   submitWearReview: (id, review) =>
     apiFetch(`/api/inspections/${id}/wear-review`, {

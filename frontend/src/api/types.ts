@@ -15,7 +15,8 @@ export type TriggerCode = MaterialCode | StructureCode | SensationCode
 
 export type AxisCode = 'ROUGHNESS' | 'PRESSURE' | 'WEIGHT' | 'SEAM' | 'TAG' | 'HEAT'
 
-export type Verdict = 'SAFE' | 'CAUTION'
+// UNKNOWN(확인 불가)은 판단할 정보를 읽지 못한 항목 (api.md 1-4 '확인 불가')
+export type Verdict = 'SAFE' | 'CAUTION' | 'UNKNOWN'
 export type JudgeBasis = 'PROFILE' | 'DEFAULT'
 export type EvidenceSource = 'PRODUCT' | 'REVIEW'
 export type InspectionSource = 'URL' | 'CAPTURE'
@@ -29,7 +30,7 @@ export type BodyPart =
 
 // 옷 종류 (codes.md 6장). AI가 분류하지 못한 상품은 null이고, 후기 탭 필터에서는 OTHER로 본다
 export type GarmentType =
-  | 'TSHIRT' | 'KNIT' | 'SHIRT_BLOUSE' | 'SWEATSHIRT_HOODIE' | 'PANTS' | 'SKIRT' | 'DRESS' | 'OUTER' | 'OTHER'
+  | 'TOP' | 'BOTTOM' | 'DRESS' | 'OUTER' | 'SOCKS' | 'HAT_GLOVE_SCARF' | 'OTHER'
 
 // 후기 탭 소재 필터 (codes.md 8장). 감각 프로필의 소재 코드와는 별개 목록
 export type MaterialFilterCode =
@@ -87,7 +88,8 @@ export interface WearReview {
   otherCode: DiscomfortCode | null
   bodyParts: BodyPart[]
   // 나만 보는 메모
-  memo: string | null
+  // 후기 글. 공유를 켜면 다른 사람에게 보임 (api.md 1-7)
+  content: string | null
   rating: number | null
   createdAt: string
   // 지금 공유 중인지, 지금 공유를 켤 수 있는지(로그인 + 링크 검사) (api.md 1-7 '후기 공유')
@@ -117,7 +119,7 @@ export interface InspectionResult {
     materials: Material[]
   }
   // reviewCount: 수집한 리뷰 수. 캡처 검사는 null
-  summary: { basis: JudgeBasis; safeCount: number; cautionCount: number; reviewCount: number | null }
+  summary: { basis: JudgeBasis; safeCount: number; cautionCount: number; unknownCount: number; reviewCount: number | null }
   items: ResultItem[]
   axisScores: Record<AxisCode, number>
   highlightAxes: AxisCode[]
@@ -125,7 +127,8 @@ export interface InspectionResult {
   // 후기를 안 썼으면 null. 백엔드가 아직 이 필드를 안 주면 undefined라 화면에서는 둘 다 '없음'으로 본다
   wearReview: WearReview | null
   // 이 상품에 공유된 후기 요약과 미리보기 2개 (api.md 1-4). 캡처 검사는 null
-  sharedReviews: (SharedReviewSummary & { shop: ShopCode; productId: number; preview: SharedReviewCard[] }) | null
+  // 결과지 '타인 후기' 탭에 쓸 상품 키와 개수. 목록은 1-11로 따로 불러옴
+  sharedReviews: (SharedReviewSummary & { shop: ShopCode; productId: number }) | null
 }
 
 // ---- 1-10 후기 탭 목록, 1-11 옷별 후기
@@ -141,6 +144,8 @@ export interface SharedReviewCard {
   discomforts: DiscomfortCode[]
   otherCode: DiscomfortCode | null
   bodyParts: BodyPart[]
+  // 작성자가 공유한 후기 글. 없으면 null
+  content: string | null
   createdAt: string
   product: {
     shop: ShopCode
@@ -172,6 +177,8 @@ export interface SharedReviewsQuery {
   material?: MaterialFilterCode[]
   excludeMyMaterials?: boolean
   minRating?: 3 | 4
+  // 상품 이름 검색 (50자까지)
+  q?: string
 }
 
 export interface SharedReviewsPage {
@@ -198,6 +205,7 @@ export interface HistoryItem {
   imageUrl: string | null
   safeCount: number
   cautionCount: number
+  unknownCount: number
   purchased: boolean
   wearReviewed: boolean
   createdAt: string
@@ -213,7 +221,8 @@ export interface WearReviewRequest {
   otherText?: string
   bodyParts?: BodyPart[]
   // 최대 500자
-  memo?: string
+  // 후기 글. 500자. 공유를 켜면 다른 사람에게 보임
+  content?: string
   // 1~5
   rating?: number
   // 후기 공유. 안 보내면 false. 로그인 + 링크 검사일 때만 켤 수 있다 (api.md 1-7)

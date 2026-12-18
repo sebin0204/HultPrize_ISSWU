@@ -1,12 +1,13 @@
-import { Link } from 'react-router-dom'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { Material, SharedReviewCard as Card, SharedReviewSummary } from '../api/types'
-import { GARMENT_TYPE_LABEL, SHOP_LABEL, triggerLabel } from '../constants/codes'
+import { GARMENT_TYPE_LABEL, WEAR_FEELING_LABEL, triggerLabel } from '../constants/codes'
 import { displayProductName } from '../productName'
-import { reviewDate } from '../reviewDate'
-import { productReviewsLink, useInspectAgain } from '../sharedReview'
-import { BodyPartChips, FeelingChip, ReviewStars } from './WearReviewSheet'
+import { useInspectAgain } from '../sharedReview'
+import { BodyPartChips, ReviewStars } from './WearReviewSheet'
 
-// F-26~F-29 공유 후기 화면 조각. 후기 탭 카드(②), 옷별 후기·결과지 미리보기의 짧은 줄(③·④), 요약 막대(③)
+// F-26~F-29 공유 후기 카드 (2차 와이어 '후기', '검사 결과1-1').
+// 후기 공유 탭과 결과지 '타인 후기' 탭이 같은 카드를 쓴다 (docs/wireframe-v2-notes.md 4·7장).
+// 결과지에서는 같은 옷이라 상품 줄을 뺀다(showProduct=false). 브랜드·가격은 데이터가 없어 넣지 않는다
 
 // 비율이 가장 큰 소재 하나 (예: '면 100%'). 비율이 없으면 처음 나온 소재 이름
 function mainMaterial(materials: Material[]): string | null {
@@ -17,78 +18,77 @@ function mainMaterial(materials: Material[]): string | null {
   return `${top.label} ${top.percent}%`
 }
 
-// 불편 항목(고른 것 + 직접 입력에서 분류된 것). 잘 입었어요는 초록 '잘 입음' 하나
-function FeelingTags({ review }: { review: Pick<Card, 'feeling' | 'discomforts' | 'otherCode'> }) {
-  if (review.feeling === 'COMFORTABLE' || (review.discomforts.length === 0 && !review.otherCode)) {
-    return <FeelingChip feeling={review.feeling} />
-  }
+// 불편 항목(고른 것 + 직접 입력에서 분류된 것)과 불편한 부위
+function DiscomfortTags({ review }: { review: Card }) {
   const codes = [...new Set([...review.discomforts, ...(review.otherCode ? [review.otherCode] : [])])]
+  if (codes.length === 0 && review.bodyParts.length === 0) return null
   return (
-    <>
-      {codes.map((c) => (
-        <span key={c} className="review-chip">{triggerLabel(c)}</span>
-      ))}
-    </>
+    <span className="review-chips">
+      {codes.map((c) => <span key={c} className="review-chip">{triggerLabel(c)}</span>)}
+      <BodyPartChips bodyParts={review.bodyParts} />
+    </span>
   )
 }
 
-function ReviewerLine({ review }: { review: Card }) {
+// 후기 글: 3줄까지 보이고, 넘치면 '더보기'로 펼친다
+function ReviewContent({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  const [open, setOpen] = useState(false)
+  const [overflow, setOverflow] = useState(false)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && !open) setOverflow(el.scrollHeight > el.clientHeight + 1)
+  }, [text, open])
   return (
-    <div className="sr-who">
-      <span className="sr-avatar" aria-hidden="true" />
-      <b>{review.nickname}</b>
-      {review.mine && <span className="sr-mine">내 후기</span>}
-      <span className="caption">{reviewDate(review.createdAt)}</span>
-      {review.similarSense && <span className="sr-similar">나와 비슷한 감각</span>}
+    <div className="sr-content">
+      <p ref={ref} className={open ? '' : 'clamp'}>{text}</p>
+      {overflow && !open && (
+        <button type="button" className="link-btn" onClick={() => setOpen(true)}>더보기</button>
+      )}
     </div>
   )
 }
 
-// ② 후기 탭 카드: 작성자 → 옷(이름을 누르면 ③) → 별점·느낌 → 버튼 두 개
-export function SharedReviewCard({ review }: { review: Card }) {
+export function SharedReviewCard({ review, showProduct = true, variant }: { review: Card; showProduct?: boolean; variant?: 'interest' }) {
   const inspectAgain = useInspectAgain()
   const { product } = review
-  const meta = [SHOP_LABEL[product.shop] ?? product.shop, GARMENT_TYPE_LABEL[product.garmentType ?? 'OTHER'], mainMaterial(product.materials)]
-    .filter(Boolean)
-    .join(' · ')
+  // 와이어 카드의 '브랜드'·'가격' 자리는 데이터가 없어 비우고, 소재 한 줄만 둔다 (notes 7장)
+  const meta = [GARMENT_TYPE_LABEL[product.garmentType ?? 'OTHER'], mainMaterial(product.materials)].filter(Boolean).join(' · ')
+  const productButton = showProduct && (
+    <button type="button" className="sr-product" aria-label={`${displayProductName(product.name)} 내 기준으로 검사하기`} onClick={() => inspectAgain(product.url)}>
+      {product.imageUrl && <img className="sr-thumb" src={product.imageUrl} alt="" />}
+      <span className="sr-product-text">
+        <b className="sr-name">{displayProductName(product.name)}</b>
+        {meta && <span className="sr-meta">{meta}</span>}
+      </span>
+    </button>
+  )
+  // 관심 후기 카드(와이어 '후기' 가로 카드): 느낌 → 옷 → 구분선 → 후기 글
+  if (variant === 'interest') {
+    return (
+      <article className="sr-card interest-card">
+        <ReviewWho review={review} />
+        <b className="sr-feeling">{WEAR_FEELING_LABEL[review.feeling]}</b>
+        {productButton}
+        <hr className="sr-divider" />
+        {review.content && <ReviewContent text={review.content} />}
+      </article>
+    )
+  }
   return (
     <article className="sr-card">
-      <ReviewerLine review={review} />
-      <div className="sr-product">
-        {product.imageUrl ? <img className="hist-thumb" src={product.imageUrl} alt="" /> : <div className="hist-thumb" />}
-        <div>
-          <Link className="sr-name" to={productReviewsLink(product.shop, product.productId)}>{displayProductName(product.name)}</Link>
-          <span className="caption">{meta}</span>
-          <span className="review-chips sr-tags">
-            {review.rating != null && <ReviewStars rating={review.rating} />}
-            <FeelingTags review={review} />
-            <BodyPartChips bodyParts={review.bodyParts} />
-          </span>
-        </div>
-      </div>
-      <div className="sr-actions">
-        <button type="button" className="btn small sr-inspect" onClick={() => inspectAgain(product.url)}>내 기준으로 검사하기</button>
-        <a className="btn small outline" href={product.url} target="_blank" rel="noopener noreferrer">상품 보러 가기</a>
-      </div>
+      <ReviewWho review={review} />
+      {/* 카드의 옷을 누르면 그 옷을 내 기준으로 검사해서 결과지로 간다 (wireframe-v2-notes 7장, api.md 1-2) */}
+      {productButton}
+      <b className="sr-feeling">{WEAR_FEELING_LABEL[review.feeling]}</b>
+      {review.rating != null && <ReviewStars rating={review.rating} />}
+      <DiscomfortTags review={review} />
+      {review.content && <ReviewContent text={review.content} />}
     </article>
   )
 }
 
-// ③ 옷별 후기 목록·④ 결과지 미리보기의 짧은 줄 (같은 옷이라 상품 정보는 빼고 작성자·별점·느낌만)
-export function SharedReviewRow({ review }: { review: Card }) {
-  return (
-    <div className="sr-row">
-      <ReviewerLine review={review} />
-      <span className="review-chips">
-        {review.rating != null && <ReviewStars rating={review.rating} />}
-        <FeelingTags review={review} />
-        <BodyPartChips bodyParts={review.bodyParts} />
-      </span>
-    </div>
-  )
-}
-
-// ③ 많이 나온 불편 항목 막대 + 잘 입음 막대. 막대 길이는 전체 후기 수 대비
+// 많이 나온 불편 항목 막대 + 잘 입음 막대. 막대 길이는 전체 후기 수 대비
 export function SummaryBars({ summary }: { summary: SharedReviewSummary }) {
   const total = Math.max(summary.totalCount, 1)
   const rows = [
@@ -106,5 +106,17 @@ export function SummaryBars({ summary }: { summary: SharedReviewSummary }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+function ReviewWho({ review }: { review: Card }) {
+  return (
+    <div className="sr-who">
+      <span className="sr-avatar" aria-hidden="true" />
+      <div className="sr-who-text">
+        <b>{review.nickname}{review.mine && <span className="sr-mine">내 후기</span>}</b>
+        {review.similarSense && <span className="sr-similar">나와 비슷한 감각</span>}
+      </div>
+    </div>
   )
 }

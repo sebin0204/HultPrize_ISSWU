@@ -4,13 +4,14 @@ import { api } from '../api'
 import AnalyzingScreen from '../components/AnalyzingScreen'
 import ErrorNotice from '../components/ErrorNotice'
 import Hangers from '../components/Hangers'
-import { LinkIcon } from '../components/icons'
+import { BackIcon, InputLinkIcon } from '../components/icons'
 import { useInspectRun } from '../useInspectRun'
 
 // 실제 소요 시간이 2.5~54초로 달라서 '10초 정도' 같은 시간 안내 문구는 두지 않는다 (디자인 합의)
-const STEPS = ['상품 정보 확인 중', '리뷰 분석 중', '내 프로필과 비교 중']
+// 둘째 줄은 리뷰 개수 없이 (docs/wireframe-v2-notes.md 3장)
+const STEPS = ['상품 정보 읽기', '상품 리뷰에서 감각 표현 찾는 중', '내 프로필과 비교']
 
-// F-06 상품 링크로 자세히보기 (와이어프레임 '상품 링크로 자세히보기 1~3')
+// F-06 상품 링크로 검사하기 (2차 와이어 '링크 9·11·12')
 // 후기 탭의 '내 기준으로 검사하기'는 state로 링크를 넘겨 바로 검사를 시작한다 (api.md 1-10 FE 참고)
 export default function LinkInspectPage() {
   const navigate = useNavigate()
@@ -52,43 +53,47 @@ export default function LinkInspectPage() {
     )
   }
 
+  // 와이어처럼 버튼은 늘 파란색. 링크가 비어 있으면 누를 때 직접 입력칸을 연다
+  const submit = () => {
+    if (!url.trim()) {
+      setManual(true)
+      return
+    }
+    void start((signal) => api.inspectByUrl(url.trim(), signal))
+  }
+
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+    <div className="inspect-page">
       <div className="topbar">
-        <button type="button" className="back" aria-label="뒤로" onClick={() => navigate(-1)}>‹</button>
-        상품 링크로 자세히보기
+        <button type="button" className="back" aria-label="뒤로" onClick={() => navigate(-1)}><BackIcon /></button>
+        상품 링크로 검사하기
       </div>
       <Hangers current={0} />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 20px' }}>
-        {manual ? (
-          <input
-            className="field"
-            type="url"
-            inputMode="url"
-            autoFocus
-            placeholder="https://"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-          />
-        ) : (
-          <button type="button" className="field" onClick={() => void pasteFromClipboard()}>
-            <LinkIcon color="#a8a8a8" size={20} />
-            {url || '클릭하면 링크가 붙여넣어져요'}
-          </button>
-        )}
-        {!manual && (
-          <div style={{ textAlign: 'center', marginTop: 14 }}>
-            <button type="button" className="link-underline" onClick={() => setManual(true)}>직접 입력</button>
-          </div>
-        )}
-        {/* 지원하지 않는 쇼핑몰은 UNSUPPORTED_SHOP 오류 문구가 캡처 검사로 안내한다 */}
-        <ErrorNotice error={error} />
-      </div>
-      <div className="bottom-bar">
-        <button type="button" className="btn" disabled={!url.trim()} onClick={() => void start((signal) => api.inspectByUrl(url.trim(), signal))}>
-          상품 정보 확인하기
+      {manual ? (
+        <input
+          className="link-box"
+          type="url"
+          inputMode="url"
+          autoFocus
+          placeholder="https://"
+          aria-label="상품 링크"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+        />
+      ) : (
+        <button type="button" className="link-box" onClick={() => void pasteFromClipboard()}>
+          <InputLinkIcon />
+          <span>{url || '클릭하면 링크가 붙여넣어져요'}</span>
         </button>
-      </div>
+      )}
+      {!manual && (
+        <button type="button" className="link-manual" onClick={() => setManual(true)}>직접 입력</button>
+      )}
+      {/* 지원하지 않는 쇼핑몰은 UNSUPPORTED_SHOP 오류 문구가 캡처 검사로 안내한다 */}
+      <div style={{ padding: '0 34px' }}><ErrorNotice error={error} /></div>
+      <button type="button" className="inspect-cta" onClick={submit}>
+        상품 정보 확인하기
+      </button>
     </div>
   )
 }

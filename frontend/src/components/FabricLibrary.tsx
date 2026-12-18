@@ -80,7 +80,6 @@ export default function FabricLibrary({ materials }: { materials: Material[] }) 
   return (
     <section className="fabrics">
       <h2 className="h2">이 옷에 들어간 원단 알아보기</h2>
-      <p className="muted">사진으로 보면 어떤 느낌의 원단인지 알 수 있어요.</p>
       <div className="fabric-row">
         {items.map((item) => (
           <FabricCard key={item.code} item={item} onOpen={() => setOpen(item)} />

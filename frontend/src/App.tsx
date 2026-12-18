@@ -9,7 +9,6 @@ import LinkInspectPage from './pages/LinkInspectPage'
 import LoginPage from './pages/LoginPage'
 import MyPage from './pages/MyPage'
 import OnboardingPage from './pages/OnboardingPage'
-import ProductReviewsPage from './pages/ProductReviewsPage'
 import ResultPage from './pages/ResultPage'
 import ReviewPage from './pages/ReviewPage'
 import ReviewsPage from './pages/ReviewsPage'
@@ -37,7 +36,6 @@ export default function App() {
         <Route path="/history" element={<HistoryPage />} /> {/* F-15 */}
         <Route path="/review/:id" element={<ReviewPage />} /> {/* F-17 */}
         <Route path="/reviews" element={<ReviewsPage />} /> {/* F-26, F-28 후기 탭 */}
-        <Route path="/reviews/product/:shop/:productId" element={<ProductReviewsPage />} /> {/* F-27 옷별 후기 */}
         <Route path="/mypage" element={<MyPage />} /> {/* F-04 */}
         <Route path="/mypage/wear-reviews" element={<WearReviewsPage />} /> {/* F-17 내 착용 기록 */}
         <Route path="/login" element={<LoginPage />} /> {/* F-24 */}

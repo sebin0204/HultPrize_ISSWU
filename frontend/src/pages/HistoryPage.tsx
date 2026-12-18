@@ -9,7 +9,7 @@ import SwipeRow from '../components/SwipeRow'
 
 type Tab = 'ALL' | 'PURCHASED'
 
-// F-15 검사 기록 (와이어프레임 '검사 기록'): 탭(모든 기록 / 구매 완료), 총 개수, 정렬, 후기 쓰기 버튼,
+// F-15 검사 내역 (2차 와이어 '검사 기록'): 탭(모든 기록 / 구매 완료), 총 개수, 정렬, 후기 쓰기 버튼,
 // 한 줄을 왼쪽으로 밀면 '삭제' (api.md 1-5 DELETE)
 export default function HistoryPage() {
   const [items, setItems] = useState<HistoryItem[] | null>(null)
@@ -42,8 +42,8 @@ export default function HistoryPage() {
   }, [items, tab, newestFirst])
 
   return (
-    <div>
-      <div className="topbar">검사 기록</div>
+    <div className="history-page">
+      <div className="topbar">검사 내역</div>
       <div className="tabs">
         <button type="button" className={tab === 'ALL' ? 'on' : ''} onClick={() => setTab('ALL')}>모든 기록</button>
         <button type="button" className={tab === 'PURCHASED' ? 'on' : ''} onClick={() => setTab('PURCHASED')}>구매 완료</button>
@@ -57,11 +57,13 @@ export default function HistoryPage() {
           <div className="list-head">
             <span>총 {shown.length}개</span>
             <button type="button" onClick={() => setNewestFirst((v) => !v)}>
-              {newestFirst ? '최근 검사한 순' : '오래된 순'} ⌄
+              {newestFirst ? '최근 검사한 순' : '오래된 순'}
+              {/* 와이어의 꺾쇠 (10x4.6, #777) */}
+              <svg width="12" height="6" viewBox="355.5 166.5 12 6" fill="none" aria-hidden><path d="M356.5 167.5L360.793 171.793C361.183 172.183 361.817 172.183 362.207 171.793L366.5 167.5" stroke="#777" strokeLinecap="round" /></svg>
             </button>
           </div>
           {shown.length === 0 && (
-            <p className="muted page-pad">{tab === 'ALL' ? '아직 검사한 상품이 없어요.' : '구매 완료로 표시한 상품이 없어요.'}</p>
+            <p className="muted page-pad">{tab === 'ALL' ? '아직 검사한 상품이 없어요.' : '후기를 남긴 상품이 여기에 모여요.'}</p>
           )}
           {shown.map((item) => (
             <SwipeRow
@@ -70,11 +72,7 @@ export default function HistoryPage() {
               onOpenChange={(open) => setOpenId(open ? item.inspectionId : null)}
               onDelete={() => setConfirm(item)}
             >
-              <HistoryRow
-                item={item}
-                // 구매 표시하면 '구매 완료' 탭에도 바로 보이게 목록 값도 바꾼다
-                onPurchased={(id) => setItems((prev) => prev?.map((i) => (i.inspectionId === id ? { ...i, purchased: true } : i)) ?? prev)}
-              />
+              <HistoryRow item={item} />
             </SwipeRow>
           ))}
         </>
