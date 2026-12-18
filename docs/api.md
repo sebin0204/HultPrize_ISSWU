@@ -179,6 +179,11 @@ BE는 **토큰이 있으면 토큰 기준, 없으면 `X-Guest-Id` 기준**으로
 - 안심/주의 판정에는 `code`가 있는 소재만 씀. 비율이 없어도 그대로 씀 (예: "울 소재 니트"면 `WOOL`은 `CAUTION` 대상)
 - 상품 이름 규칙과 "소재 정보를 찾지 못했어요" 판단에는 `code`가 `null`이거나 `percent`가 `null`인 소재까지 전부 씀
 - `evidences`는 원문만 담는 칸이므로 `note`의 문구를 `evidences`에 넣지 않음
+- `CAUTION` 항목의 `evidences`는 **1개 이상**임. AI `detected`에 근거가 없어도 `product.materials`에 그 소재(`code`)가 있으면, BE가 `source = PRODUCT` 근거를 만들어 넣고 그 소재 항목은 `CAUTION`으로 봄(예외적으로 원문이 아닌 표기)
+  - 비율이 있으면 "{소재 이름} {percent}%" (예: "앙고라 30%")
+  - 비율이 없으면 "{소재 이름} (비율 표기 없음)" (예: "앙고라 (비율 표기 없음)")
+  - `basis = DEFAULT`의 축 `CAUTION`에 `detected` 근거가 하나도 없으면, 그 축과 관련된 소재(`codes.md` 1장 "관련 축")를 `materials`에서 찾아 같은 형식으로 넣음
+  - AI가 `detected`에 근거를 준 소재는 AI의 원문 근거를 그대로 쓰고 위 문구를 추가하지 않음
 
 **`wearReview`** (객체, 후기를 안 썼으면 `null`)
 
