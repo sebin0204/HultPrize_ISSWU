@@ -954,3 +954,23 @@ a.sr-name:hover { text-decoration: underline; }
 .history-page .hist-badges { gap: 4px; }
 .history-page .badge { padding: 0 6px; font-size: 13px; }
 .history-page .hist-item { gap: 10px; }
+
+/* 개인정보 동의 (F-24 회원가입) */
+.consent { display: grid; gap: 6px; }
+.consent-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.auth-form .consent-check { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+.consent-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--blue); }
+.consent-more { flex: none; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--gray-700); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.consent-note { margin: 0 0 0 28px; font-size: 12px; line-height: 1.5; color: var(--gray-500); }
+.welcome-privacy { align-self: center; margin: 6px 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.75); text-align: center; }
+.welcome-privacy button { padding: 2px 0; border: 0; background: none; font: inherit; color: #fff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* 개인정보 수집·이용 안내 (덮어 여는 전체 화면) */
+.privacy { position: fixed; inset: 0; z-index: 30; margin: 0 auto; width: 100%; max-width: 390px; background: #fff; color: var(--gray-900); display: flex; flex-direction: column; }
+.privacy-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 20px calc(24px + env(safe-area-inset-bottom)); font-size: 14px; line-height: 1.6; }
+.privacy-lead { margin: 0 0 8px; }
+.privacy h2 { margin: 20px 0 6px; font-size: 15px; font-weight: 600; }
+.privacy ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.privacy section p { margin: 0; }
+.privacy a { color: var(--blue-dark); }
+.privacy-close { width: 100%; margin-top: 28px; }

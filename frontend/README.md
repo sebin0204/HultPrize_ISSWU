@@ -15,8 +15,8 @@ npm run dev
 
 | 이름 | 설명 |
 |---|---|
-| `VITE_API_BASE_URL` | 백엔드 주소 (기본 `http://localhost:8080`) |
-| `VITE_USE_MOCK` | `true`(기본)면 mock, `false`면 실제 백엔드 호출 |
+| `VITE_API_BASE_URL` | 백엔드 주소. 없으면 개발 서버는 `http://localhost:8080`, 운영 빌드는 같은 주소의 `/api` |
+| `VITE_USE_MOCK` | `true`면 mock, `false`면 실제 백엔드 호출. 없으면 개발 서버는 mock, 운영 빌드는 실제 백엔드 |
 
 ## 폴더
 

@@ -1,11 +1,14 @@
 import { ERROR_FALLBACK } from '../constants/codes'
 import type { ErrorBody, ErrorCode } from './types'
 
-// API 주소는 환경변수 VITE_API_BASE_URL (frontend/.env.example 참고)
-const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
+// API 주소는 환경변수 VITE_API_BASE_URL (frontend/.env.example 참고).
+// 값이 없으면 개발 서버(npm run dev)는 로컬 백엔드, 운영 빌드는 같은 주소의 /api (Caddy가 백엔드로 연결)
+const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? 'http://localhost:8080' : '')
 
-// true(기본): 백엔드 없이 src/mocks의 가짜 데이터로 동작. 실제 서버를 쓰려면 VITE_USE_MOCK=false
-export const USE_MOCK: boolean = import.meta.env.VITE_USE_MOCK !== 'false'
+// true면 백엔드 없이 src/mocks의 가짜 데이터로 동작, false면 실제 서버.
+// 값이 없으면 개발 서버는 mock, 운영 빌드는 실제 서버 (운영 빌드가 가짜 데이터로 나가는 것을 막음)
+const MOCK_ENV = import.meta.env.VITE_USE_MOCK
+export const USE_MOCK: boolean = MOCK_ENV === undefined || MOCK_ENV === '' ? import.meta.env.DEV : MOCK_ENV !== 'false'
 
 const GUEST_ID_KEY = 'itchless.guestId'
 const TOKEN_KEY = 'itchless.accessToken'
