@@ -58,6 +58,8 @@ public class InspectionService {
     /** 상품을 수집해 분석함 (F-06). 상품명과 이미지는 수집한 값을 씀. */
     public InspectionResponse inspectUrl(User user, String url) {
         ProductLink link = shopLinks.parse(url);
+        // 단축 링크는 상품을 구분할 수 없어 저장하지 않고, 상품번호로 만든 기본 링크를 저장함
+        String savedUrl = ShopLinks.isShortLink(url) ? link.canonicalUrl() : url;
         ProductAnalyzer.Entry entry = productAnalyzer.analyze(link);
         CrawledProduct product = entry.product();
         garmentClassifier.classifyIfMissing(link, product.name());
@@ -66,7 +68,7 @@ public class InspectionService {
                 user,
                 InspectionSource.URL,
                 product.name(),
-                url,
+                savedUrl,
                 product.imageUrl(),
                 product.reviews().size(),
                 entry.analysis(),

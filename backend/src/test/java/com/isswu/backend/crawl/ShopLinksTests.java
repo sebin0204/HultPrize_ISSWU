@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.isswu.backend.common.error.ApiException;
 import com.isswu.backend.common.error.ErrorCode;
 import com.isswu.backend.config.CrawlProperties;
+import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -14,8 +16,24 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ShopLinksTests {
 
-    private final ShopLinks links = new ShopLinks(
-            new CrawlProperties(List.of("www.29cm.co.kr", "29cm.co.kr", "product.29cm.co.kr"), List.of()));
+    private static final String SHORT = "https://29cm.onelink.me/1080201211/3wcvlz1s";
+    private static final CrawlProperties DOMAINS =
+            new CrawlProperties(List.of("www.29cm.co.kr", "29cm.co.kr", "product.29cm.co.kr"), List.of());
+
+    /** 네트워크 없이 정해 둔 응답을 돌려주고, 받은 요청을 기록함. */
+    private static class FakeShortLinks implements ShortLinkFetcher {
+        final List<URI> requests = new ArrayList<>();
+        Response response = new Response(302, "https://www.29cm.co.kr/products/2852565?utm_source=share");
+
+        @Override
+        public Response fetch(URI shortLink) {
+            requests.add(shortLink);
+            return response;
+        }
+    }
+
+    private final FakeShortLinks fake = new FakeShortLinks();
+    private final ShopLinks links = new ShopLinks(DOMAINS, fake);
 
     @ParameterizedTest
     @ValueSource(strings = {
@@ -47,9 +65,72 @@ class ShopLinksTests {
     @Test
     void supportsNothingWhenDomainListIsEmpty() {
         assertError(
-                new ShopLinks(new CrawlProperties(null, null)),
+                new ShopLinks(new CrawlProperties(null, null), fake),
                 "https://www.29cm.co.kr/products/1",
                 ErrorCode.UNSUPPORTED_SHOP);
+    }
+
+    @Test
+    void readsProductNumberFromShortLinkLocationWithSingleRequest() {
+        assertThat(links.parse("  " + SHORT + "?af_xp=social  "))
+                .isEqualTo(new ProductLink(2852565, "https://www.29cm.co.kr/products/2852565"));
+        assertThat(fake.requests).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "https://evil.example/products/2852565",
+        "https://29cm.onelink.me/products/2852565",
+        "https://www.29cm.co.kr/order/2852565",
+        "https://www.29cm.co.kr/products/abc",
+        "/products/2852565",
+        "https://www.29cm.co.kr:99999/products/1 2",
+        "https://29cm.onelink.me/1080201211/other",
+        " "
+    })
+    void failsWhenShortLinkLocationIsNotAProduct(String location) {
+        fake.response = new ShortLinkFetcher.Response(302, location);
+
+        assertError(links, SHORT, ErrorCode.CRAWL_FAILED);
+        assertThat(fake.requests).hasSize(1);
+    }
+
+    @Test
+    void failsWhenShortLinkHasNoLocation() {
+        fake.response = new ShortLinkFetcher.Response(302, null);
+
+        assertError(links, SHORT, ErrorCode.CRAWL_FAILED);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {200, 403, 404, 429, 500})
+    void failsWhenShortLinkDoesNotRedirect(int status) {
+        fake.response = new ShortLinkFetcher.Response(status, "https://www.29cm.co.kr/products/2852565");
+
+        assertError(links, SHORT, ErrorCode.CRAWL_FAILED);
+        assertThat(fake.requests).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "http://29cm.onelink.me/1080201211/3wcvlz1s",
+        "https://other.onelink.me/1080201211/3wcvlz1s",
+        "https://onelink.me/1080201211/3wcvlz1s",
+        "https://29cm.onelink.me.evil.com/1080201211/3wcvlz1s",
+        "https://29cm.onelink.me@evil.com/1080201211/3wcvlz1s",
+        "https://user@29cm.onelink.me/1080201211/3wcvlz1s",
+        "https://sub.29cm.onelink.me/1080201211/3wcvlz1s"
+    })
+    void doesNotTreatOtherOnelinkHostsAsShortLinks(String url) {
+        assertError(links, url, ErrorCode.UNSUPPORTED_SHOP);
+        assertThat(fake.requests).isEmpty();
+    }
+
+    @Test
+    void doesNotRequestAnythingForRegularLinks() {
+        links.parse("https://www.29cm.co.kr/products/2245061");
+
+        assertThat(fake.requests).isEmpty();
     }
 
     private static void assertError(ShopLinks links, String url, ErrorCode expected) {

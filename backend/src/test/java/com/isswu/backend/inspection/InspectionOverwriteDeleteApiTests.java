@@ -2,6 +2,8 @@ package com.isswu.backend.inspection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,6 +18,7 @@ import com.isswu.backend.ai.AiClient;
 import com.isswu.backend.ai.MockAiClient;
 import com.isswu.backend.crawl.Cm29Fixtures;
 import com.isswu.backend.crawl.PageFetcher;
+import com.isswu.backend.crawl.ShortLinkFetcher;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -74,6 +77,9 @@ class InspectionOverwriteDeleteApiTests {
     @MockitoBean
     private PageFetcher fetcher;
 
+    @MockitoBean
+    private ShortLinkFetcher shortLinkFetcher;
+
     @BeforeEach
     void serveFakeShop() {
         when(fetcher.fetch(any())).thenAnswer(invocation -> {
@@ -105,6 +111,51 @@ class InspectionOverwriteDeleteApiTests {
         assertThat(body(send(guest, get("/api/inspections/" + first)))).isEqualTo(again);
         assertThat(count("inspection_items", first)).isEqualTo(2);
         assertThat(count("inspection_detections", first)).isEqualTo(3);
+    }
+
+    @Test
+    void savesCanonicalUrlForShortLinkAndOverwritesSameProduct() throws Exception {
+        when(shortLinkFetcher.fetch(any()))
+                .thenReturn(new ShortLinkFetcher.Response(302, "https://www.29cm.co.kr/products/123?utm=x"));
+        UUID guest = UUID.randomUUID();
+        long first = inspect(guest, PRODUCT);
+
+        JsonNode again = inspectBody(guest, "https://29cm.onelink.me/1080201211/3wcvlz1s");
+
+        assertThat(again.get("inspectionId").asLong()).isEqualTo(first);
+        assertThat(again.at("/product/url").asText()).isEqualTo(PRODUCT);
+        assertThat(again.at("/product/shopName").asText()).isEqualTo("29CM");
+        assertThat(historyIds(guest)).containsExactly(first);
+        assertThat(jdbcTemplate.queryForObject(
+                        "select product_url from inspections where id = ?", String.class, first))
+                .isEqualTo(PRODUCT);
+        verify(shortLinkFetcher, times(1)).fetch(any());
+    }
+
+    @Test
+    void storesCanonicalUrlWhenShortLinkIsTheFirstInspection() throws Exception {
+        when(shortLinkFetcher.fetch(any()))
+                .thenReturn(new ShortLinkFetcher.Response(302, "https://www.29cm.co.kr/products/456"));
+        UUID guest = UUID.randomUUID();
+
+        JsonNode created = inspectBody(guest, "https://29cm.onelink.me/1080201211/3wcvlz1s");
+
+        assertThat(created.at("/product/url").asText()).isEqualTo(OTHER_PRODUCT);
+        assertThat(created.at("/product/shopName").asText()).isEqualTo("29CM");
+        // 같은 상품을 일반 링크로 다시 검사해도 같은 기록임 (단축 링크 확인 없이)
+        assertThat(inspect(guest, OTHER_PRODUCT)).isEqualTo(created.get("inspectionId").asLong());
+        verify(shortLinkFetcher, times(1)).fetch(any());
+    }
+
+    @Test
+    void shortLinkFailureIsCrawlFailedAndSavesNothing() throws Exception {
+        when(shortLinkFetcher.fetch(any())).thenReturn(new ShortLinkFetcher.Response(200, null));
+        UUID guest = UUID.randomUUID();
+
+        inspectResult(guest, "https://29cm.onelink.me/1080201211/3wcvlz1s")
+                .andExpect(status().isBadGateway());
+
+        assertThat(historyIds(guest)).isEmpty();
     }
 
     @Test
