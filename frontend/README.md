@@ -25,7 +25,7 @@ src/
   api/          # 타입(types.ts), 요청 공통 코드(client.ts), mock/실제 전환(index.ts)
   mocks/        # docs/api.md 예시를 옮긴 가짜 데이터와 가짜 API
   constants/    # 코드 → 한글 라벨·촉감 설명 (codes.ts 한 파일)
-  components/   # Layout, ProfileEditor, AxisRadar, ErrorNotice
+  components/   # Layout, ProfileEditor, AxisGauge, ErrorNotice
   pages/        # 온보딩, 검사 입력, 결과, 기록, 마이페이지
 ```
 

@@ -67,7 +67,7 @@ export const AXIS_LABEL: Record<AxisCode, string> = {
   HEAT: '열감(통기)',
 }
 
-// 육각형 차트 축 순서
+// 감각 점수 게이지의 축 순서
 export const AXIS_ORDER: AxisCode[] = ['ROUGHNESS', 'PRESSURE', 'WEIGHT', 'SEAM', 'TAG', 'HEAT']
 
 export const VERDICT_LABEL: Record<Verdict, string> = { SAFE: '안심', CAUTION: '주의', UNKNOWN: '확인 불가' }
