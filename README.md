@@ -97,7 +97,7 @@
 
 | 영역 | 기술 |
 |---|---|
-| Frontend | React, TypeScript, Vite, React Router, Recharts |
+| Frontend | React, TypeScript, Vite, React Router |
 | Backend | Java 17, Spring Boot 3.5, Spring Data JPA, JWT(jjwt), BCrypt(spring-security-crypto), Jsoup, SpringDoc(Swagger) |
 | AI | Python, FastAPI, Pydantic, Uvicorn, OpenAI API |
 | Database | MySQL 8.4 |
