@@ -149,7 +149,9 @@ input.field { color: var(--gray-900); }
 .link-box { margin: 215px 34px 0; height: 52px; border: 0; border-radius: 10px; background: #f0f0f0; display: flex; align-items: center; gap: 11px; padding: 2px 0 0 18px; font-size: 16px; line-height: 20px; color: #a8a8a8; text-align: left; width: 318px; }
 input.link-box { color: var(--gray-900); outline: none; padding: 0 18px; }
 .link-box span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.link-manual { display: block; margin: 19px auto 0; padding: 0; border: 0; background: none; font-size: 14px; line-height: 18px; color: #a8a8a8; text-decoration: underline; text-underline-offset: 3px; }
+.link-hint { margin: 14px 34px 0; text-align: center; font-size: 13px; line-height: 20px; color: var(--gray-700); }
+.link-hint b { font-weight: 700; color: var(--gray-900); }
+.link-hint a { font-weight: 700; color: #1479c9; text-underline-offset: 3px; }
 .inspect-cta { margin: auto 20px 36px; height: 52px; border: 0; border-radius: 26px; background: #51b1ff; color: #fff; font-size: 16px; font-weight: 600; flex: none; padding: 0 2px 0 0; }
 
 /* 캡처 검사 (와이어 '상품 링크로 10'): 260x260 칸이 y 218에서 시작 */

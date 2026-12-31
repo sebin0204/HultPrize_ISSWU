@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import AnalyzingScreen from '../components/AnalyzingScreen'
 import ErrorNotice from '../components/ErrorNotice'
@@ -33,7 +33,9 @@ export default function LinkInspectPage() {
   }, [passed, navigate, location.pathname, start])
 
   // 필드를 누르면 클립보드의 링크를 붙여 넣는다. 읽을 수 없으면 직접 입력으로 바꾼다.
+  // 이미 링크가 있으면 고쳐 쓸 수 있게 바로 직접 입력으로 바꾼다.
   const pasteFromClipboard = async () => {
+    if (url) return setManual(true)
     try {
       const text = (await navigator.clipboard.readText()).trim()
       if (/^https?:\/\//.test(text)) return setUrl(text)
@@ -89,8 +91,12 @@ export default function LinkInspectPage() {
           <span>{url || '클릭하면 링크가 붙여넣어져요'}</span>
         </button>
       )}
-      {!manual && (
-        <button type="button" className="link-manual" onClick={() => setManual(true)}>직접 입력</button>
+      {/* 오류가 나면 오류 문구가 같은 안내를 하므로 겹치지 않게 숨긴다 */}
+      {!error && (
+        <p className="link-hint">
+          지금은 <b>29CM 링크</b>만 검사할 수 있어요.<br />
+          다른 쇼핑몰 옷은 <Link to="/inspect/capture">캡처로 검사하기</Link>
+        </p>
       )}
       {/* 지원하지 않는 쇼핑몰은 UNSUPPORTED_SHOP 오류 문구가 캡처 검사로 안내한다 */}
       <div style={{ padding: '0 34px' }}><ErrorNotice error={error} /></div>
