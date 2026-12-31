@@ -70,10 +70,11 @@ $env:LLM_MODEL = "<사용할 모델 이름>"
 | 이미지가 옷 상품 정보나 옷 후기가 아님(식당 메뉴·안내문 등, `isClothing: false`)이고 요청에도 글이 없음. 칭찬만 있는 후기, 소재가 안 보이는 옷 상품 화면은 정상 | 400 | `INVALID_INPUT` |
 | LLM 호출 실패, 제한 시간 초과, 출력 형식 오류 | 502 | `ANALYSIS_FAILED` |
 
-LLM 호출은 한 번에 30초까지 기다리고, 실패하면 1번 더 시도함 (`review_analyzer.py`의 `LLM_TIMEOUT_SECONDS`,
-`LLM_MAX_RETRIES`). 리뷰는 25개씩 나눠 동시에 보내므로(`REVIEW_CHUNK_SIZE`, 100개면 4번을 한꺼번에) 리뷰가 많아도
+후기 분석은 한 번에 30초까지 기다리고, 실패하면 1번 더 시도함 (`review_analyzer.py`의 `LLM_TIMEOUT_SECONDS`,
+`LLM_MAX_RETRIES`). 이미지 읽기는 60초까지 기다리고 다시 시도하지 않음 (`capture_analyzer.py`의 `VISION_TIMEOUT_SECONDS`,
+`VISION_MAX_RETRIES`). 리뷰는 25개씩 나눠 동시에 보내므로(`REVIEW_CHUNK_SIZE`, 100개면 4번을 한꺼번에) 리뷰가 많아도
 후기 분석은 보통 한 번 걸리는 시간만큼 걸림. 이미지가 있으면 이미지 → 후기 순서로 호출하므로 최악의 경우 응답까지
-약 2분(30초 × 2회 × 2단계)이 걸림. 후기 분석 한 단계만 보면 최악 약 1분.
+약 2분(이미지 60초 + 후기 30초 × 2회)이 걸림. 후기 분석 한 단계만 보면 최악 약 1분.
 백엔드의 AI 호출 제한 시간은 이보다 길게 잡거나, 짧게 잡고 실패를 `ANALYSIS_FAILED`처럼 처리해야 함.
 
 ## Docker로 실행
