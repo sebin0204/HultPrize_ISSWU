@@ -176,7 +176,7 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 | code | HTTP | 의미 |
 |---|---|---|
 | `INVALID_INPUT` | 400 | 요청 형식이 잘못됨 |
-| `UNSUPPORTED_SHOP` | 400 | 링크 수집을 지원하지 않는 쇼핑몰 → 캡처 업로드 안내 |
+| `UNSUPPORTED_SHOP` | 400 | 링크 수집을 지원하지 않는 쇼핑몰 → 캡처 업로드 안내. 알려진 쇼핑몰이면 응답에 `shopName`을 담음 (7-1) |
 | `NOT_FOUND` | 404 | 대상이 없음 |
 | `CRAWL_FAILED` | 502 | 상품 페이지 수집 실패 → 캡처 업로드 안내 |
 | `ANALYSIS_FAILED` | 502 | AI 분석 실패 |
@@ -212,6 +212,31 @@ FE, BE, AI가 모두 이 코드로 통신함. 화면에 보이는 한글은 `lab
 |---|---|
 | `29CM` | 29CM |
 
+링크 검사를 지원하는 쇼핑몰은 29CM뿐임
+
+### 7-1. 링크 검사를 지원하지 않는 쇼핑몰 (UNSUPPORTED_SHOP의 `shopName`)
+
+`ShopCode`가 아님. 링크가 아래 쇼핑몰이면 `UNSUPPORTED_SHOP` 응답(api.md 0-3)의 `shopName`에 이름을 담아 FE가 안내 문구를 만들 수 있게 함. 상품 번호, 후기, 옷 종류 구분에는 쓰지 않음. 지원하지 않는 이유는 쇼핑몰마다 다름 (수집을 막거나, 리뷰를 읽을 수 없거나, 확인하지 못함). 그래서 문구에서 이유를 단정하지 않음
+
+| shopName | 도메인 (정확히 일치하거나 그 하위 도메인) |
+|---|---|
+| 무신사 | `musinsa.com` |
+| 에이블리 | `a-bly.com` |
+| 지그재그 | `zigzag.kr` |
+| 쿠팡 | `coupang.com` |
+| W컨셉 | `wconcept.co.kr` |
+| SSF샵 | `ssfshop.com` |
+| LF몰 | `lfmall.co.kr` |
+| 더한섬닷컴 | `thehandsome.com` |
+| S.I.VILLAGE | `sivillage.com`, `shinsegaev.com` |
+| 코오롱몰 | `kolonmall.com` |
+| 스마트스토어 | `smartstore.naver.com` (`naver.com`의 다른 하위 도메인은 제외) |
+| 브랜디 | `brandi.co.kr` |
+| 4910 | `4910.kr` |
+| 퀸잇 | `queenit.kr` |
+
+- 목록에 없는 도메인은 `shopName`을 담지 않음
+- 앱 공유 단축 링크(`*.onelink.me` 등)는 어느 쇼핑몰인지 알 수 없어 `shopName`을 담지 않음. 단 29CM 앱 공유 링크는 지원함
 ## 8. 후기 탭 소재 필터 (MaterialFilter)
 
 후기 탭(api.md 1-10)의 소재 필터에만 쓰는 목록. 1장의 `MATERIAL` TriggerCode는 그대로이며, 이 목록은 감각 프로필에 저장하지 않고 안심/주의 판정에도 쓰지 않음
