@@ -38,26 +38,38 @@ class CaptureImagesTests {
     }
 
     @Test
-    void rejectsTooManyOrTooLargeImages() {
-        assertInvalid(List.of());
-        assertInvalid(Collections.nCopies(6, file(PNG)));
-        assertInvalid(List.of(file(Arrays.copyOf(PNG, 8 * 1024 * 1024 + 1))));
-        assertInvalid(List.of(file(PNG), file(new byte[0])));
+    void explainsWrongCount() {
+        assertInvalid(List.of(), CaptureImages.COUNT_MESSAGE);
+        assertInvalid(Collections.nCopies(6, file(PNG)), CaptureImages.COUNT_MESSAGE);
+    }
+
+    @Test
+    void explainsTooLargeImage() {
+        assertInvalid(List.of(file(Arrays.copyOf(PNG, 8 * 1024 * 1024 + 1))), CaptureImages.TOO_LARGE_MESSAGE);
+        // 한 장만 커도 전체를 거절하고 그 장의 원인을 알려 줌
+        assertInvalid(
+                List.of(file(PNG), file(Arrays.copyOf(PNG, 8 * 1024 * 1024 + 1))), CaptureImages.TOO_LARGE_MESSAGE);
+    }
+
+    @Test
+    void explainsEmptyFileAsFormatProblem() {
+        assertInvalid(List.of(file(PNG), file(new byte[0])), CaptureImages.FORMAT_MESSAGE);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"GIF89a", "\0\0\0\u0018ftypheic", "RIFF\0\0\0\0WAVE", "plain text", "RIFF"})
     void rejectsOtherFormatsEvenWithImageName(String content) {
-        assertInvalid(List.of(file(content.getBytes())));
+        assertInvalid(List.of(file(content.getBytes())), CaptureImages.FORMAT_MESSAGE);
     }
 
     private static MultipartFile file(byte[] content) {
         return new MockMultipartFile("images", "capture.png", "image/png", content);
     }
 
-    private static void assertInvalid(List<MultipartFile> images) {
-        assertThatThrownBy(() -> CaptureImages.toBase64(images))
-                .isInstanceOfSatisfying(
-                        ApiException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_INPUT));
+    private static void assertInvalid(List<MultipartFile> images, String message) {
+        assertThatThrownBy(() -> CaptureImages.toBase64(images)).isInstanceOfSatisfying(ApiException.class, e -> {
+            assertThat(e.code()).isEqualTo(ErrorCode.INVALID_INPUT);
+            assertThat(e.getMessage()).isEqualTo(message);
+        });
     }
 }

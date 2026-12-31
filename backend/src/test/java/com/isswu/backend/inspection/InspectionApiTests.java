@@ -332,16 +332,20 @@ class InspectionApiTests {
         MockMultipartFile text = new MockMultipartFile("images", "a.png", MediaType.IMAGE_PNG_VALUE, "text".getBytes());
         String guest = UUID.randomUUID().toString();
 
+        // 5장 중 한 장만 형식이 틀려도 전체를 거절하고 원인을 알려 줌
         expectError(
-                mockMvc.perform(multipart("/api/inspections/capture").file(IMAGE).file(text).header(HEADER, guest)),
-                400,
-                "INVALID_INPUT");
+                        mockMvc.perform(
+                                multipart("/api/inspections/capture").file(IMAGE).file(text).header(HEADER, guest)),
+                        400,
+                        "INVALID_INPUT")
+                .andExpect(jsonPath("$.message").value("PNG, JPEG, WEBP 이미지만 올릴 수 있어요."));
         expectError(
-                mockMvc.perform(multipart("/api/inspections/capture")
-                        .file(IMAGE).file(IMAGE).file(IMAGE).file(IMAGE).file(IMAGE).file(IMAGE)
-                        .header(HEADER, guest)),
-                400,
-                "INVALID_INPUT");
+                        mockMvc.perform(multipart("/api/inspections/capture")
+                                .file(IMAGE).file(IMAGE).file(IMAGE).file(IMAGE).file(IMAGE).file(IMAGE)
+                                .header(HEADER, guest)),
+                        400,
+                        "INVALID_INPUT")
+                .andExpect(jsonPath("$.message").value("캡처는 1~5장까지 올릴 수 있어요."));
         verify(aiClient, never()).analyze(any());
     }
 
@@ -461,15 +465,19 @@ class InspectionApiTests {
         String guest = UUID.randomUUID().toString();
 
         expectError(
-                mockMvc.perform(multipart("/api/inspections/capture").param("productName", "니트").header(HEADER, guest)),
-                400,
-                "INVALID_INPUT");
+                        mockMvc.perform(multipart("/api/inspections/capture")
+                                .param("productName", "니트")
+                                .header(HEADER, guest)),
+                        400,
+                        "INVALID_INPUT")
+                .andExpect(jsonPath("$.message").value("캡처는 1~5장까지 올릴 수 있어요."));
         expectError(
-                mockMvc.perform(multipart("/api/inspections/capture")
-                        .file(new MockMultipartFile("images", new byte[0]))
-                        .header(HEADER, guest)),
-                400,
-                "INVALID_INPUT");
+                        mockMvc.perform(multipart("/api/inspections/capture")
+                                .file(new MockMultipartFile("images", new byte[0]))
+                                .header(HEADER, guest)),
+                        400,
+                        "INVALID_INPUT")
+                .andExpect(jsonPath("$.message").value("PNG, JPEG, WEBP 이미지만 올릴 수 있어요."));
     }
 
     @Test
@@ -507,7 +515,7 @@ class InspectionApiTests {
         return objectMapper.readTree(result.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
     }
 
-    private void expectError(ResultActions result, int expectedStatus, String code) throws Exception {
-        result.andExpect(status().is(expectedStatus)).andExpect(jsonPath("$.code").value(code));
+    private ResultActions expectError(ResultActions result, int expectedStatus, String code) throws Exception {
+        return result.andExpect(status().is(expectedStatus)).andExpect(jsonPath("$.code").value(code));
     }
 }
