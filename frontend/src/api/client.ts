@@ -79,12 +79,15 @@ export function setUnauthorizedHandler(handler: () => void): void {
 export class ApiError extends Error {
   code: ErrorCode | 'NETWORK'
   status: number
+  // UNSUPPORTED_SHOP에서 알려진 쇼핑몰일 때만 있는 이름 (api.md 0-3)
+  shopName?: string
 
-  constructor(code: ErrorCode | 'NETWORK', message: string, status: number) {
+  constructor(code: ErrorCode | 'NETWORK', message: string, status: number, shopName?: string) {
     super(message)
     this.name = 'ApiError'
     this.code = code
     this.status = status
+    this.shopName = shopName
   }
 }
 
@@ -128,7 +131,9 @@ export async function apiFetch<T>(path: string, options: FetchOptions = {}): Pro
       setToken(null)
       onUnauthorized()
     }
-    throw new ApiError(code, body.message || ERROR_FALLBACK[code] || ERROR_FALLBACK.INVALID_INPUT, res.status)
+    // 요청 전체가 50MB를 넘으면 웹 서버(Caddy)가 JSON이 아닌 413을 준다
+    if (res.status === 413 && !body.message) body.message = '캡처 용량이 너무 커요. 장수를 줄여서 다시 올려 주세요.'
+    throw new ApiError(code, body.message || ERROR_FALLBACK[code] || ERROR_FALLBACK.INVALID_INPUT, res.status, body.shopName)
   }
 
   if (res.status === 204) return undefined as T

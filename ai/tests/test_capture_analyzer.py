@@ -146,8 +146,8 @@ class CallVisionTests(unittest.IsolatedAsyncioTestCase):
             text = await capture_analyzer._call_vision("시스템", [("image/png", "AAAA"), ("image/jpeg", "BBBB")])
         self.assertEqual(text, '{"reviews": []}')
         client_kwargs = module.AsyncOpenAI.call_args.kwargs
-        self.assertEqual(client_kwargs["timeout"], review_analyzer.LLM_TIMEOUT_SECONDS)
-        self.assertEqual(client_kwargs["max_retries"], review_analyzer.LLM_MAX_RETRIES)
+        self.assertEqual(client_kwargs["timeout"], 60)
+        self.assertEqual(client_kwargs["max_retries"], 0)
         kwargs = create.call_args.kwargs
         self.assertEqual(kwargs["model"], "m")
         self.assertEqual(kwargs["response_format"], {"type": "json_object"})

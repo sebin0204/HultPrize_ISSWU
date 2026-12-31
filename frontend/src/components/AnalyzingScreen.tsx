@@ -9,13 +9,14 @@ interface Props {
   labels?: string[]
   steps: string[]
   activeStep: number
+  slow?: boolean
   done?: boolean
   doneTitle?: string
   onCancel: () => void
 }
 
 // 검사 요청 중 화면(2차 와이어 '상품 링크로 11·12'). 배경·옷 그림은 와이어 벡터를 그대로 쓴다 (assets/wire)
-export default function AnalyzingScreen({ title, labels, steps, activeStep, done, doneTitle, onCancel }: Props) {
+export default function AnalyzingScreen({ title, labels, steps, activeStep, slow, done, doneTitle, onCancel }: Props) {
   return (
     <div
       className={`analyzing${done ? ' done' : ''}`}
@@ -32,7 +33,7 @@ export default function AnalyzingScreen({ title, labels, steps, activeStep, done
       ) : (
         <>
           <h1 className="analyzing-title">{title}</h1>
-          <p className="analyzing-sub">1분 정도 걸릴 수 있어요</p>
+          <p className="analyzing-sub">{slow ? '글이 많아 조금 더 걸리고 있어요' : '1분 정도 걸릴 수 있어요'}</p>
           <ul className="progress-list">
             {steps.map((text, i) => {
               const state = i < activeStep ? 'done' : i === activeStep ? 'on' : 'todo'

@@ -149,17 +149,33 @@ input.field { color: var(--gray-900); }
 .link-box { margin: 215px 34px 0; height: 52px; border: 0; border-radius: 10px; background: #f0f0f0; display: flex; align-items: center; gap: 11px; padding: 2px 0 0 18px; font-size: 16px; line-height: 20px; color: #a8a8a8; text-align: left; width: 318px; }
 input.link-box { color: var(--gray-900); outline: none; padding: 0 18px; }
 .link-box span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.link-manual { display: block; margin: 19px auto 0; padding: 0; border: 0; background: none; font-size: 14px; line-height: 18px; color: #a8a8a8; text-decoration: underline; text-underline-offset: 3px; }
+.link-hint { margin: 14px 34px 0; text-align: center; font-size: 13px; line-height: 20px; color: var(--gray-700); }
+.link-hint b { font-weight: 700; color: var(--gray-900); }
+.link-hint a { font-weight: 700; color: #1479c9; text-underline-offset: 3px; }
 .inspect-cta { margin: auto 20px 36px; height: 52px; border: 0; border-radius: 26px; background: #51b1ff; color: #fff; font-size: 16px; font-weight: 600; flex: none; padding: 0 2px 0 0; }
 
 /* 캡처 검사 (와이어 '상품 링크로 10'): 260x260 칸이 y 218에서 시작 */
 .capture-drop { position: relative; display: block; width: 260px; height: 260px; margin: 67px auto 0; border-radius: 15px; cursor: pointer; flex: none; }
 .capture-drop svg { display: block; }
 .capture-drop span { position: absolute; left: 0; right: 0; top: 204px; text-align: center; font-size: 16px; line-height: 22px; color: #a8a8a8; }
-.capture-drop input { display: none; }
-.capture-preview { overflow: hidden; background: #f0f0f0; cursor: default; }
-.capture-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.capture-preview button { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.6); color: #fff; font-size: 16px; line-height: 28px; padding: 0; }
+/* 화면에는 숨기고 키보드로는 고를 수 있게 둔다 */
+.capture-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.capture-input:focus-visible ~ .capture-drop, .capture-input:focus-visible ~ .capture-grid .capture-add { outline: 2px solid var(--blue); outline-offset: 2px; }
+.capture-grid { list-style: none; margin: 32px 34px 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.capture-grid li { position: relative; height: 140px; border-radius: 10px; overflow: hidden; background: #f0f0f0; }
+.capture-grid img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.capture-grid button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.6); color: #fff; font-size: 16px; line-height: 28px; padding: 0; }
+.capture-add { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px dashed #a8a8a8; border-radius: 10px; font-size: 13px; color: #777; cursor: pointer; }
+.capture-add b { font-size: 24px; font-weight: 400; line-height: 24px; }
+.capture-hint { margin: 14px 20px 0; text-align: center; font-size: 13px; line-height: 18px; color: var(--gray-700); }
+
+/* 예시로 바로 검사해 보기 (링크·캡처 공용) */
+.examples { margin: 28px 34px 24px; text-align: center; }
+.examples p { margin: 0 0 10px; font-size: 13px; line-height: 18px; color: var(--gray-700); }
+.examples div { display: flex; justify-content: center; gap: 8px; }
+.examples button { height: 40px; padding: 0 18px; border: 1px solid var(--blue); border-radius: 20px; background: #fff; color: #1479c9; font-size: 14px; font-weight: 600; }
+.examples button:disabled, .inspect-cta:disabled { opacity: 0.5; cursor: default; }
+.error-capture { display: flex; align-items: center; justify-content: center; height: 44px; margin-top: 12px; border-radius: 22px; background: var(--yellow-soft); color: var(--gray-900); font-size: 14px; font-weight: 600; text-decoration: none; }
 .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; }
 
@@ -556,6 +572,11 @@ a.sr-name:hover { text-decoration: underline; }
 .analyzing-cancel { position: absolute; left: 118px; top: 712px; width: 154px; height: 52px; border: 0; border-radius: 26px; background: #a8a8a8; color: #fff; font-size: 16px; font-weight: 600; }
 .analyzed-clothes { position: absolute; left: 104px; top: 368px; width: 184px; height: 180px; }
 .analyzing.done .analyzing-title { top: 230.5px; }
+/* 노트북처럼 세로가 짧은 화면에서도 취소 버튼이 보이게 아래쪽에 붙인다 */
+@media (max-height: 800px) {
+  .analyzing { min-height: max(100vh, 590px); }
+  .analyzing-cancel { top: auto; bottom: 36px; }
+}
 
 /* ===== 결과지 (2차 와이어 '검사 결과1', '검사 결과1-1'의 좌표 그대로) ===== */
 .result-page .result-product { display: flex; gap: 15px; align-items: flex-start; padding: 18px 20px 0; height: 118px; box-sizing: border-box; }

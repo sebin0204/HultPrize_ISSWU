@@ -266,4 +266,6 @@ export interface AuthResponse {
 export interface ErrorBody {
   code: ErrorCode
   message: string
+  // UNSUPPORTED_SHOP에서 알려진 쇼핑몰일 때만 있음 (api.md 0-3)
+  shopName?: string
 }

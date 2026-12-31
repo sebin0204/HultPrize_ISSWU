@@ -18,11 +18,16 @@ from typing import List, Optional, Tuple
 
 from pydantic import BaseModel, ValidationError
 
-from review_analyzer import LLM_API_KEY_ENV, LLM_MAX_RETRIES, LLM_MODEL_ENV, LLM_TIMEOUT_SECONDS, llm_enabled
+from review_analyzer import LLM_API_KEY_ENV, LLM_MODEL_ENV, llm_enabled
 
 PROMPT_PATH = Path(__file__).parent / "prompts" / "capture_analysis.md"
 _PROMPT_RE = re.compile(r"<!-- PROMPT START -->\s*(.*?)\s*<!-- PROMPT END -->", re.S)
 _DATA_URL_RE = re.compile(r"^data:image/[A-Za-z0-9.+-]+;base64,", re.I)
+
+# 글이 많은 캡처 여러 장은 30초를 넘길 수 있어 리뷰 분석보다 길게 기다리고, 대신 재시도하지 않음.
+# 비전 60초 + 리뷰 분석 최대 60초(30초 x 2회) = 약 2분으로, 백엔드 제한 150초 안에 끝남
+VISION_TIMEOUT_SECONDS = 60
+VISION_MAX_RETRIES = 0
 
 MAX_IMAGES = 5
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -132,7 +137,7 @@ async def _call_vision(system_prompt: str, images: List[Tuple[str, str]]) -> str
         content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{encoded}"}})
 
     client = openai.AsyncOpenAI(
-        api_key=_env(LLM_API_KEY_ENV), timeout=LLM_TIMEOUT_SECONDS, max_retries=LLM_MAX_RETRIES
+        api_key=_env(LLM_API_KEY_ENV), timeout=VISION_TIMEOUT_SECONDS, max_retries=VISION_MAX_RETRIES
     )
     try:
         response = await client.chat.completions.create(
