@@ -90,6 +90,7 @@
 - 캡처 이미지는 저장하지 않음. AI 분석 서비스에 넘기면 끝
 - 최대 5장, 장당 8MB, PNG/JPEG/WEBP만 받음. 형식은 파일 이름이 아니라 내용으로 확인하고, 어긋나면 AI를 부르지 않고 `INVALID_INPUT`
 - 업로드한 파일은 디스크에 쓰지 않고 메모리에서만 다룸
+- 이미지 형식·개수·용량 오류는 `INVALID_INPUT`(400)이고, 원인별 문구는 `CaptureImages`에서만 관리함. Spring이 업로드 크기로 거절하는 경우와 `images`가 없는 경우는 `GlobalExceptionHandler`가 같은 문구를 씀
 - 캡처에서 글자를 못 읽었는지는 AI가 판단함(`400`). 백엔드는 읽은 결과가 비어 있어도 거절하지 않음 (칭찬만 있는 후기 캡처도 정상 검사)
 - 이미지를 보낸 요청에 AI가 `400 INVALID_INPUT`을 주면 같은 안내의 `INVALID_INPUT`으로 응답함
 - 캡처 검사의 `inspections.image_url`은 `null`
