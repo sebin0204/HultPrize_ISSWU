@@ -62,6 +62,38 @@ class ShopLinksTests {
         assertError(links, url, expected);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "https://www.musinsa.com/products/3000000, 무신사",
+        "https://m.musinsa.com/products/3000000, 무신사",
+        "https://smartstore.naver.com/shop/products/1, 스마트스토어",
+        "https://m.a-bly.com/goods/1, 에이블리"
+    })
+    void namesKnownUnsupportedShopWithoutAnyRequest(String url, String shopName) {
+        assertThatThrownBy(() -> links.parse(url)).isInstanceOfSatisfying(ApiException.class, e -> {
+            assertThat(e.code()).isEqualTo(ErrorCode.UNSUPPORTED_SHOP);
+            assertThat(e.shopName()).isEqualTo(shopName);
+        });
+        assertThat(fake.requests).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "https://example.com/products/1",
+        "https://blog.naver.com/abc/1",
+        "https://www.musinsa.com.evil.com/products/1",
+        "https://29cm.onelink.me.evil.com/a/b",
+        "https://other.onelink.me/a/b",
+        "http://29cm.onelink.me/1080201211/3wcvlz1s"
+    })
+    void leavesShopNameOutForUnknownHostsAndShortLinks(String url) {
+        assertThatThrownBy(() -> links.parse(url)).isInstanceOfSatisfying(ApiException.class, e -> {
+            assertThat(e.code()).isEqualTo(ErrorCode.UNSUPPORTED_SHOP);
+            assertThat(e.shopName()).isNull();
+        });
+        assertThat(fake.requests).isEmpty();
+    }
+
     @Test
     void supportsNothingWhenDomainListIsEmpty() {
         assertError(
