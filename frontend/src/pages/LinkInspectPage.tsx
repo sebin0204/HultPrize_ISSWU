@@ -3,8 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import AnalyzingScreen from '../components/AnalyzingScreen'
 import ErrorNotice from '../components/ErrorNotice'
+import ExampleButtons from '../components/ExampleButtons'
 import Hangers from '../components/Hangers'
 import { BackIcon, InputLinkIcon } from '../components/icons'
+import { LINK_EXAMPLES } from '../constants/examples'
 import { useInspectRun } from '../useInspectRun'
 
 // 실제 소요 시간이 2.5~54초로 달라서 '10초 정도' 같은 시간 안내 문구는 두지 않는다 (디자인 합의)
@@ -17,7 +19,7 @@ export default function LinkInspectPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const passed = location.state as { url?: string; autoStart?: boolean } | null
-  const { phase, activeStep, error, start, cancel } = useInspectRun()
+  const { phase, activeStep, slow, error, start, cancel } = useInspectRun()
   const [url, setUrl] = useState(passed?.url ?? '')
   const [manual, setManual] = useState(Boolean(passed?.url))
 
@@ -47,6 +49,7 @@ export default function LinkInspectPage() {
         title="상품 정보를 확인하고 있어요"
         steps={STEPS}
         activeStep={activeStep}
+        slow={slow}
         done={phase === 'done'}
         onCancel={cancel}
       />
@@ -91,6 +94,15 @@ export default function LinkInspectPage() {
       )}
       {/* 지원하지 않는 쇼핑몰은 UNSUPPORTED_SHOP 오류 문구가 캡처 검사로 안내한다 */}
       <div style={{ padding: '0 34px' }}><ErrorNotice error={error} /></div>
+      <ExampleButtons
+        title="링크가 없다면 예시로 해 보세요"
+        labels={LINK_EXAMPLES.map((e) => e.label)}
+        onPick={(i) => {
+          const example = LINK_EXAMPLES[i].url
+          setUrl(example)
+          void start((signal) => api.inspectByUrl(example, signal))
+        }}
+      />
       <button type="button" className="inspect-cta" onClick={submit}>
         상품 정보 확인하기
       </button>

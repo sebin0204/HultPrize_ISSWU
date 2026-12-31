@@ -51,7 +51,10 @@ export const mockApi: Api = {
     // 링크 형식이 아니면 백엔드처럼 에러를 돌려 FE 에러 화면을 시험할 수 있다
     if (!/^https?:\/\//.test(url)) throw new ApiError('INVALID_INPUT', '링크 형식이 잘못되었어요.', 400)
     if (!url.includes('29cm.co.kr'))
-      throw new ApiError('UNSUPPORTED_SHOP', '아직 지원하지 않는 쇼핑몰이에요. 캡처로 검사해 주세요.', 400)
+      throw new ApiError(
+        'UNSUPPORTED_SHOP', '아직 지원하지 않는 쇼핑몰이에요. 캡처로 검사해 주세요.', 400,
+        url.includes('musinsa.com') ? '무신사' : undefined,
+      )
     return withProfile({ ...mockInspection, source: 'URL' })
   },
   async inspectByCapture(_images, _name, signal) {
