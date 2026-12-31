@@ -98,7 +98,11 @@ public class ShopLinks {
     private ProductLink parseDirect(String url) {
         URI uri = toUri(url);
         if (!properties.supportedDomains().contains(uri.getHost().toLowerCase(Locale.ROOT))) {
-            throw new ApiException(ErrorCode.UNSUPPORTED_SHOP);
+            // 호스트 문자열만 보고 이름을 붙임. 입력한 주소로는 요청하지 않음
+            throw new ApiException(
+                    ErrorCode.UNSUPPORTED_SHOP,
+                    ErrorCode.UNSUPPORTED_SHOP.message(),
+                    KnownShops.nameOf(uri.getHost()).orElse(null));
         }
         Matcher path = PRODUCT_PATH.matcher(uri.getPath());
         if (!path.matches()) {

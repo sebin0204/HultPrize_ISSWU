@@ -415,9 +415,36 @@ class InspectionApiTests {
 
     @Test
     void rejectsUnsupportedShopWithoutRequest() throws Exception {
+        // 목록에 없는 쇼핑몰은 shopName 필드가 아예 없음
         expectError(send(UUID.randomUUID(), postUrl("https://example.com/product/123")), 400, "UNSUPPORTED_SHOP");
+        send(UUID.randomUUID(), postUrl("https://blog.naver.com/abc/1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.shopName").doesNotExist());
 
         verify(fetcher, never()).fetch(any());
+    }
+
+    @Test
+    void namesKnownUnsupportedShopWithoutRequest() throws Exception {
+        send(UUID.randomUUID(), postUrl("https://www.musinsa.com/products/3000000"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_SHOP"))
+                .andExpect(jsonPath("$.message").value("아직 지원하지 않는 쇼핑몰이에요. 캡처로 검사해 주세요."))
+                .andExpect(jsonPath("$.shopName").value("무신사"));
+        send(UUID.randomUUID(), postUrl("https://m.musinsa.com/products/3000000"))
+                .andExpect(jsonPath("$.shopName").value("무신사"));
+        send(UUID.randomUUID(), postUrl("https://smartstore.naver.com/a/products/1"))
+                .andExpect(jsonPath("$.shopName").value("스마트스토어"));
+
+        verify(fetcher, never()).fetch(any());
+    }
+
+    @Test
+    void otherErrorsHaveNoShopName() throws Exception {
+        send(UUID.randomUUID(), postUrl("니트 링크"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.shopName").doesNotExist());
     }
 
     @ParameterizedTest
