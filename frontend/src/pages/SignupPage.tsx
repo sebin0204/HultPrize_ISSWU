@@ -91,7 +91,7 @@ export default function SignupPage() {
             </label>
             <button type="button" className="consent-more" onClick={() => setShowPrivacy(true)}>〉자세히 보기</button>
           </div>
-          <p className="consent-note">입력한 정보와 검사·후기 기록은 서비스 제공과 헐트 프라이즈 발표용 통계에만 쓰고, 2027년 2월 1일에 모두 삭제해요.</p>
+          <p className="consent-note">입력한 정보와 검사·후기 기록은 서비스 제공과 해커톤 제출용 통계에만 쓰고, 2027년 2월 1일에 모두 삭제해요.</p>
         </div>
         <ErrorNotice error={error} />
         <button type="submit" className="btn" disabled={sending || !ready}>

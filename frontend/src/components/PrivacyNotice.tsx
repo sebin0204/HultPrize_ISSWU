@@ -19,7 +19,7 @@ const SECTIONS: { title: string; lines: string[] }[] = [
     title: '쓰는 곳',
     lines: [
       '내 감각에 맞춘 검사 결과와 착용 후기 기능 제공',
-      '서비스 개선과 헐트 프라이즈 발표용 통계 (개인을 알아볼 수 없는 형태로만 사용해요)',
+      '서비스 개선, 해커톤 제출용 통계 (개인을 알아볼 수 없는 형태로만 사용해요)',
     ],
   },
   {
@@ -41,7 +41,7 @@ const SECTIONS: { title: string; lines: string[] }[] = [
   {
     title: '보관 기간',
     lines: [
-      '테스트가 끝난 뒤 2027년 2월 1일에 모든 정보를 삭제해요.',
+      '테스트와 심사가 끝난 뒤 2027년 2월 1일에 모든 정보를 삭제해요.',
       '그 전에 지우고 싶으면 아래 연락처로 알려 주세요. 바로 삭제해 드려요.',
     ],
   },
@@ -73,7 +73,7 @@ export default function PrivacyNotice({ onClose }: { onClose: () => void }) {
         <span id="privacy-title">개인정보 수집·이용 안내</span>
       </div>
       <div className="privacy-body">
-        <p className="privacy-lead">안다(Anda)는 헐트 프라이즈 대회를 위해 만든 시범 서비스예요. 테스트 기간 동안 아래와 같이 정보를 모으고 사용해요.</p>
+        <p className="privacy-lead">안다(Anda)는 온라인 해커톤 출품작으로, 테스트와 심사 기간 동안 아래와 같이 정보를 모으고 사용해요.</p>
         {SECTIONS.map((s) => (
           <section key={s.title}>
             <h2>{s.title}</h2>
@@ -84,7 +84,7 @@ export default function PrivacyNotice({ onClose }: { onClose: () => void }) {
         ))}
         <section>
           <h2>문의</h2>
-          <p>헐트 프라이즈 ISSWU팀 박세빈 · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+          <p>ISSWU팀 박세빈 · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
         </section>
         <button type="button" className="btn privacy-close" onClick={onClose}>확인</button>
       </div>
